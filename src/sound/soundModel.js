@@ -1,9 +1,18 @@
-// PURE LOGIC: given a SoundEvent, which enemies hear it. No audio playback, no Three.js.
-// Shape: CONTRACTS.md → "SoundEvent → hearers". Stub — built in M2/M4 (Codex lane).
-
-// soundEvent: { position: {x,y,z}, loudness, type }
-// enemies:    [{ id, position: {x,y,z} }]
-// returns:    [{ enemyId, position }]
+// Pure logic. The radius in the event already includes any emitter-side modifiers.
 export function hearersOf(soundEvent, enemies) {
-  return [];
+  const { position, loudness } = soundEvent;
+  if (loudness <= 0) return [];
+
+  const hearers = [];
+  for (const enemy of enemies) {
+    const distance = Math.hypot(
+      enemy.position.x - position.x,
+      enemy.position.y - position.y,
+      enemy.position.z - position.z,
+    );
+    if (distance <= loudness) {
+      hearers.push({ enemyId: enemy.id, position: { ...position } });
+    }
+  }
+  return hearers;
 }
