@@ -126,6 +126,11 @@ read by the mission board + loadout + armory UI.
 }
 ```
 
+`createProfile(storage?)` returns `load()` and `save(state)`. The optional storage
+adapter supplies `getItem(key)` and `setItem(key, value)` with the same semantics as
+localStorage. Reads fall back to starting defaults for missing or unreadable data.
+Writes propagate storage failures so a caller can retry saving the computed state.
+
 ## DebriefResult (what an op produces)
 
 Produced by: the mission runner at mission end. Consumed by: the debrief UI (to display)
@@ -146,6 +151,13 @@ and `progression/*` (to award currency + unlocks).
 ```
 
 ---
+
+Apply each completed run once with `awardDebrief(state, result)` before saving the next
+state. Every outcome credits `currencyEarned`. Only successes add or update a
+`completedOps` entry. Progression uses the highest successful payout as `bestScore`
+and retains `cleanClear` once a successful run meets the objective cleanly with no
+civilian casualties. Tier thresholds count distinct clean clears. The prices and tier
+requirements for gear and perk purchases live in `config/progression.js`.
 
 ### How the data flows through one mission
 
