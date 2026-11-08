@@ -52,8 +52,12 @@ one node with a type, a success condition, and an optional fail condition.
 }
 ```
 
-The mission runner transitions states by subscribing to the event bus. The UI reads
-`state` to show objective status. Neither needs to know the other exists.
+`createObjectives(definitions)` creates a tracker with its own copy of the Objective
+array. The mission runner calls `activate()` to start all pending objectives and forwards
+bus events as `handleEvent(name, payload)`. Each condition matches the event name and
+every other field in the condition against the payload. Only active objectives consume
+events, failure wins if both conditions match, and complete and failed states are
+terminal. The runner and UI can read the current Objective snapshot via `tracker.objectives`.
 
 ## SoundEvent → hearers
 
