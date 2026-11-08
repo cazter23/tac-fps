@@ -13,6 +13,33 @@ Format:
 
 ---
 
+## 2026-11-08 — M4 logic and operations UI (Codex)
+
+- Did: Implemented distance-based sound hearing, the event-driven objective tracker,
+  localStorage-backed profiles, debrief awards, gear and perk purchases, and tier gates.
+  Built a standalone mission board, briefing, loadout, and debrief preview with sample
+  data. The 16 Node tests and production build pass. Headless Chrome verified locked
+  missions, loadout limits, both debrief outcomes, credit updates, and narrow layouts.
+- Try it: From the `ui-logic` worktree, run `npm run dev` and open `/src/ui/index.html`
+  on the URL Vite prints. Select **Nightfall** for a successful debrief or **Cold
+  Signal** for a failed one. The preview keeps changes in memory until reload.
+- Next: During M2/M5 integration, publish configured loudness through sound emitters,
+  feed the returned sound origins to enemy AI, activate the objective tracker and
+  forward bus events from the mission runner, then apply and save each run's award.
+  Use the actual mission and map data for the operations screens when available.
+- Half-finished / watch out: The preview runs through fixture results. The briefing
+  plots entry and extraction positions, and the loadout uses the current one-weapon
+  catalog per slot. Live mission wiring and gameplay effects of gear and perks are
+  integration work.
+- Shared files touched: `docs/CONTRACTS.md` documents the listener input, tracker API,
+  and persistence and award semantics. Existing data shapes were preserved. The
+  debrief payout serves as the score for successful clears because the result has no
+  separate score field. `src/config/progression.js` adds purchase prices, tier gates,
+  and gadget limits. `src/config/uiPreview.js` adds isolated fixtures.
+  `vite.config.js` adds the standalone preview as a separate build entry.
+  `docs/DEVLOG.md` records this handoff. The existing `src/config/audio.js` radii
+  were used without retuning.
+
 ## 2026-11-08 — M0 scaffold (Claude Code, Opus)
 - Did: M0 done, committed on `main` (98ad513). Vite 5.4.21 + three 0.169.0 (pinned exact).
   `npm run dev` shows a blank night-sky scene (clear color 0x05070c) driven by the fixed

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Tac FPS · Operations Preview</title>
+    <link rel="stylesheet" href="./operations.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell">
+        <span class="wordmark">TAC<span> / </span>FPS</span>
+        <span class="preview-label">Sample data · UI preview</span>
+      </div>
+    </header>
+    <main id="operations" class="shell"></main>
+    <script type="module">
+      import { mountPreview } from './preview.js';
+      mountPreview(document.querySelector('#operations'));
+    </script>
+  </body>
+</html>
