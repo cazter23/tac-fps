@@ -1,0 +1,18 @@
+// Key bindings: action -> list of input codes. Gameplay reads actions, never raw keys.
+// Keyboard codes are KeyboardEvent.code; mouse buttons are 'Mouse0' (left), 'Mouse1', 'Mouse2'.
+// Controls are locked in DESIGN.md; change them there first.
+export const controls = {
+  'move-forward': ['KeyW'],
+  'move-back':    ['KeyS'],
+  'move-left':    ['KeyA'],
+  'move-right':   ['KeyD'],
+  'fire':         ['Mouse0'],
+  'reload':       ['KeyR'],
+  'slow-walk':    ['ShiftLeft', 'ShiftRight'],
+  'lean-left':    ['KeyQ'],
+  'lean-right':   ['KeyE'],
+  'interact':     ['KeyF'],
+  'kick':         [],        // undecided: hold F or a dedicated key (DESIGN.md → Controls)
+  'crouch':       ['KeyC'],
+  'vault':        ['Space'],
+};

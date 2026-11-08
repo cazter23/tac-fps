@@ -1,0 +1,160 @@
+# Data Contracts
+
+These are the **handshakes** between modules. If two systems agree on the shape of the
+data that passes between them, two agents can build those systems independently and they
+just click together. This is the single most important doc for working in parallel.
+
+**Rule: changing a shape here is a shared-file change.** Announce it in DEVLOG.md and,
+if the other agent's lane touches it, flag it. Everything else in a module is that
+module's own business.
+
+These shapes are a starting contract, not final. Refine them as real code appears — but
+refine them *here*, deliberately, not by quietly diverging in two places.
+
+---
+
+## Mission
+
+Produced by: `config/missions/<id>.js` (data). Consumed by: the mission runner (3D core)
+and the briefing/loadout UI.
+
+```js
+{
+  id: 'rescue-01',
+  name: 'Nightfall',
+  mapId: 'compound-a',
+  difficulty: 1,                 // drives tier gating + intel vagueness
+  timeOfDay: 'night',
+  objectives: [ /* Objective[] — see below */ ],
+  enemySpawns:   [ { id, archetype, position, patrolRoute? } ],
+  civilianSpawns:[ { id, position, behavior: 'cower' | 'flee' } ],
+  insertionPoints: [ { id, name: 'Front gate', position, exposure: 'high' } ],
+  extractionPoint: { position },
+  intel: { estimatedEnemies: '6-8', notes: 'Hostage location unknown' }
+}
+```
+
+## Objective (a state machine)
+
+The objective system (pure logic, `mission/objectives.js`) owns these. Each objective is
+one node with a type, a success condition, and an optional fail condition.
+
+```js
+{
+  id: 'extract-hostage',
+  type: 'rescue' | 'hvt' | 'intel' | 'sabotage',
+  target: 'hostage-1',           // entity/item id the objective is about
+  optional: false,
+  state: 'pending' | 'active' | 'complete' | 'failed',
+  // conditions are evaluated against game events, not polled:
+  completeOn: { event: 'entity-reached', entity: 'hostage-1', zone: 'extraction' },
+  failOn:     { event: 'entity-died',    entity: 'hostage-1' }
+}
+```
+
+The mission runner transitions states by subscribing to the event bus. The UI reads
+`state` to show objective status. Neither needs to know the other exists.
+
+## SoundEvent → hearers
+
+The heart of the game. Produced by: anything noisy (weapons, player movement, doors).
+Consumed by: `sound/soundModel.js` (pure logic), which returns who can hear it. Enemy AI
+listens for "I heard something at X" and reacts.
+
+```js
+// emitted onto the event bus as a 'sound' event:
+{
+  position: { x, y, z },
+  loudness: 18,                  // effective hearing radius in metres
+  type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload'
+}
+
+// soundModel.hearersOf(soundEvent, enemies) -> [{ enemyId, position }]
+// (distance check now; walls/occlusion can dampen loudness later — same shape)
+```
+
+Loudness values live in `config/audio.js` (gunshot loud, suppressed quiet, slow-walk
+quieter than walk, door-kick very loud). Tuning these *is* tuning the stealth game.
+
+## Loadout
+
+Produced by: the loadout UI. Consumed by: the mission runner (what the player spawns with).
+
+```js
+{
+  primary: 'rifle-basic',        // weapon id from config/weapons.js
+  secondary: 'pistol-basic',
+  gadgets: ['flashbang']         // ids from config; limited by difficulty/unlocks
+}
+```
+
+## Weapon def (config)
+
+Lives in `config/weapons.js`. Read by weapon state (3D core) and shown by the loadout UI.
+
+```js
+{
+  id: 'rifle-basic',
+  name: 'Carbine',
+  damage: 100,                   // mutual lethality: ≈ one or two hits kills
+  fireRate: 600,                 // rpm
+  magazine: 30,
+  suppressed: false,
+  noise: 'gunshot',              // which SoundEvent.type a shot emits
+  recoil: { /* feel numbers */ }
+}
+```
+
+## ProgressionState (the saved profile)
+
+Pure data, persisted (localStorage to start). Produced + consumed by `progression/*`;
+read by the mission board + loadout + armory UI.
+
+```js
+{
+  currency: 0,
+  unlockedGear:  ['rifle-basic', 'pistol-basic'],
+  unlockedPerks: [],
+  completedOps:  [ { missionId, bestScore, cleanClear: bool } ],
+  tierUnlocked: 1
+}
+```
+
+## DebriefResult (what an op produces)
+
+Produced by: the mission runner at mission end. Consumed by: the debrief UI (to display)
+and `progression/*` (to award currency + unlocks).
+
+```js
+{
+  missionId: 'rescue-01',
+  outcome: 'success' | 'failed',
+  timeSeconds: 214,
+  shotsFired: 41,
+  hits: 33,
+  accuracy: 0.80,
+  civiliansKilled: 0,
+  objectiveClean: true,          // objective met with no civ casualties
+  currencyEarned: 350
+}
+```
+
+---
+
+### How the data flows through one mission
+
+```
+Loadout (UI) ─┐
+Mission (data)─┴─▶ missionRunner ──emits events──▶ event bus
+                      │                               │
+                      │                        ┌──────┴──────┐
+                      │                     soundModel    objectives
+                      │                     (hearers)    (state machine)
+                      ▼                                       │
+               DebriefResult ───▶ progression ───▶ ProgressionState
+                      │                                       │
+                      └──────────────▶ Debrief UI ◀───────────┘
+```
+
+Every arrow is one of the shapes above. Build to the shapes and the pieces meet in the
+middle.

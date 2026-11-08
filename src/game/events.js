@@ -1,0 +1,26 @@
+// The event bus. Systems announce what happened; features listen. Every event the game
+// emits is listed in EVENTS with its payload shape, so this file is the index of them all.
+export const EVENTS = {
+  sound: 'sound',                    // SoundEvent: { position, loudness, type } (CONTRACTS.md)
+  entityDied: 'entity-died',         // { entity }
+  entityReached: 'entity-reached',   // { entity, zone }
+};
+
+export function createEventBus() {
+  const listeners = new Map();   // name -> Set<fn>
+  return {
+    on(name, fn) {
+      if (!listeners.has(name)) listeners.set(name, new Set());
+      listeners.get(name).add(fn);
+      return () => listeners.get(name)?.delete(fn);   // unsubscribe
+    },
+    off(name, fn) {
+      listeners.get(name)?.delete(fn);
+    },
+    emit(name, payload) {
+      const set = listeners.get(name);
+      if (!set) return;
+      for (const fn of [...set]) fn(payload);
+    },
+  };
+}
