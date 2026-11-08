@@ -3,10 +3,13 @@ import { game } from './game.js';
 import { render } from './render.js';
 import { feel } from './feel.js';
 import { controls } from './controls.js';
-import { weapons } from './weapons.js';
+import { weapons, defaultWeaponId } from './weapons.js';
 import { enemies } from './enemies.js';
 import { audio } from './audio.js';
 import { progression } from './progression.js';
 import { missions } from './missions/index.js';
+import { maps } from './maps/index.js';
 
-export const config = { game, render, feel, controls, weapons, enemies, audio, progression, missions };
+export const config = {
+  game, render, feel, controls, weapons, defaultWeaponId, enemies, audio, progression, missions, maps,
+};

@@ -2,4 +2,6 @@
 export const game = {
   tickRate: 60,            // logic ticks per second (fixed timestep)
   maxFrameSeconds: 0.25,   // a longer real frame (tab switch, breakpoint) is clamped to this, so we never spiral
+  startMap: 'graybox',     // map loaded when no mission picks one (M1)
+  seed: 1,                 // simulation RNG seed (recoil jitter etc.)
 };
