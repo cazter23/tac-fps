@@ -127,13 +127,17 @@ Lives in `config/weapons.js`. Read by weapon state (3D core) and shown by the lo
   name: 'Carbine',
   damage: 100,                   // mutual lethality: ≈ one or two hits kills
   fireRate: 600,                 // rpm
-  fireMode: 'auto',              // 'auto' | 'semi'                      (added M1)
+  fireModes: ['semi', 'auto'],   // selector order; first = default       (added M1)
   magazine: 30,
+  spareMags: 4,                  // full spare magazines carried           (added M1)
   reloadSeconds: 2.4,            //                                       (added M1)
   range: 200,                    // metres                                (added M1)
   suppressed: false,
   noise: 'gunshot',              // which SoundEvent.type a shot emits
-  recoil: { pitch, yawJitter, recoverRate }   // radians / radians / 1/s (filled in M1)
+  recoil: {                      // feel numbers, see config/weapons.js   (filled in M1)
+    pitch, ramp, maxScale, yawJitter, yawDrift,
+    recover, recoverDelay, recoverRate, stringReset
+  }
 }
 ```
 

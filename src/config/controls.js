@@ -8,6 +8,7 @@ export const controls = {
   'move-right':   ['KeyD'],
   'fire':         ['Mouse0'],
   'reload':       ['KeyR'],
+  'fire-mode':    ['KeyB'],  // fire selector: semi ↔ auto
   'slow-walk':    ['ShiftLeft', 'ShiftRight'],
   'lean-left':    ['KeyQ'],
   'lean-right':   ['KeyE'],

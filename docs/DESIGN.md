@@ -85,7 +85,8 @@ level for every op.
 - **WASD** — move
 - **Mouse** — look
 - **Left click** — fire
-- **R** — reload
+- **R** — reload (magazine-based: the partial mag goes back in your pouch)
+- **B** — fire selector, semi ↔ auto (rifles start on semi)
 - **Shift (hold)** — slow-walk / move quiet (this is the tactical default pace, not sprint)
 - **Q / E** — lean left / right
 - **F** — interact / open door (slow)

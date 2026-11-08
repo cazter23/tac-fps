@@ -52,7 +52,7 @@ const overlay = el('div', 'overlay', `
   <div class="title">GRAY BOX</div>
   <div class="hint">Click to play</div>
   <div class="keys">WASD move · Shift slow-walk · C crouch · Q/E lean · Space vault<br>
-  Click fire · R reload · F3 debug · Esc release mouse</div>`);
+  Click fire · B semi/auto · R reload · F3 debug · Esc release mouse</div>`);
 hud.appendChild(overlay);
 
 let locked = false;
@@ -91,7 +91,8 @@ window.addEventListener('keydown', (e) => {
 
 function updateHud() {
   const w = game.weapon;
-  ammo.textContent = w.reloading() ? 'RELOADING' : `${w.ammo} / ${w.def.magazine}`;
+  const mags = `${w.mags.length} mag${w.mags.length === 1 ? '' : 's'}`;
+  ammo.textContent = `${w.mode.toUpperCase()}   ${w.reloading() ? 'RELOADING' : `${w.ammo} / ${w.def.magazine}`}   ${mags}`;
   if (debug.style.display !== 'none') {
     const p = game.player;
     debug.textContent = [

@@ -13,6 +13,27 @@ Format:
 
 ---
 
+## 2026-11-08 — M1: fire discipline (Claude Code, Opus) — branch `core`
+- Did: made sustained full-auto a bad idea, per owner feedback ("too easy to spray").
+  - Fire selector: rifles start on **semi**; **B** cycles semi ↔ auto (`fire-mode` action,
+    `fire-mode` event). Pistol is semi-only.
+  - Recoil (`weapons/recoil.js`) rewritten: kick ramps up per shot in a string (cap 3×),
+    sideways drift in one direction per string + jitter, and only 40% recovers (after
+    0.12 s) — the rest moves the player's aim for real (`player.addAim`), so you pull
+    down yourself. Measured, rifle on auto: 3 rounds settles 1.4° up, 10 rounds 8°,
+    a full mag 29°. A string resets after 0.3 s off the trigger.
+  - Magazines: 4 spare mags; reload swaps in the fullest spare and keeps the partial one
+    (empty ones are dropped). Ammo is finite. HUD: `SEMI  30 / 30  4 mags`.
+  - Tests: 19 green (selector, cadence, mag rules, ammo runs out, string climbs more than
+    spaced shots and some climb is permanent).
+- Next: play-tune `config/weapons.js` → `recoil` alongside `config/feel.js`. Gunfire noise
+  (M2) is the other half of fire discipline.
+- Half-finished / watch out: no invisible random spread, on purpose (recoil you see and
+  fight, not dice). Mags don't refill anywhere yet. Gun model + wall clipping still later.
+- Shared files touched: `config/weapons.js` (`fireMode` → `fireModes`, + `spareMags`, new
+  recoil fields), `config/controls.js` (+ `fire-mode`: B), CONTRACTS.md (Weapon def
+  updated to match), DESIGN.md (Controls: B selector, mag-based reload).
+
 ## 2026-11-08 — M1 gray box, first playable pass (Claude Code, Opus) — branch `core`
 - Did: the whole M1 checklist, first pass, ready to be tuned by playing.
   - World: `config/maps/graybox.js` (walled compound: 3 buildings with doorways, interior
