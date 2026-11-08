@@ -1,0 +1,3 @@
+# Keep every text file LF in the repo AND the working copy, whatever core.autocrlf says,
+# so line endings never end up mixed (a real time sink on mall-zombies).
+* text=auto eol=lf
