@@ -70,6 +70,8 @@ listens for "I heard something at X" and reacts.
 }
 
 // soundModel.hearersOf(soundEvent, enemies) -> [{ enemyId, position }]
+// enemies: [{ id, position: { x, y, z } }], eligible listeners supplied by the caller
+// Each returned position is the sound origin. A positive radius includes its boundary.
 // (distance check now; walls/occlusion can dampen loudness later — same shape)
 ```
 
