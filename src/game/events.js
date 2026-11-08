@@ -9,6 +9,7 @@ export const EVENTS = {
   dryFire: 'dry-fire',               // { weaponId }  trigger pulled on an empty magazine
   reloadStart: 'reload-start',       // { weaponId, seconds }
   reloadDone: 'reload-done',         // { weaponId }
+  fireMode: 'fire-mode',             // { weaponId, mode }  selector switched ('semi' | 'auto')
   playerVault: 'player-vault',       // { from, to }  positions {x,y,z}
 };
 

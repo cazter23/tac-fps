@@ -36,6 +36,12 @@ export function createPlayerController({ world, stats, spawn }) {
       p.pitch = clamp(p.pitch - dyPixels * s.sensitivity, -s.pitchLimit, s.pitchLimit);
     },
 
+    // Moves the aim itself, in radians (permanent recoil climb).
+    addAim(dPitch, dYaw) {
+      p.yaw += dYaw;
+      p.pitch = clamp(p.pitch + dPitch, -stats.look.pitchLimit, stats.look.pitchLimit);
+    },
+
     update(g, dt) {
       const input = g.input;
       prev.x = pos.x; prev.y = pos.y; prev.z = pos.z;

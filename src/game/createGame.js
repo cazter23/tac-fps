@@ -31,6 +31,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     events,
     recoil,
     aim: () => g.aim(),
+    applyAim: (dPitch, dYaw) => player.addAim(dPitch, dYaw),
     canFire: () => !player.vault,
   });
 
