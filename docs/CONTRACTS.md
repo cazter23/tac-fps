@@ -28,6 +28,7 @@ and the briefing/loadout UI.
   objectives: [ /* Objective[] — see below */ ],
   enemySpawns:   [ { id, archetype, position, patrolRoute? } ],
   civilianSpawns:[ { id, position, behavior: 'cower' | 'flee' } ],
+  itemSpawns:    [ { id, position } ], // optional objective items
   insertionPoints: [ { id, name: 'Front gate', position, exposure: 'high' } ],
   extractionPoint: { position },
   intel: { estimatedEnemies: '6-8', notes: 'Hostage location unknown' }
