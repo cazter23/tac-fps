@@ -34,6 +34,35 @@ and the briefing/loadout UI.
 }
 ```
 
+## Map *(draft — added in M1, Claude lane; will grow doors/zones/spawn points)*
+
+Produced by: `config/maps/<id>.js` (data). Consumed by: `world/blocks.js` (builds the box
+world) and, later, the briefing UI (top-down view). A Mission names it by `mapId`.
+Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
+
+```js
+{
+  id: 'graybox',
+  name: 'Gray Box',
+  size: 120,                                   // ground is size × size, centred on origin
+  playerSpawn: { x, z, yaw },
+  walls: [ {                                   // freestanding, axis-aligned
+    x1, z1, x2, z2, height, thickness,
+    openings: [ Opening ]                      // optional
+  } ],
+  buildings: [ {
+    id, x, z, width, depth, height,            // x/z = footprint centre
+    wall: 0.2, roof: true,
+    openings: { north: [Opening], south: [...], east: [...], west: [...] },
+    interior: [ { x1, z1, x2, z2, openings } ] // building-local, axis-aligned
+  } ],
+  boxes: [ { x, z, y?, width, depth, height, kind: 'prop' } ]   // x/z = centre, y = base
+}
+// Opening: { at, width, height, sill? }
+//   at = offset of the opening's centre from the wall's midpoint, along +x or +z.
+//   sill = 0 / absent → doorway; sill > 0 → window (top at `height`).
+```
+
 ## Objective (a state machine)
 
 The objective system (pure logic, `mission/objectives.js`) owns these. Each objective is
@@ -98,10 +127,13 @@ Lives in `config/weapons.js`. Read by weapon state (3D core) and shown by the lo
   name: 'Carbine',
   damage: 100,                   // mutual lethality: ≈ one or two hits kills
   fireRate: 600,                 // rpm
+  fireMode: 'auto',              // 'auto' | 'semi'                      (added M1)
   magazine: 30,
+  reloadSeconds: 2.4,            //                                       (added M1)
+  range: 200,                    // metres                                (added M1)
   suppressed: false,
   noise: 'gunshot',              // which SoundEvent.type a shot emits
-  recoil: { /* feel numbers */ }
+  recoil: { pitch, yawJitter, recoverRate }   // radians / radians / 1/s (filled in M1)
 }
 ```
 

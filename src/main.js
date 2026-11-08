@@ -1,21 +1,26 @@
-// BROWSER SIDE ONLY: renderer, scene, camera, input, HUD, audio, the loop.
+// BROWSER SIDE ONLY: renderer, scene, camera, input, pointer lock, HUD, the loop.
 // No gameplay logic here — that lives in src/game/ and is built by createGame().
+// The *View.js modules draw game state; they're created here and never change the game.
 import * as THREE from 'three';
 import { config } from './config/index.js';
 import { createGame } from './game/createGame.js';
 import { createFixedStep } from './core/loop.js';
 import { createInput } from './core/input.js';
+import { createWorldView } from './world/worldView.js';
+import { createHitMarksView } from './weapons/hitMarksView.js';
+import { createViewModel } from './weapons/viewModel.js';
 
 const app = document.getElementById('app');
+const hud = document.getElementById('hud');
 
+// --- renderer, scene, camera -------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.render.maxPixelRatio));
 renderer.setSize(window.innerWidth, window.innerHeight);
 app.appendChild(renderer.domElement);
+const canvas = renderer.domElement;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(config.render.clearColor);
-
 // Metres, +Y up, yaw 0 faces −Z (see ARCHITECTURE.md → Coordinates & conventions).
 const camera = new THREE.PerspectiveCamera(
   config.render.fov,
@@ -23,7 +28,7 @@ const camera = new THREE.PerspectiveCamera(
   config.render.near,
   config.render.far,
 );
-camera.rotation.order = 'YXZ';   // yaw then pitch, FPS-style
+camera.rotation.order = 'YXZ';   // yaw, then pitch, then roll (lean)
 scene.add(camera);
 
 window.addEventListener('resize', () => {
@@ -32,26 +37,106 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-const game = createGame({ config });
+// --- game + views ------------------------------------------------------------------
 const input = createInput(config.controls);
+input.enabled = false;           // until the pointer is locked
 input.attach(window);
+const game = createGame({ config, input });
 
+createWorldView(scene, game.world, config.render);
+createHitMarksView(scene, game.events, config.render.hitMarks);
+const viewModel = createViewModel(camera, game, config.render);
+
+// --- pointer lock --------------------------------------------------------------------
+const overlay = el('div', 'overlay', `
+  <div class="title">GRAY BOX</div>
+  <div class="hint">Click to play</div>
+  <div class="keys">WASD move · Shift slow-walk · C crouch · Q/E lean · Space vault<br>
+  Click fire · R reload · F3 debug · Esc release mouse</div>`);
+hud.appendChild(overlay);
+
+let locked = false;
+async function lockPointer() {
+  try {
+    await canvas.requestPointerLock({ unadjustedMovement: true });   // raw mouse where supported
+  } catch {
+    try { await canvas.requestPointerLock(); } catch { /* user can click again */ }
+  }
+}
+overlay.addEventListener('click', lockPointer);
+canvas.addEventListener('click', () => { if (!locked) lockPointer(); });
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === canvas;
+  input.releaseAll();
+  input.enabled = locked;
+  overlay.style.display = locked ? 'none' : 'flex';
+});
+window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// --- HUD -----------------------------------------------------------------------------
+hud.appendChild(el('div', 'crosshair'));
+const ammo = el('div', 'ammo');
+hud.appendChild(ammo);
+const debug = el('div', 'debug');
+debug.style.display = 'none';
+hud.appendChild(debug);
+
+// Debug keys (raw codes are allowed here, and only here).
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'F3') {
+    e.preventDefault();
+    debug.style.display = debug.style.display === 'none' ? 'block' : 'none';
+  }
+});
+
+function updateHud() {
+  const w = game.weapon;
+  ammo.textContent = w.reloading() ? 'RELOADING' : `${w.ammo} / ${w.def.magazine}`;
+  if (debug.style.display !== 'none') {
+    const p = game.player;
+    debug.textContent = [
+      `pos   ${p.pos.x.toFixed(2)} ${p.pos.y.toFixed(2)} ${p.pos.z.toFixed(2)}`,
+      `speed ${p.speed.toFixed(2)} m/s`,
+      `stance ${p.stance()}${p.onGround ? '' : ' (air)'}`,
+      `lean  ${p.lean.toFixed(2)}  reach ${p.leanReach.toFixed(2)} m`,
+      `yaw   ${(p.yaw * 180 / Math.PI).toFixed(0)}°  pitch ${(p.pitch * 180 / Math.PI).toFixed(0)}°`,
+      `fps   ${fps.toFixed(0)}`,
+    ].join('\n');
+  }
+}
+
+// --- the loop --------------------------------------------------------------------------
 const stepper = createFixedStep({ step: game.dt, maxFrameSeconds: config.game.maxFrameSeconds });
 
-function render(_alpha) {
+function render(alpha, frameSeconds) {
+  const pose = game.viewPose(alpha);
+  camera.position.set(pose.x, pose.y, pose.z);
+  camera.rotation.set(pose.pitch, pose.yaw, pose.roll);
+  viewModel.update(frameSeconds);
+  updateHud();
   renderer.render(scene, camera);
 }
 
+let fps = 0;
 let last = performance.now();
 function frame(now) {
-  const frameSeconds = (now - last) / 1000;
+  const frameSeconds = Math.min((now - last) / 1000, config.game.maxFrameSeconds);
   last = now;
-  input.consumeLook();   // look input is read once per frame, before the fixed ticks (unused until M1)
+  if (frameSeconds > 0) fps = fps * 0.95 + (1 / frameSeconds) * 0.05;
+  const look = input.consumeLook();          // look first, then the fixed ticks, then render
+  if (locked) game.look(look.x, look.y);
   const alpha = stepper.advance(frameSeconds, (dt) => game.update(dt));
-  render(alpha);
+  render(alpha, frameSeconds);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // Test/debug hook: poke the running game from the console or a browser test.
 window.__game = { game, scene, camera, renderer, input };
+
+function el(tag, className, html = '') {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.innerHTML = html;
+  return node;
+}

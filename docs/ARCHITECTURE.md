@@ -60,13 +60,17 @@ src/
                    events.js      — the event bus (EVENTS lists every event)
                    missionRunner.js — drives a mission: recon → op → extraction → debrief
   config/        EVERY tunable number. index.js re-exports all as `config`:
-                   game.js (tick rate), render.js (fov/clear color), feel.js, controls.js,
-                   weapons.js, enemies.js, audio.js (loudness), progression.js, missions/
+                   game.js (tick rate, start map, seed), render.js (fov, lights, colours,
+                   view model, hit marks), feel.js (look/move/body/lean/vault), controls.js,
+                   weapons.js, enemies.js, audio.js (loudness), progression.js, missions/,
+                   maps/ (Map data, e.g. graybox.js)
   core/          loop.js (fixed-step accumulator), input.js (action mapping), math.js
-  player/        controller.js (movement/lean/crouch/vault/stances + camera), stats.js
-  weapons/       weaponState.js, hitscan.js, recoil.js, noise.js
+  player/        controller.js (movement/lean/crouch/vault/stances + camera pose), stats.js
+  weapons/       weaponState.js (ammo/cadence/reload, fires), hitscan.js, recoil.js, noise.js,
+                 hitMarksView.js + viewModel.js (browser side)
   enemies/       enemy.js, enemyManager.js, civilian.js, ai/perception.js, ai/stateMachine.js
-  world/         blocks.js (walls/rooms/doorways), door.js, collision.js
+  world/         blocks.js (Map data → boxes), collision.js (rays, cylinder vs boxes), door.js,
+                 worldView.js (browser side)
   drone/         drone.js (recon camera), tagging.js
   sound/         soundModel.js — PURE LOGIC: hearersOf(soundEvent, enemies) (no audio)
   audio/         audioPlayer.js — actual sound playback (browser side)
@@ -82,6 +86,34 @@ docs/            this folder
 access. `main.js` is the only file that may touch `window`/`document` on import; `ui/` and
 `audio/` touch the DOM only inside the functions they export. That keeps every module
 importable in Node.
+
+### Logic vs view inside the 3D-core folders
+
+Each 3D-core folder holds both sides, kept in separate files:
+- **Logic** (`controller.js`, `weaponState.js`, `blocks.js`, `collision.js`, …) — no
+  Three.js, plain `{x,y,z}` objects. Created and wired in `game/createGame.js`. Tested
+  headless.
+- **Views** (`*View.js`, `viewModel.js`) — import Three.js, draw game state, listen to
+  `g.events`. Created in `main.js`. They **never** change the game; if a view needs
+  something to happen, the logic side announces it and the view reacts.
+
+### The game object (`createGame()` → `g`)
+
+`createGame({ config, input, mapId, map })`. `g` holds `world` (boxes), `player`,
+`weapon`, `recoil`, `events`, `input`, `rng` (seeded), `tick`, `time`, and:
+- `g.look(dxPx, dyPx)` — mouse look, called per frame (not per tick) for low latency.
+- `g.viewPose(alpha)` — camera `{x,y,z,yaw,pitch,roll}`: interpolated player pose + recoil.
+- `g.aim()` — `{origin, dir}` for a shot: the current eye along the current view.
+- `g.update(dt)` — one fixed tick: every system in `g.systems` in order
+  (player → weapon → recoil), then `input.endTick()`.
+
+### Input interface
+
+Anything with this shape can drive the game (`core/input.js` in the browser;
+`createScriptedInput()` in `tests/helpers/headlessGame.js` in tests):
+`actionDown(a)` (held, or tapped since last tick), `actionPressed(a)` (went down since
+last tick — toggles and semi-auto use this so a quick click between ticks isn't lost),
+`moveAxis()`, `endTick()`.
 
 ### The loop (main.js)
 
@@ -116,3 +148,7 @@ Fixed in M0. Don't drift from these.
 - **Pitch:** positive looks up. Camera rotation order is `'YXZ'` (yaw, then pitch).
 - **Positions in logic** are plain `{ x, y, z }` objects (CONTRACTS.md shapes); Three.js
   vectors stay on the 3D side. Ground is y = 0.
+- **The player's `pos` is the feet**, centre of a vertical cylinder (radius / height in
+  `config/feel.js` → body). Eye = feet + `eye` (smoothed between stance heights).
+- **Collision world = axis-aligned boxes**, including the ground (a box whose top is
+  y = 0). Walls, sills, lintels, roofs and crates are all just boxes with a `kind`.

@@ -4,6 +4,12 @@ export const EVENTS = {
   sound: 'sound',                    // SoundEvent: { position, loudness, type } (CONTRACTS.md)
   entityDied: 'entity-died',         // { entity }
   entityReached: 'entity-reached',   // { entity, zone }
+  shotFired: 'shot-fired',           // { weaponId, origin, dir, ammo }  (ammo left after the shot)
+  shotHit: 'shot-hit',               // { weaponId, point, normal, distance, kind }  (kind = box kind hit)
+  dryFire: 'dry-fire',               // { weaponId }  trigger pulled on an empty magazine
+  reloadStart: 'reload-start',       // { weaponId, seconds }
+  reloadDone: 'reload-done',         // { weaponId }
+  playerVault: 'player-vault',       // { from, to }  positions {x,y,z}
 };
 
 export function createEventBus() {

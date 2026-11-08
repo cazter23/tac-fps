@@ -13,6 +13,41 @@ Format:
 
 ---
 
+## 2026-11-08 — M1 gray box, first playable pass (Claude Code, Opus) — branch `core`
+- Did: the whole M1 checklist, first pass, ready to be tuned by playing.
+  - World: `config/maps/graybox.js` (walled compound: 3 buildings with doorways, interior
+    rooms, crouch-height windows, low walls + crates outside). `world/blocks.js` turns Map
+    data into AABBs (ground included); `world/collision.js` = ray vs box, cylinder pushout,
+    support/headroom queries. `world/worldView.js` draws it (night lights, fog, 1 m grid).
+  - Player (`player/controller.js`, pure logic): walk 2.6 / slow-walk 1.3 m/s with accel,
+    toggle crouch (won't stand without headroom), hold-lean Q/E (eye clamped off walls,
+    camera roll), vault (Space: over thin things, onto deep ones, crouched through windows;
+    0.35–1.2 m tall). Step-up 0.3 m. No jump, no sprint.
+  - Gun (`weapons/weaponState.js`): carbine, 600 rpm auto, 30 rounds, R reload 2.4 s,
+    hitscan from the (leaned) eye, recoil kick that settles back. Hit marks
+    (`weapons/hitMarksView.js`), box gun + muzzle-flash light (`weapons/viewModel.js`).
+  - main.js: pointer lock (raw mouse where supported), click-to-play overlay, crosshair dot,
+    ammo, F3 debug readout (pos/speed/stance/lean/fps).
+  - Input gained `actionPressed` / `endTick` (edge presses survive between ticks).
+  - Tests: 16 green — world geometry/collision, player outcomes (walls stop, doorways pass,
+    vault cases, headroom, lean clamp), weapon cadence/semi/reload/hit.
+- Next: **play it and tune** (`npm run dev`, click, F3). Likely first knobs, all in
+  `config/feel.js`: `look.sensitivity`, `move.walkSpeed` / `slowWalkSpeed` / `accel`,
+  `lean.offset` / `roll` / `rate`, `vault.duration`. Live-tweak without reload:
+  `__game.game.player.stats.move.walkSpeed = 3`. Candidates after tuning: head bob /
+  footstep sway, a live tuning panel, a dedicated kick key decision, weapon switch.
+- Half-finished / watch out:
+  - Recoil fully recovers (no permanent climb); fire mode is per weapon, no selector.
+  - Vault ignores collision mid-motion (checked up front: mid-point + landing must fit).
+  - The view-model gun can clip into walls (no separate render pass yet).
+  - Hidden Browser pane = rAF paused; I verified by stepping `g.update()` from JS +
+    screenshots, so *feel* hasn't been judged by a human yet.
+- Shared files touched: `src/config/*` (feel filled in; weapons gained fireMode,
+  reloadSeconds, range, recoil numbers; render gained lights/colours/viewModel/hitMarks;
+  game gained startMap/seed; new `config/maps/`). CONTRACTS.md: **new draft Map shape**,
+  Weapon def gained `fireMode`, `reloadSeconds`, `range`, recoil fields. ARCHITECTURE.md:
+  logic-vs-view rule, game object, input interface, folder map.
+
 ## 2026-11-08 — M0 scaffold (Claude Code, Opus)
 - Did: M0 done, committed on `main` (98ad513). Vite 5.4.21 + three 0.169.0 (pinned exact).
   `npm run dev` shows a blank night-sky scene (clear color 0x05070c) driven by the fixed
