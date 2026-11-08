@@ -81,8 +81,12 @@ one node with a type, a success condition, and an optional fail condition.
 }
 ```
 
-The mission runner transitions states by subscribing to the event bus. The UI reads
-`state` to show objective status. Neither needs to know the other exists.
+`createObjectives(definitions)` creates a tracker with its own copy of the Objective
+array. The mission runner calls `activate()` to start all pending objectives and forwards
+bus events as `handleEvent(name, payload)`. Each condition matches the event name and
+every other field in the condition against the payload. Only active objectives consume
+events, failure wins if both conditions match, and complete and failed states are
+terminal. The runner and UI can read the current Objective snapshot via `tracker.objectives`.
 
 ## SoundEvent → hearers
 
@@ -99,6 +103,8 @@ listens for "I heard something at X" and reacts.
 }
 
 // soundModel.hearersOf(soundEvent, enemies) -> [{ enemyId, position }]
+// enemies: [{ id, position: { x, y, z } }], eligible listeners supplied by the caller
+// Each returned position is the sound origin. A positive radius includes its boundary.
 // (distance check now; walls/occlusion can dampen loudness later — same shape)
 ```
 
@@ -156,6 +162,11 @@ read by the mission board + loadout + armory UI.
 }
 ```
 
+`createProfile(storage?)` returns `load()` and `save(state)`. The optional storage
+adapter supplies `getItem(key)` and `setItem(key, value)` with the same semantics as
+localStorage. Reads fall back to starting defaults for missing or unreadable data.
+Writes propagate storage failures so a caller can retry saving the computed state.
+
 ## DebriefResult (what an op produces)
 
 Produced by: the mission runner at mission end. Consumed by: the debrief UI (to display)
@@ -176,6 +187,13 @@ and `progression/*` (to award currency + unlocks).
 ```
 
 ---
+
+Apply each completed run once with `awardDebrief(state, result)` before saving the next
+state. Every outcome credits `currencyEarned`. Only successes add or update a
+`completedOps` entry. Progression uses the highest successful payout as `bestScore`
+and retains `cleanClear` once a successful run meets the objective cleanly with no
+civilian casualties. Tier thresholds count distinct clean clears. The prices and tier
+requirements for gear and perk purchases live in `config/progression.js`.
 
 ### How the data flows through one mission
 
