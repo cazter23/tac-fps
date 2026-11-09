@@ -240,8 +240,15 @@ Apply each completed run once with `awardDebrief(state, result)` before saving t
 state. Every outcome credits `currencyEarned`. Only successes add or update a
 `completedOps` entry. Progression uses the highest successful payout as `bestScore`
 and retains `cleanClear` once a successful run meets the objective cleanly with no
-civilian casualties. Tier thresholds count distinct clean clears. The prices and tier
-requirements for gear and perk purchases live in `config/progression.js`.
+civilian casualties. Tier thresholds count distinct clean clears.
+
+The gear and perk tables in `config/progression.js` define an entry's tier, currency
+price, and optional `operationRequirements: { ops?, cleanClears? }`. A milestone
+award requires the entry's tier and all listed counts. Both counts use distinct
+mission IDs. Successful debriefs evaluate awards after updating the tier. Profile
+loads also evaluate awards against existing history. Awards grant ownership once,
+with no currency charge. Explicit purchases still require the entry's price and
+tier, and an item already owned by either route is never charged or added again.
 
 ### How the data flows through one mission
 

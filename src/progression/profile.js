@@ -1,6 +1,6 @@
 import { progression } from '../config/progression.js';
 import { currencyFor } from './currency.js';
-import { tierAfterClears } from './unlocks.js';
+import { awardOperationUnlocks, tierAfterClears } from './unlocks.js';
 
 const browserStorage = {
   getItem: key => globalThis.localStorage.getItem(key),
@@ -28,7 +28,7 @@ export function createProfile(storage = browserStorage) {
         const saved = JSON.parse(storage.getItem(progression.storageKey));
         if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return defaults;
 
-        return {
+        return awardOperationUnlocks({
           currency: isNonnegativeInteger(saved.currency) ? saved.currency : defaults.currency,
           unlockedGear: isIdList(saved.unlockedGear) ? saved.unlockedGear : defaults.unlockedGear,
           unlockedPerks: isIdList(saved.unlockedPerks) ? saved.unlockedPerks : defaults.unlockedPerks,
@@ -36,7 +36,7 @@ export function createProfile(storage = browserStorage) {
           tierUnlocked: isNonnegativeInteger(saved.tierUnlocked)
             ? Math.max(defaults.tierUnlocked, saved.tierUnlocked)
             : defaults.tierUnlocked,
-        };
+        });
       } catch {
         return defaults;
       }
@@ -67,5 +67,5 @@ export function awardDebrief(state, result) {
     ? state.completedOps.map(op => op.missionId === missionId ? record : op)
     : [...state.completedOps, record];
   next.tierUnlocked = tierAfterClears(next);
-  return next;
+  return awardOperationUnlocks(next);
 }
