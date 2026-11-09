@@ -1,5 +1,4 @@
 import { element } from './dom.js';
-import './hud.css';
 
 const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const degreesPerTurn = 360;

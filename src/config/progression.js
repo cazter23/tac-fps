@@ -1,9 +1,36 @@
+import { startingCareer } from './codename.js';
+
+export const factionTrust = {
+  factions: ['government', 'corporate', 'underworld'],
+  min: 0,
+  max: 100,
+  initial: 40,
+  decent: 60,
+  high: 75,
+  cleanGain: 20,
+  messyGain: 6,
+  failureLoss: 5,
+  civilianClientLossPerKill: 10,
+  civilianClientLossCap: 30,
+  civilianGovernmentLossPerKill: 5,
+  civilianGovernmentLossCap: 15,
+  oppositionLoss: 16,
+  combinedResistance: 136,
+  extreme: 85,
+  corporateLoss: 3,
+};
+
 // Progression tunables. DebriefResult supplies the actual payout per run.
 export const progression = {
   storageKey: 'tac-fps.profile',
   startingProfile: {
-    version: 2,
+    version: 4,
+    factionTrust: Object.fromEntries(factionTrust.factions.map(faction => [faction, factionTrust.initial])),
     currency: 0,
+    consumableStock: {},
+    lostExotics: [],
+    purchasedIntel: {},
+    career: startingCareer,
     unlockedGear: ['rifle-basic', 'pistol-basic'],
     unlockedPerks: [],
     completedOps: [],
@@ -11,22 +38,31 @@ export const progression = {
   },
   // Each threshold counts distinct missions cleared cleanly.
   tierCleanClears: { 2: 1, 3: 3 },
-  gadgetSlots: { 1: 1, 2: 2, 3: 2 },
+  gadgetSlots: { 1: 1, 2: 2, 3: 3 },
   gear: {
     flashbang: {
       name: 'Flashbang', description: 'Disorient threats before entry.',
-      cost: 150, tier: 1, loadoutCost: 1,
+      cost: 150, tier: 1, loadoutCost: 1, kind: 'consumable', restockCost: 75,
       operationRequirements: { ops: 1 },
     },
     'smoke-grenade': {
       name: 'Smoke grenade', description: 'Screen an exposed crossing.',
-      cost: 200, tier: 1, loadoutCost: 2,
+      cost: 200, tier: 1, loadoutCost: 2, kind: 'consumable', restockCost: 100,
       operationRequirements: { ops: 1, cleanClears: 1 },
     },
     'breaching-charge': {
       name: 'Breaching charge', description: 'Open a reinforced entry.',
-      cost: 250, tier: 2, loadoutCost: 3,
+      cost: 250, tier: 2, loadoutCost: 3, kind: 'consumable', restockCost: 125,
       operationRequirements: { ops: 2, cleanClears: 1 },
+    },
+    rangefinder: {
+      name: 'Rangefinder', description: 'Measure distance to a point of interest.',
+      cost: 180, tier: 1, loadoutCost: 1, kind: 'permanent',
+    },
+    'arc-prototype': {
+      name: 'Arc prototype', description: 'A limited-stock black market device.',
+      cost: 700, tier: 2, loadoutCost: 2, kind: 'exotic',
+      faction: 'underworld', minimumTrust: factionTrust.high,
     },
   },
   perks: {
@@ -42,12 +78,12 @@ export const progression = {
     },
     'quick-peek': {
       name: 'Quick peek', description: 'Lean into and out of cover faster.',
-      cost: 225, tier: 1, statMultipliers: { lean: { rate: 1.2 } }, flags: { leanMode: 'quick' },
+      cost: 225, tier: 1, statMultipliers: { lean: { rate: 1.2 } }, flags: { peekStyle: 'quick' },
       operationRequirements: { ops: 1 },
     },
     'steady-peek': {
       name: 'Steady peek', description: 'Lean more slowly with less camera roll.',
-      cost: 275, tier: 2, statMultipliers: { lean: { rate: 0.8, roll: 0.7 } }, flags: { leanMode: 'steady' },
+      cost: 275, tier: 2, statMultipliers: { lean: { rate: 0.8, roll: 0.7 } }, flags: { peekStyle: 'steady' },
       operationRequirements: { ops: 2, cleanClears: 2 },
     },
   },

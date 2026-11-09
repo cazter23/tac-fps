@@ -1,6 +1,22 @@
 import { scoring } from '../config/scoring.js';
 
-export function scoreRun({ missionId, timeSeconds, shotsFired, hits, civiliansKilled, objectives, outcome }) {
+export function stealthBonusFraction({
+  outcome, ghost, strictGhost, kills, nonTargetKills, civiliansKilled = 0, nonLethalTakedowns,
+}) {
+  if (outcome !== 'success') return 0;
+
+  const fractions = scoring.stealthBonusFractions;
+  const ghostBonus = strictGhost ? fractions.strictGhost : ghost ? fractions.ghost : 0;
+  const noOtherKills = nonTargetKills === undefined
+    ? kills === 0 && civiliansKilled === 0 : nonTargetKills === 0;
+  const nonLethalBonus = nonLethalTakedowns > 0 && noOtherKills ? fractions.nonLethal : 0;
+  return ghostBonus + nonLethalBonus;
+}
+
+export function scoreRun({
+  missionId, timeSeconds, shotsFired, hits, civiliansKilled, objectives, outcome,
+  kills, killedEntities, nonLethalTakedowns, peakAlert, ghost, strictGhost,
+}) {
   const required = objectives.filter(objective => !objective.optional);
   const success = outcome !== 'failed' && required.length > 0
     && required.every(objective => objective.state === 'complete');
@@ -12,6 +28,10 @@ export function scoreRun({ missionId, timeSeconds, shotsFired, hits, civiliansKi
       + (objectiveClean ? scoring.cleanBonus : 0)
     : scoring.failedReward;
 
+  const eliminationTargets = new Set(objectives
+    .filter(({ completeOn }) => completeOn?.event === 'entity-died')
+    .map(({ completeOn }) => completeOn.entity));
+
   return {
     missionId,
     outcome: success ? 'success' : 'failed',
@@ -21,6 +41,15 @@ export function scoreRun({ missionId, timeSeconds, shotsFired, hits, civiliansKi
     accuracy,
     civiliansKilled,
     objectiveClean,
-    currencyEarned: Math.max(0, Math.round(reward - civiliansKilled * scoring.civilianPenalty)),
+    ...(kills === undefined ? {} : { kills }),
+    ...(killedEntities === undefined ? {} : {
+      killedEntities: [...killedEntities],
+      nonTargetKills: killedEntities.filter(entity => !eliminationTargets.has(entity)).length,
+    }),
+    ...(nonLethalTakedowns === undefined ? {} : { nonLethalTakedowns }),
+    ...(peakAlert === undefined ? {} : { peakAlert }),
+    ...(ghost === undefined ? {} : { ghost: success && ghost }),
+    ...(strictGhost === undefined ? {} : { strictGhost: success && strictGhost }),
+    currencyEarned: Math.max(0, Math.round(reward)),
   };
 }

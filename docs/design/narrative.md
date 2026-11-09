@@ -81,13 +81,11 @@ alive (non-lethal requirement on target). Guards are private security, professio
 military. The difficulty is navigating a house full of sleeping civilians and subduing a target
 in bed next to his wife. The mission that makes the player feel the weight of the PMC life.
 
-The operations preview currently lists Nightfall, Cold Signal, and Black Current.
-Those are placeholder Mission records. The four missions above are the approved
-content examples. The current civilian system cowers even for `behavior: 'flee'`.
-Proxy's lab techs running for alarms are planned. Names of recurring power
-players, specific connections, and tier-three branches are open for authoring.
-Lullaby requires a live capture. Its completion condition is open alongside the
-v1 limit on restraining guards.
+The operations preview has offers for these four missions using sample layouts
+and simulated outcomes. The current civilian system cowers even for `behavior: 'flee'`.
+Proxy's lab techs running for alarms are planned. Names of recurring power players,
+specific connections, and tier-three branches are open for authoring. Lullaby's
+preview capture condition awaits a live equivalent under the v1 restraint rules.
 
 See [Mission narrative fields](../CONTRACTS.md#planned-mission-fields),
 [the operator's desk](hub.md), and [faction content tiers](setting-and-factions.md#content-tiers).

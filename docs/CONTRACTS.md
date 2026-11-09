@@ -19,25 +19,22 @@ runtime and profile schema continue to use the current fields until each extensi
 ## Events
 
 The bus delivers payloads synchronously via `emit(name, payload)`. Subscribing with
-`on(name, listener)` returns an unsubscribe function. The catalog below covers the
-events declared or emitted in `ui-logic` and the current `core` checkout. Positions
-and directions use plain `{ x, y, z }` objects.
+`on(name, listener)` returns an unsubscribe function. Positions and directions use
+plain `{ x, y, z }` objects.
 
 | Event | Payload | Producer / status |
 | --- | --- | --- |
 | `shot-fired` | `{ weaponId, origin, dir, ammo }` | Player weapon fires a round. `ammo` is rounds left in the magazine. |
 | `actor-hit` | `{ weaponId, actorId, damage, point, distance }` | Player bullet hits an actor, once per round that hits. This is the existing event for the requested `hit`. |
 | `shot-hit` | `{ weaponId, point, normal, distance, kind }` | Player or enemy round hits world geometry. `kind` is the collision box kind. Used for hit marks. |
-| `entity-died` | `{ entity, kind }` | Death of an entity by ID. Add `kind` to existing core emitters as `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Existing emitters currently send `{ entity }`, with `'player'` as the player ID. |
-| `door-opened` | `{ id }` | Proposed for a door opened normally. The current bus emits `door-changed` and `sound` with type `door-open` on open or close. |
-| `door-kicked` | `{ id }` | Proposed for a closed door kicked open. The current bus emits `door-changed` and `sound` with type `door-kick`. |
-| `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. |
+| `entity-died` | `{ entity, kind }` | Emit when an entity dies. `kind` is `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Core currently sends `{ entity }`, so the live emitters or runner must supply `kind` for run stats and phases. Any death clears a call-in for that ID. |
+| `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. Normal opening and closing emit `sound` with type `door-open`. A kick emits `sound` with type `door-kick`. |
 | `sound` | `SoundEvent` | See [SoundEvent](#soundevent--hearers). Current core emitters can include `source`. |
 | `objective-changed` | `{ id, state }` | Objective tracker publishes the new Objective state after a change. Added in this lane. |
 | `entity-reached` | `{ entity, zone }` | Entity and zone IDs. Declared in the bus and used by objective conditions. The live runner still needs to emit it. |
 | `tag-placed` | `TagState` | Recon registry emits after placement or upgrade. See [TagState](#tagstate). |
 | `phase-changed` | `{ from, to, outcome?, reason? }` | Phase machine emits after a transition. `outcome` is `'success'\| 'failed'` on entry to debrief. `reason` is `'player-dead'\| 'hostage-dead'` on a death transition. |
-| `mission-ended` | `{ outcome }` | Runner emits once, after final objective changes, with `'success'\| 'failed'`. This closes run stats. |
+| `mission-ended` | `{ outcome }` | Runner emits once, after final gameplay events and objective changes, with `'success'\| 'failed'`. This freezes run stats and stops alert processing. |
 | `dry-fire` | `{ weaponId }` | Player pulls the trigger with an empty magazine. |
 | `reload-start` | `{ weaponId, seconds }` | Player reload starts with the reload duration in seconds. |
 | `reload-done` | `{ weaponId }` | Player reload finishes. |
@@ -51,17 +48,41 @@ and directions use plain `{ x, y, z }` objects.
 | `enemy-spawned` | `{ enemy }` | Enemy added. `enemy` is the live core enemy record. |
 | `enemy-removed` | `{ enemy }` | Enemy cleared or despawned. |
 | `enemy-died` | `{ enemy }` | Enemy dies. Core also emits `entity-died` for that death. |
+| `civilian-spawned` | `{ civilian }` | Civilian added. `civilian` is the live core civilian record. |
+| `civilian-removed` | `{ civilian }` | Civilian manager clears this civilian from the map. |
+| `civilian-scared` | `{ civilian, cause }` | An audible sound scares a calm civilian. `cause` is the sound type. |
+| `civilian-died` | `{ civilian, point }` | A player bullet kills the civilian. `point` is the impact position. Core also emits `entity-died` for that death. |
 
-### Planned stealth events
+### Stealth events
 
-| Event | Payload | Producer |
+The alert system and run stats consume the 3D inputs below. The live guard and
+takedown producers still need wiring. Entity references are mission-scoped IDs.
+
+| Event | Payload | Producer and timing |
 | --- | --- | --- |
-| `alert-changed` | `{ level, cause }` | **Planned.** Compound alert machine emits after a tier change. `level` is `'unaware' \| 'suspicious' \| 'alarm'`. `cause` identifies the trigger. |
-| `takedown` | `{ entity, lethal }` | **Planned.** A takedown completes on the guard identified by `entity`. `lethal` is a boolean. |
-| `body-found` | `{ entity, foundBy }` | **Planned.** Guard `foundBy` discovers the dead or unconscious guard `entity`. |
-| `checkin-missed` | `{ entity }` | **Planned.** The named guard misses a scheduled radio check-in. |
-| `callin-started` | `{ entity }` | **Planned.** The named guard begins an interruptible call-in. |
-| `callin-interrupted` | `{ entity }` | **Planned.** That guard's call-in is interrupted before completion. |
+| `guard-bark` | `{ position, intensity }` | Playback accepts `'mutter' \| 'question' \| 'shout'` for intensity. The awareness producer is planned. |
+| `body-found` | `{ entity, foundBy }` | Guard `foundBy` discovers the dead or unconscious guard `entity`. Emit at discovery. |
+| `checkin-missed` | `{ entity }` | The scheduled radio check-in passes without a response from this guard. |
+| `investigation-ended` | `{ entity, foundCause }` | Guard `entity` finishes investigating. Set `foundCause` to false when the guard failed to find the cause. |
+| `player-sight-lost` | `{ entity }` | This guard glimpsed the player and then lost sight before confirming the sighting. |
+| `unsuppressed-shot-reacted` | `{ entity }` | This guard reacts to an unsuppressed gunshot. Emit on the guard reaction. |
+| `callin-started` | `{ entity }` | This guard starts an interruptible radio call. |
+| `callin-interrupted` | `{ entity }` | This guard's active call is stopped before it finishes. |
+| `callin-completed` | `{ entity }` | This guard finishes its active call alive and uninterrupted. |
+| `takedown` | `{ entity, lethal }` | A player takedown completes on this guard. `lethal` is a boolean. A lethal takedown also produces `entity-died`. |
+| `alert-changed` | `{ level, previous, cause }` | The alert system emits on a tier change. Both tier fields use `AlertLevel`. `cause` is the triggering event name or `quiet-cooldown`. |
+| `consequence-triggered` | `{ kind, target? }` | The alert system emits when a mission rule is due. `kind` and `target` follow the rule's `effect` and `target`. |
+
+Emit a call interruption or the guard's death before evaluating completion on the
+same simulation step. Call completion requires a matching active call.
+
+`createAlertSystem(bus, alertRules = [], rng?)` from `stealth/alert.js` owns one
+mission's alert level. It returns a read-only `level`, `update(dt)` in simulation
+seconds, and `dispose()`. Start the system after attaching consequence listeners,
+since initial Unaware rules can fire during construction. The initial level is
+`unaware`. Suspicious triggers refresh its quiet cooldown, and Alarm is terminal.
+The rules are deterministic. `mission-ended` disposes the system, or the runner can
+call `dispose()` to cancel an abandoned run.
 
 ## Mission
 
@@ -75,11 +96,13 @@ and the briefing/loadout UI.
   mapId: 'compound-a',
   difficulty: 1,                 // drives tier gating + intel vagueness
   timeOfDay: 'night',
+  briefingText?: string,          // authored client briefing
   restrictedGear: ['breaching-charge'], // optional equipment IDs prohibited on this mission
   objectives: [ /* Objective[] — see below */ ],
   enemySpawns:   [ { id, archetype, position, yaw?, patrolRoute? } ],   // patrolRoute: see below
   civilianSpawns:[ { id, archetype?, position, yaw?, behavior: 'cower' | 'flee' } ],   // only 'cower' is built (M3); 'flee' acts as 'cower'
   itemSpawns:    [ { id, position } ], // optional objective items
+  alertRules?: AlertRule[],
   insertionPoints: [ { id, name: 'Front gate', position, exposure: 'high' } ],
   extractionPoint: { position },
   intel: { estimatedEnemies: '6-8', notes: 'Hostage location unknown' }
@@ -92,6 +115,29 @@ there (default `config/enemies.js` → `patrol.waitSeconds`); `yaw` = the way it
 waiting (yaw 0 = −Z). Noise interrupts it; afterwards it resumes at the waypoint it was heading
 to. No route = stands watch where it spawned.
 
+### Alert rules
+
+```js
+// AlertLevel: 'unaware' | 'suspicious' | 'alarm'
+// AlertRule:
+{ level: AlertLevel, effect: ConsequenceKind, target?: string, delaySeconds?: number }
+```
+
+| `ConsequenceKind` | `target` |
+| --- | --- |
+| `hostage-execution` | Required hostage ID |
+| `intel-wiped` | Required intel item ID |
+| `reinforcements` | Optional arrival location ID |
+| `extraction-hot` | Optional extraction location ID |
+| `target-flees` | Required fleeing entity ID |
+
+Each rule schedules once on first entry into its exact tier, including the initial
+Unaware state. The finite, nonnegative `delaySeconds` counts from tier entry and
+defaults to zero. Immediate consequences follow `alert-changed` on transitions.
+Pending consequences survive alert changes and fire in deadline order, with authored
+rule order breaking ties. Ending or disposing the run cancels remaining consequences.
+The runner and objectives consume the consequence events to apply their gameplay effects.
+
 ### Planned mission fields
 
 **Planned.** Extend Mission and its existing enemy spawn entries with optional fields.
@@ -99,21 +145,15 @@ The current `intel`, spawns, objectives, and insertion and extraction fields sti
 
 ```js
 {
-  alertRules?: AlertRule[],
-  briefingText?: string,
   intelPickups?: [{ id, position, title, text }],
   handlerLines?: [{ when, text }],
   newsItems?: [{ when, headline }],
 }
 // Enemy spawn addition: checkIn?: { intervalSeconds }
-// AlertRule: { level, effect, target?, delaySeconds? }
 ```
 
 The guard's `checkIn.intervalSeconds` is an interval in simulation seconds. Omit
-`checkIn` for guards outside the roster. The alert rules react to `alert-changed`.
-Rules can schedule hostage execution, wipe intel, call reinforcements, or make extraction
-hot. `target` references the affected mission entity or location where applicable.
-Any `delaySeconds` is measured from the alert transition.
+`checkIn` for guards outside the roster.
 
 Pickup entries are positioned readable intel for the hub archive. The existing
 `itemSpawns` still defines objective items. `when` gives authored timing or
@@ -122,9 +162,9 @@ finalized alongside the content that uses it.
 
 See [stealth](design/stealth.md) and [narrative](design/narrative.md).
 
-## Contract (planned)
+## Contract
 
-**Planned.** The board offers a contract for a Mission. The client name is
+The board offers a contract for a Mission. The client name is
 authored per offer. Trust belongs to its faction category.
 
 ```js
@@ -133,40 +173,58 @@ authored per offer. Trust belongs to its faction category.
   client: 'Named client',
   faction: 'government' | 'corporate' | 'underworld',
   missionId: 'nightingale',
-  pay: { base, deposit? },        // currency amounts
-  terms: { summary, payment: 'on-delivery' | 'upfront' | 'deposit' },
+  minimumTrust?: number,
+  pay: { base, deposit? },        // deposit is part of base
+  terms: { summary, payment: 'on-delivery' | 'deposit', payoutRisk },
+  settlement: { deduction, withholdCleanBonus }, // resolved with seeded RNG, disclosed at debrief
   intelQuality: 'reliable' | 'incomplete' | 'unreliable',
-  support: [ { kind, target?, seconds? } ],
+  support: [ { kind, target?, targets?, seconds? } ],
 }
 ```
 
 The board resolves `missionId` for objective, environment, and difficulty details.
 Trust affects offer eligibility, terms, intel quality, and available support.
-Support entries describe mission modifiers such as covering extraction, bypassing a
-lock, or disabling cameras temporarily. Settlement rules for deposits on failure
-remain open. See [progression and economy](design/progression-and-economy.md).
+`generateContractBoard(pool, missions, profile, rng)` filters by existing tier
+and optional minimum client trust and prioritizes eligible high-trust factions.
+A deposit is retained on failure. Underworld offers at trust 50 or below can
+resolve a base pay deduction or withhold the clean bonus. At high trust,
+Corporate offers are marked reliable. The preview treats support as data, including
+`extractionSniper`, `unlockedDoorIds` with `targets`, and
+`camerasDisabledSeconds` with `seconds`. Preview missions use authored
+`briefingText` and may supply `environment` for the board.
+See [progression and economy](design/progression-and-economy.md).
 
-## IntelPackage (planned)
+## IntelPackage
 
-**Planned.** An offer can include intel or let the player purchase it before
-deployment. The package describes disclosed information. Mission spawn data remains
-the source for actual guard counts, patrols, and positions.
+Each contract offers four separately priced packages. Nightingale and high-trust
+clients include all four. A package carries only the disclosure for its kind.
 
 ```js
 {
-  id,
+  id,                             // <contractId>-intel-<kind>
   contractId,
+  faction,
+  kind: 'guards' | 'patrols' | 'floor-plan' | 'objective',
   price,                          // currency, zero when included
-  floorPlanId?,
-  estimatedEnemies?,
-  patrolSchedules?: [{ guardId, patrolRoute, checkIn? }],
-  targetLocation?,
-  notes?,
+  estimatedEnemies?: number,      // guards
+  patrolSchedules?: [{ guardId, patrolRoute, checkIn? }], // patrols
+  floorPlanId?,                   // floor-plan
+  targetLocation?,                // objective
 }
 ```
 
-Optional fields describe what this package actually discloses. This extends the
-briefing's existing mission intel. Readable pickups and their archive use the
+`quoteIntel(offer, trust)` returns the four package quotes. Resolve each selected
+quote with `resolveIntelPackage(mission, quote, trust, rng)`. Underworld guard
+count and floor plan use independent seeded rolls. `purchaseIntel` saves the
+resolved disclosure at purchase. Each kind can be bought once per contract.
+
+`buildBriefingIntel(mission, packets)` takes the acquired packages and returns
+`{ briefing: IntelPackage[], truth }`. When both guards and patrols are present,
+patrols are scoped to the reported guards. A stationary guard can have no schedule.
+The patrol package can also be used on its own without a reported guard count.
+The separate truth uses actual spawns and authored
+`mission.intelTruth: { floorPlanId, targetLocation }`. Sample missions can
+author false values in `mission.intelMisinformation`. Readable pickups use the
 separate Mission narrative fields.
 
 ## Map *(draft — added in M1, Claude lane; will grow doors/zones/spawn points)*
@@ -205,6 +263,96 @@ Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
 //   sill = 0 / absent → doorway; sill > 0 → window (top at `height`).
 ```
 
+## MapGraph
+
+Authored data for the room-graph builder, validator, navigation and floor-plan views.
+The existing graybox uses [Map](#map-draft--added-in-m1-claude-lane-will-grow-doorszonesspawn-points).
+
+```ts
+type Footprint = { minX: number, minZ: number, maxX: number, maxZ: number }
+type Position = { x: number, y: number, z: number }
+type Anchor = { roomId: string, position: Position }
+type PatrolAnchor = Anchor & { wait?: number, yaw?: number }
+type WallGap = { id: string, rooms: [string, string], at: number, width: number, top: number }
+type Connection =
+  | WallGap & { kind: 'door', hinge: 'min' | 'max' }
+  | WallGap & { kind: 'opening' }
+  | WallGap & { kind: 'window', sill: number }
+  | { id: string, kind: 'stairs', lower: Anchor, upper: Anchor, width: number }
+
+type MapGraph = {
+  id: string, name: string, wallThickness: number,
+  floors: { floor: number, y: number }[],
+  rooms: { id: string, floor: number, footprint: Footprint, ceilingHeight: number, tags: string[] }[],
+  connections: Connection[],
+  cover: { id: string, roomId: string, footprint: Footprint, height: number, standable: boolean }[],
+  enemySpawns: (Anchor & { id: string, archetype: string, yaw?: number, patrolRoute?: PatrolAnchor[] })[],
+  civilianSpawns: (Anchor & { id: string, archetype?: string, yaw?: number, behavior: 'cower' | 'flee' })[],
+  insertionPoints: (Anchor & { id: string, name: string, exposure: string })[],
+  extractionPoint: Anchor,
+  ambientEmitters: AmbientEmitter[],
+}
+```
+
+Coordinates use world X/Z in metres with −Z north. Floor indices are integers and
+their base Y values increase with floor index. Floor 0 is at Y = 0. Rooms use the
+same world axes on every floor. Their footprints meet at wall centrelines, and
+ceiling height is relative to the floor base. Exactly one of `interior` and
+`exterior` classifies the room. Optional tags include `corridor`, `stairwell`, and
+`open-boundary` (exterior only). The latter omits walls on edges with no neighbor.
+An exterior room has no roof. Its ceiling height specifies its enclosing wall height.
+
+Same-floor neighbors must share a positive-length edge for a wall gap. `at`
+is its world X coordinate on an X-running wall or world Z on a Z-running wall.
+`top` and `sill` are measured above the floor. A door hinges at the min or max
+end along the wall axis, matching the legacy door convention. A full-width,
+full-height opening can join outdoor room tiles without a wall. Stair landings
+are on distinct floors and define an axis-aligned run from lower to upper.
+Cover bases are at their room's floor elevation. Anchors belong to their named
+room and use world Y equal to the floor base. Yaw and wait follow the Mission
+conventions. Every list is present, with empty lists allowed except for floors,
+rooms and insertion points.
+
+### AmbientEmitter
+
+This is the shared emitter schema for map authoring and the audio and masking systems.
+
+```ts
+type AmbientEmitter =
+  | { id: string, kind: 'generator' | 'tv', position: Position, radius: number, gain?: number }
+  | { id: string, kind: 'rain' | 'wind', floor: number, footprint: Footprint, gain?: number }
+```
+
+Point sources use world metres and a positive radius. Area sources use the
+world X/Z footprint on the named floor. Gain is a finite, nonnegative multiplier
+and defaults to 1 when omitted.
+
+### Derived MapGraph data
+
+Call these pure functions with a graph that passes `validateMap(graph)`. It
+returns separate `{ errors: string[], warnings: string[] }` lists.
+
+- `deriveWalls(graph) → { segments, portals }`. A wall segment is
+  `{ floor, axis, at, from, to, minY, maxY, thickness, roomIds, part }`.
+  `from` and `to` are increasing along-axis world coordinates, `at` is the
+  perpendicular centreline, and Y bounds are absolute. `part` is
+  `'wall' | 'sill' | 'lintel'`. Shared walls are emitted once, to the taller
+  neighbor's ceiling. A wall portal has
+  `{ id, kind, rooms, floor, axis, at, from, to, minY, maxY, width, thickness, hinge? }`.
+  Stair portals have `{ id, kind: 'stairs', lower, upper, width }` with world-space
+  landing anchors. The builder creates slabs, stairs, cutouts, and door leaves.
+- `deriveWalkableOutline(graph) → { rooms, obstacles, links }`. Rooms return
+  `{ id, floor, y, outline }` and cover obstacles return
+  `{ id, roomId, floor, outline, height, standable }`. Each outline is four
+  `{x,z}` corners, closed implicitly. Links use the traversable subset of the
+  portal records. Consumers apply agent-specific clearance and capabilities.
+- `derivePlan(graph, floor = 0)` returns 2D shapes in X/Z. The shape's `type`
+  selects a footprint (`exterior`, `room`, `cover`), line with `from` and `to`
+  points (`wall`, `door`, `opening`, `window`, `stairs-up`, `stairs-down`),
+  or `position` marker (`insertion`, `extraction`). Shapes may carry their
+  source ID. `renderPlanSvg(shapes, title?)` returns standalone SVG markup
+  using +X right and +Z down.
+
 ## Objective (a state machine)
 
 The objective system (pure logic, `mission/objectives.js`) owns these. Each objective is
@@ -233,6 +381,8 @@ completion, and failure. The runner and UI can read the snapshot via `tracker.ob
 
 ## SoundEvent → hearers
 
+For continuous map ambience and masking, see [AmbientEmitter](#ambientemitter).
+
 The heart of the game. Produced by: anything noisy (weapons, player movement, doors).
 Consumed by: `sound/soundModel.js` (pure logic), which returns who can hear it. Enemy AI
 listens for "I heard something at X" and reacts.
@@ -243,8 +393,10 @@ listens for "I heard something at X" and reacts.
   position: { x, y, z },
   loudness: 18,                  // effective hearing radius in metres
   type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload',
-  source: 'player' | <enemy id>  // (added M2, optional) who made it. The enemy manager never lets
-                                 // an enemy hear its own noise. soundModel ignores it.
+  source: 'player' | <enemy id>, // (optional) who made it. An enemy never hears its own noise.
+  surface?: 'gravel' | 'concrete' | 'wood', // footstep playback
+  pace?: 'walk' | 'slow-walk',             // footstep playback
+  openingSpeed?: 1.4                     // door-open playback, radians per second
 }
 
 // soundModel.hearersOf(soundEvent, enemies) -> [{ enemyId, position }]
@@ -257,6 +409,10 @@ Loudness values live in `config/audio.js` (gunshot loud, suppressed quiet, slow-
 quieter than walk, door-kick very loud). Tuning these *is* tuning the stealth game.
 The `door-open` sound is the quiet latch/swing sound for both opening and closing. For the
 direction of the transition, listen to `door-changed` and read its `open` flag.
+The optional surface, pace, and opening speed fields affect playback. The audio player
+uses the radius to recognize legacy slow-walk events when pace is absent. Player weapons
+publish the cue through `shot-fired` and identify the matching hearing event with
+`source: 'player'`.
 
 **Planned.** Add `'takedown'` to `SoundEvent.type`. Lethal and non-lethal
 takedowns emit a quiet sound at the action position with its emitter as `source`.
@@ -354,7 +510,7 @@ Produced by: the loadout UI. Consumed by: the mission runner (what the player sp
 {
   primary: 'rifle-basic',        // weapon id from config/weapons.js
   secondary: 'pistol-basic',
-  gadgets: ['flashbang']         // ids from config; each gadget may be carried once
+  gadgets: ['flashbang', 'flashbang'] // one id per carried unit
 }
 ```
 
@@ -364,13 +520,17 @@ means the loadout is valid. Both weapon slots are required. Weapons use the slot
 assignments and equipment costs in `config/loadout.js`. Gadget costs and slot
 limits live in `config/progression.js`. All selected gear must be owned, fit the
 mission difficulty's equipment budget and slot limit, and satisfy any
-`mission.restrictedGear` exclusions.
+`mission.restrictedGear` exclusions. Each entry uses one slot and its per-unit
+equipment cost. Consumable IDs may repeat up to the profile's stock for that ID.
+Permanent and exotic IDs can appear at most once. The runner should count each
+array entry when granting carried gear.
 
 ### Operator equipment and attachments (planned)
 
 **Planned.** Add optional equipment, attachments, and equipped perks to Loadout.
 Preserve `primary`, `secondary`, and `gadgets` and the current validator's behavior
-until the gear framework is wired.
+until the gear framework is wired. When `perks` is supplied, the validator
+rejects a loadout that equips both `quick-peek` and `steady-peek`.
 
 ```js
 {
@@ -386,8 +546,7 @@ until the gear framework is wired.
 Operator slots reference gear IDs. The belt slot supplies the utility item alongside
 the existing sidearm. Empty slots represent bare equipment where allowed. The rig
 determines magazine and gadget capacity. Equipped perks use the approved two or three
-mission slots. The existing unique-ID gadget list stays valid. Per-unit stocking
-and consumption are part of the future economy integration.
+mission slots. The gadget array carries one entry per unit as described above.
 
 Each populated gunsmith slot references an attachment definition. Weapon definitions
 can add optional `gunsmithSlots`, keyed by slot with the compatible attachment IDs.
@@ -433,7 +592,9 @@ Lives in `config/weapons.js`. Read by weapon state (3D core) and shown by the lo
 Player stats use the nested shape of `config/feel.js`, with an optional top-level
 `flags` record for perk capabilities and modes. Perks in `config/progression.js`
 can define `statMultipliers` with the same section and stat keys as player stats,
-and `flags` with boolean or string values. Gadget entries in the same config have a
+and `flags` with boolean or string values. Quick Peek and Steady Peek set
+`flags.peekStyle` to `'quick'` and `'steady'`, respectively. The `leanMode`
+setting controls hold or toggle input. Gadget entries in the same config have a
 `loadoutCost` in equipment points, separate from their currency purchase price.
 
 `applyPerks(stats, perkIds)` returns a deep copy. Each known perk applies once in
@@ -449,6 +610,8 @@ are skipped. The caller supplies the perk IDs to apply.
   invertY: false,
   fov: 75,                         // vertical degrees
   volume: 1,                       // normalized master volume
+  effectsVolume: 1,                // normalized effects volume before master
+  ambienceVolume: 1,               // normalized ambience volume before master
   leanMode: 'hold' | 'toggle',
   crouchMode: 'hold' | 'toggle',
   keybindings: { reload: ['KeyT'] } // overrides by action, with ordered code lists
@@ -481,8 +644,16 @@ read by the mission board + loadout + armory UI.
 
 ```js
 {
-  version: 2,                    // current profile schema
+  version: 4,                    // current profile schema
+  factionTrust: { government: 40, corporate: 40, underworld: 40 },
   currency: 0,
+  consumableStock: { flashbang: 1 }, // units on hand, separate from ownership
+  lostExotics: [],                 // ids that cannot be purchased again
+  purchasedIntel: {},              // resolved IntelPackage[] by contract id
+  career: {
+    runs: 0, ghostClears: 0, peakAlert: null, quietRuns: 0, loudRuns: 0,
+    kills: 0, nonLethalTakedowns: 0, civiliansKilled: 0, codename: null,
+  },
   unlockedGear:  ['rifle-basic', 'pistol-basic'],
   unlockedPerks: [],
   completedOps:  [ { missionId, bestScore, cleanClear: bool } ],
@@ -494,9 +665,15 @@ read by the mission board + loadout + armory UI.
 `importJson(json)`, and `reset()`. The optional storage adapter supplies
 `getItem(key)` and `setItem(key, value)` with the same semantics as localStorage.
 Profiles without a version are treated as v1. The v1-to-v2 migration adds the
-version field and keeps the existing progress fields. Loads migrate in memory.
+version field and keeps the existing progress fields. The v2-to-v3 migration
+adds neutral faction trust and preserves progress. The v3-to-v4 migration
+splits purchased intel bundles into per-kind receipts while preserving their
+disclosures and total paid cost. Old profiles without stock receive one unit per
+owned consumable. Loads migrate in memory.
 Missing, unreadable or unsupported profiles fall back to starting defaults,
-and a supported partial profile falls back field by field.
+and a supported partial profile falls back field by field. `save(state)` migrates
+and normalizes a supported snapshot before writing it, using the same field
+fallbacks as `load()`.
 
 `exportJson()` serializes the loaded snapshot. `importJson(json)` validates a
 complete profile, migrates it if needed, and saves and returns the result.
@@ -504,11 +681,13 @@ Malformed, incomplete or unsupported imports throw before writing. `reset()`
 saves and returns a fresh starting profile under the same key. Settings use a
 separate key. Writes propagate storage failures so callers can retry.
 
-**Planned.** Extend the saved profile with
-`factionTrust?: { government: number, corporate: number, underworld: number }`.
-Use this for contract and catalog gating and keep the existing v2 fields. The
-trust defaults and profile migration belong to the implementation that first
-writes this field. See [faction trust](design/setting-and-factions.md#how-trust-works).
+Faction trust values are bounded numbers. `applyMissionToTrust(profile, debrief,
+contract)` returns a new profile with the client and any affected factions updated.
+Civilian deaths replace the client's success gain with a capped per-casualty loss
+and add that loss to the normal failure adjustment on failure. Government takes
+an additional capped per-casualty loss on every job, including its own. The
+limits, starting trust, and adjustments live in progression config. See
+[faction trust](design/setting-and-factions.md#how-trust-works).
 
 ## Mission phases
 
@@ -527,10 +706,14 @@ run. Create it before activating objectives or emitting gameplay events. Pass a
 monotonic simulation clock `now()` in seconds, with elapsed time measured from
 construction. `stats.snapshot` returns a copy of the scoring input, including the
 latest objective states. It counts player rounds from `shot-fired`, actor hits from
-`actor-hit`, and distinct civilian IDs from `entity-died`. End the run with
-`mission-ended` after all final objective changes. That event sets the snapshot's
-`outcome`, freezes time and counters, and detaches the listeners. Call
-`stats.dispose()` to detach and freeze an abandoned run.
+`actor-hit`, and distinct civilian IDs from typed `entity-died` events. It counts
+distinct enemy IDs across lethal `takedown` and typed enemy `entity-died` events
+and counts every completed non-lethal `takedown`. `killedEntities` lists distinct
+IDs from typed non-player deaths and lethal takedowns. `peakAlert` starts at Unaware and
+tracks the highest `alert-changed.level`, even after cooldown. End the run with
+`mission-ended` after all final gameplay events and objective changes. That event
+sets `outcome`, finalizes the ghost flags, freezes the snapshot, and detaches
+listeners. Call `stats.dispose()` to detach and freeze an abandoned run.
 
 ## DebriefResult (what an op produces)
 
@@ -547,7 +730,8 @@ and `progression/*` (to award currency + unlocks).
   accuracy: 0.80,
   civiliansKilled: 0,
   objectiveClean: true,          // objective met with no civ casualties
-  currencyEarned: 350
+  currencyEarned: 350,
+  consumablesUsed?: { flashbang: 2 }, // nonnegative counts capped by units carried per id
 }
 ```
 
@@ -560,11 +744,23 @@ nonnegative integers and hits cannot exceed shots fired. Objectives are the fina
 `Objective[]` snapshot. A `failed` outcome forces a failed result. Success otherwise
 requires at least one required objective and every required objective complete.
 A clean result is a success with zero civilian casualties. Zero shots produce zero
-accuracy. Configured rewards and penalties produce a rounded, nonnegative payout.
+accuracy. Configured rewards produce a rounded, nonnegative performance award.
 Scoring weights live in `config/scoring.js`.
 
-Apply each completed run once with `awardDebrief(state, result)` before saving the next
-state. Every outcome credits `currencyEarned`. Only successes add or update a
+Apply each ordinary run once with `awardDebrief(state, result)`. Contract runs use
+`settleContract(profile, result, contract, loadout)` instead, then save its returned
+profile once. Settlement also returns an invoice with the deposit, balance due,
+a separate `stealthBonus`, deductions, net credits after intel, trust changes,
+and spent or lost gear. The separate `civilianPenalty` is a nonnegative deduction.
+On success, settlement rounds the configured fraction of contract base pay
+multiplied by the casualty count and caps it at the unpaid balance after the
+other adjustments. On failure, the penalty is zero.
+The deposit is part of a successful payout and is retained on failure. Success
+consumes only reported units and missing usage means zero. Failure consumes all
+carried consumables and removes carried exotics from ownership. Consumable
+stock can be replenished through `restockConsumable`. Paid intel is saved at
+purchase. Settlement totals and removes the receipts for that contract.
+Only successes add or update a
 `completedOps` entry. Progression uses the highest successful payout as `bestScore`
 and retains `cleanClear` once a successful run meets the objective cleanly with no
 civilian casualties. Tier thresholds count distinct clean clears.
@@ -577,24 +773,36 @@ loads also evaluate awards against existing history. Awards grant ownership once
 with no currency charge. Explicit purchases still require the entry's price and
 tier, and an item already owned by either route is never charged or added again.
 
-### Planned debrief fields
+### Optional debrief style fields
 
-**Planned.** Extend the run stats and result with stealth data. Retain the
-existing result fields and their scoring behavior until the stealth scorer lands.
+`scoreRun(stats.snapshot)` includes these fields for a tracked run. Manual
+callers and older results can omit any unavailable observations.
 
 ```js
 {
-  kills?: number,                 // distinct enemy kills credited to the player
+  kills?: number,                 // distinct enemy kills
+  killedEntities?: string[],      // distinct IDs from typed non-player deaths and lethal takedowns
+  nonTargetKills?: number,        // kills outside designated elimination objectives
   nonLethalTakedowns?: number,     // completed non-lethal takedowns
   peakAlert?: 'unaware' | 'suspicious' | 'alarm',
-  ghost?: boolean,
+  ghost?: boolean,                 // success with peak below Alarm
+  strictGhost?: boolean,           // success with peak Unaware
 }
 ```
 
-`peakAlert` is the highest tier reached, even when alert later decays. The scorer
-derives `ghost` for successful runs from the chosen threshold. The approved choices
-are never reaching Alarm or the stricter never reaching Suspicious. Ghost and
-clean non-lethal bonuses use config weights. See [stealth](design/stealth.md).
+Career counters use an explicit `ghost` flag when available and otherwise count
+successful `unaware` runs as ghost clears. Missing observations stay unclassified.
+Codenames are earned by configured thresholds and promote in priority order.
+
+`stealthBonusFraction(result)` in `progression/scoring.js` returns zero on failure.
+A successful strict ghost earns 0.40 of contract base pay in place of the ordinary
+ghost rate of 0.25. Add 0.15 on success with at least one non-lethal takedown and
+zero non-target kills. `scoreRun` derives that count from `killedEntities` and
+exempts the entity named by each objective's `entity-died` completion condition.
+Without the derived count, the bonus requires zero enemy and civilian kills.
+The rates live in `config/scoring.js`. Settlement pays the rounded bonus on
+contract base pay, as a separate line from the existing performance award.
+See [stealth](design/stealth.md).
 
 ### How the data flows through one mission
 

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio audition · tac-fps</title>
+  <link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Audio audition</h1>
+      <p>Move and turn the listener to audition spatial cues. Sound levels follow your saved
+        <a href="../ui/settings.html">audio settings</a>.</p>
+      <button id="unlock" type="button">Enable audio</button>
+      <span id="audio-status" role="status">Waiting for a click</span>
+    </header>
+    <div class="layout">
+      <section class="panel">
+        <h2>Listener</h2>
+        <svg id="map" role="img" aria-labelledby="map-title map-description">
+          <title id="map-title">Audio source map</title>
+          <desc id="map-description">North is up. The white arrow is the listener, orange is the
+            one-shot source, cyan marks point emitters, and blue and green outline ambience areas.</desc>
+        </svg>
+        <div class="legend" aria-hidden="true">↑ North · White listener · Orange one-shot · Cyan point sources</div>
+        <div id="listener-controls" class="sliders"></div>
+      </section>
+      <div class="stack">
+        <section class="panel">
+          <h2>One-shots</h2>
+          <div id="cues" class="cues"></div>
+          <div id="creak-control" class="sliders"></div>
+          <p id="last-cue" role="status">Choose a cue to play it.</p>
+        </section>
+        <section class="panel">
+          <h2>Ambience</h2>
+          <p>Move toward the cyan point sources or into the shaded rain and wind areas.</p>
+          <div id="emitters" class="emitters"></div>
+          <label class="hub"><input id="hub" type="checkbox"> Operations room bed</label>
+          <p class="hint">Fan, distant traffic, and rain on a window.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

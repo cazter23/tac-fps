@@ -4,6 +4,11 @@ export const scoring = {
   maxAccuracyBonus: 50,
   maxTimeBonus: 50,
   timeBonusWindowSeconds: 300,
-  civilianPenalty: 100,
+  civilianPenaltyFraction: 0.15,
   failedReward: 0,
+  stealthBonusFractions: {
+    ghost: 0.25,
+    strictGhost: 0.40,
+    nonLethal: 0.15,
+  },
 };

@@ -1,5 +1,9 @@
 import { progression } from '../config/progression.js';
 import { currencyFor } from './currency.js';
+import { normalizeCareer, recordCareerRun } from './codename.js';
+import { normalizeFactionTrust } from './factions.js';
+import { migrateLegacyIntel } from './intel.js';
+import { normalizeInventory } from './inventory.js';
 import { awardOperationUnlocks, tierAfterClears } from './unlocks.js';
 import { createJsonStorage } from './storage.js';
 
@@ -18,6 +22,8 @@ function isOpRecord(op) {
 
 const migrations = {
   1: saved => ({ ...saved, version: 2 }),
+  2: saved => ({ ...saved, version: 3, factionTrust: normalizeFactionTrust() }),
+  3: saved => ({ ...saved, version: 4, purchasedIntel: migrateLegacyIntel(saved.purchasedIntel) }),
 };
 
 function migrateProfile(saved) {
@@ -49,8 +55,10 @@ function normalizeProfile(saved, defaults, { strict = false } = {}) {
 
   return awardOperationUnlocks({
     version: defaults.version,
+    factionTrust: normalizeFactionTrust(saved.factionTrust, strict),
     currency: validCurrency ? currency : defaults.currency,
-    unlockedGear: validGear ? unlockedGear : defaults.unlockedGear,
+    ...normalizeInventory(saved, validGear ? unlockedGear : defaults.unlockedGear, strict),
+    career: normalizeCareer(saved.career, strict),
     unlockedPerks: validPerks ? unlockedPerks : defaults.unlockedPerks,
     completedOps: ops,
     tierUnlocked: validTier ? Math.max(defaults.tierUnlocked, tierUnlocked) : defaults.tierUnlocked,
@@ -71,7 +79,7 @@ export function createProfile(storage) {
   }
 
   function save(state) {
-    record.write(migrateProfile(state));
+    record.write(normalizeProfile(migrateProfile(state), startingState()));
   }
 
   function exportJson() {
@@ -80,7 +88,7 @@ export function createProfile(storage) {
 
   function importJson(json) {
     const state = normalizeProfile(migrateProfile(JSON.parse(json)), startingState(), { strict: true });
-    save(state);
+    record.write(state);
     return state;
   }
 
@@ -93,12 +101,12 @@ export function createProfile(storage) {
   return { load, save, exportJson, importJson, reset };
 }
 
-export function awardDebrief(state, result) {
+export function awardDebrief(state, result, { paidCredits = result.currencyEarned } = {}) {
   const payout = currencyFor(result);
-  const currency = state.currency + payout;
+  const currency = state.currency + currencyFor({ currencyEarned: paidCredits });
   if (!Number.isSafeInteger(currency)) throw new RangeError('Profile currency exceeds its supported range');
 
-  const next = { ...state, currency };
+  const next = { ...state, currency, career: recordCareerRun(state.career, result) };
   if (result.outcome !== 'success') return next;
 
   const { missionId, objectiveClean, civiliansKilled } = result;

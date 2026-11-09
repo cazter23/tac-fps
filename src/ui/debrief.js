@@ -1,21 +1,38 @@
-import { actions, button, details, element, screen } from './dom.js';
+import { intelPackages } from '../config/intel.js';
+import { codenameFor } from '../progression/codename.js';
+import { gearEntry } from '../progression/inventory.js';
+import { actions, details, element, screen } from './dom.js';
+import { patrolDetails } from './intelDetails.js';
 
 const percent = new Intl.NumberFormat('en', { style: 'percent' });
 
 function duration(seconds) {
   const rounded = Math.floor(seconds);
   const minutes = Math.floor(rounded / 60);
-  return `${minutes}m ${rounded % 60}s`;
+  return minutes + 'm ' + rounded % 60 + 's';
 }
 
-export function createDebriefScreen(result, onReturn) {
+function signed(value) {
+  return value > 0 ? '+' + value : String(value);
+}
+
+export function createDebriefScreen(result, { profile, invoice }, briefing, truth, returnButton) {
   const success = result.outcome === 'success';
   const outcome = element('p', {
     className: success ? 'result success' : 'result failure',
     text: success ? 'Operation successful' : 'Operation failed',
   });
+  const intelRows = briefing.map(packet => {
+    const { label, field } = intelPackages[packet.kind];
+    const comparison = packet.kind === 'patrols' ? [
+      patrolDetails(packet[field], 'Reported patrols'), patrolDetails(truth[field], 'Actual patrols'),
+    ] : [details([['Reported', packet[field] ?? 'Undisclosed'], ['Actual', truth[field] ?? 'Unknown']])];
+    return element('li', { className: 'intel-package' }, element('strong', { text: label }), ...comparison);
+  });
+  const lossRows = Object.entries(invoice.consumablesSpent).map(([id, count]) => ['Spent · ' + gearEntry(id).name, count]);
+  for (const id of invoice.lostExotics) lossRows.push(['Exotic lost', gearEntry(id).name]);
 
-  return screen(`After-action report / ${result.missionId}`, 'Mission debrief', 'Review your performance and operation payout.',
+  return screen('After-action report / ' + result.missionId, 'Mission debrief', 'Review your performance and operation invoice.',
     outcome,
     details([
       ['Time in operation', duration(result.timeSeconds)],
@@ -24,8 +41,33 @@ export function createDebriefScreen(result, onReturn) {
       ['Accuracy', percent.format(result.accuracy)],
       ['Civilian casualties', result.civiliansKilled],
       ['Clean objective', result.objectiveClean ? 'Yes' : 'No'],
-      ['Credits earned', result.currencyEarned],
+      ['Peak alert', result.peakAlert ?? 'Unknown'],
+      ['Ghost tier', result.strictGhost ? 'Strict ghost' : result.ghost ? 'Ghost' : 'None'],
+      ['Codename', codenameFor(profile.career) ?? 'Unassigned'],
     ]),
-    actions(button('Return to mission board', onReturn)),
+    element('h2', { text: 'Contract invoice' }),
+    details([
+      ['Base earned', invoice.basePay],
+      ['Deposit received', invoice.deposit],
+      ['Performance award', invoice.performanceAward],
+      ['Stealth bonus', invoice.stealthBonus],
+      ['Base pay deduction', signed(-invoice.payoutDeduction)],
+      ['Clean bonus withheld', signed(-invoice.cleanBonusWithheld)],
+      ['Civilian casualty penalty', signed(-invoice.civilianPenalty)],
+      ['Balance due at debrief', invoice.balanceDue],
+      ['Credits earned', invoice.total],
+      ['Intel cost', invoice.intelCost],
+      ['Net after intel', signed(invoice.net)],
+      ['Available credits', profile.currency],
+      ...lossRows,
+    ]),
+    element('h2', { text: 'Faction trust' }),
+    details(Object.entries(invoice.trustChanges).map(([faction, delta]) => [
+      faction[0].toUpperCase() + faction.slice(1), profile.factionTrust[faction] + ' (' + signed(delta) + ')',
+    ])),
+    element('h2', { text: 'Intel compared with actual conditions' }),
+    intelRows.length ? element('ul', { className: 'intel-packages' }, ...intelRows)
+      : element('p', { className: 'muted', text: 'No intel packages acquired.' }),
+    actions(returnButton),
   );
 }

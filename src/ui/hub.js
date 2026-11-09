@@ -1,11 +1,14 @@
-import { awardDebrief } from '../progression/profile.js';
+import { purchaseIntel, restockConsumable, settleContract } from '../progression/economy.js';
+import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../progression/intel.js';
+import { gearEntry } from '../progression/inventory.js';
+import { unlockGear } from '../progression/unlocks.js';
 import { createBriefingScreen } from './briefing.js';
 import { createDebriefScreen } from './debrief.js';
 import { button, element } from './dom.js';
 import { createLoadoutScreen } from './loadout.js';
 import { createMissionBoard } from './missionBoard.js';
 
-export function mountHub(root, { missions, profile, initialLoadout, runMission }) {
+export function mountHub(root, { missions, profile, initialLoadout, outcomes, generateBoard, intelRng, runMission }) {
   let state = profile.load();
   let loadout = initialLoadout;
 
@@ -14,53 +17,107 @@ export function mountHub(root, { missions, profile, initialLoadout, runMission }
     if (focus) screen.querySelector('h1').focus();
   }
 
-  function board() {
-    return createMissionBoard(missions, state, openBriefing);
+  function save(next) {
+    profile.save(next);
+    state = next;
   }
 
-  function openBoard() {
-    show(board());
+  function openBoard(focus = true) {
+    show(createMissionBoard(generateBoard(state), missions, state, openBriefing), focus);
   }
 
-  function openBriefing(mission) {
-    show(createBriefingScreen(mission, openBoard, () => openLoadout(mission)));
+  function openBriefing(contract) {
+    const mission = missions[contract.missionId];
+    const trust = state.factionTrust[contract.faction];
+    const quotes = quoteIntel(contract, trust);
+    const bought = state.purchasedIntel[contract.id] ?? [];
+    const resolve = quote => resolveIntelPackage(mission, quote, trust, intelRng(contract, state, quote.kind));
+    const available = quotes.flatMap(quote => {
+      const receipt = bought.find(packet => packet.kind === quote.kind);
+      if (receipt && quote.price === 0 && contract.faction === 'corporate') {
+        // High-trust access updates the report. Keep the original charge on the invoice.
+        return [{ ...resolve(quote), price: receipt.price }];
+      }
+      if (receipt) return [receipt];
+      return quote.price === 0 ? [resolve(quote)] : [];
+    });
+    const { briefing, truth } = buildBriefingIntel(mission, available);
+    show(createBriefingScreen(mission, {
+      contract, quotes, briefing, currency: state.currency,
+      onBack: openBoard,
+      onBuy: quote => {
+        const next = purchaseIntel(state, contract, resolve(quote));
+        if (next === state) return false;
+        save(next);
+        openBriefing(contract);
+        return true;
+      },
+      onContinue: () => openLoadout(contract, mission, briefing, truth),
+    }));
   }
 
-  function openLoadout(mission) {
-    const screen = createLoadoutScreen(mission, loadout, state, () => openBriefing(mission), nextLoadout => {
-      if (!root.contains(screen)) return;
-      loadout = nextLoadout;
-      openDebrief(runMission(mission, loadout));
+  function buyGear(id) {
+    const owned = state.unlockedGear.includes(id);
+    const next = owned ? restockConsumable(state, id) : unlockGear(state, id);
+    if (next === state) return null;
+    save(next);
+    return next;
+  }
+
+  function openLoadout(contract, mission, briefing, truth) {
+    const screen = createLoadoutScreen(mission, loadout, state, {
+      outcomes,
+      onBack: () => openBriefing(contract),
+      onBuy: buyGear,
+      onDeploy: (selection, simulation) => {
+        if (!root.contains(screen)) return;
+        const result = runMission(mission, simulation);
+        const settlement = settleContract(state, result, contract, selection);
+        const { unlockedGear, consumableStock } = settlement.profile;
+        const remaining = { ...consumableStock };
+        loadout = {
+          ...selection,
+          gadgets: selection.gadgets.filter(id => {
+            if (!unlockedGear.includes(id)) return false;
+            if (gearEntry(id).kind !== 'consumable') return true;
+            if (!remaining[id]) return false;
+            remaining[id]--;
+            return true;
+          }),
+        };
+        openDebrief(result, settlement, briefing, truth);
+      },
     });
     show(screen);
   }
 
-  function openDebrief(result) {
-    const next = awardDebrief(state, result);
-    const debrief = createDebriefScreen(result, openBoard);
+  function openDebrief(result, settlement, briefing, truth) {
+    const returnButton = button('Return to mission board', () => openBoard());
+    returnButton.disabled = true;
+    const debrief = createDebriefScreen(result, settlement, briefing, truth, returnButton);
     const error = element('p', { text: 'Could not save your profile. Retry to keep this result.' });
     error.setAttribute('role', 'alert');
-    const retry = button('Retry profile save', save);
+    const retry = button('Retry profile save', saveResult);
 
-    function save() {
+    function saveResult() {
       try {
-        profile.save(next);
+        save(settlement.profile);
       } catch {
         if (!debrief.contains(retry)) debrief.append(error, retry);
         retry.focus();
         return;
       }
-      state = next;
+      returnButton.disabled = false;
       if (debrief.contains(retry)) {
-        debrief.querySelector('h1').focus();
+        returnButton.focus();
         error.remove();
         retry.remove();
       }
     }
 
     show(debrief);
-    save();
+    saveResult();
   }
 
-  show(board(), false);
+  openBoard(false);
 }

@@ -1,0 +1,60 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color-scheme: dark;
+  background: #101713;
+  color: #e2eee5;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+main { width: min(100% - 2rem, 66rem); margin: 2rem auto 3rem; }
+header { margin-bottom: 1.25rem; }
+h1, h2 { margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(1.75rem, 5vw, 2.6rem); }
+h2 { font-size: 1.18rem; margin-bottom: 0.65rem; }
+p { margin: 0.55rem 0; }
+a { color: #9cebc2; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 1rem; }
+.stack { display: grid; align-content: start; gap: 1rem; }
+.panel { background: #17221c; border: 1px solid #385044; border-radius: 0.55rem; padding: 1rem; }
+
+button {
+  border: 1px solid #526f5e;
+  border-radius: 0.35rem;
+  background: #24392e;
+  color: inherit;
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+button:hover { background: #30513f; }
+:focus-visible { outline: 2px solid #a8f4cb; outline-offset: 2px; }
+#unlock { margin-top: 0.4rem; }
+#audio-status { margin-left: 0.5rem; }
+.cues { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.45rem; }
+.sliders { display: grid; gap: 0.55rem; margin-top: 0.8rem; }
+.sliders label { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(5rem, 1fr) 6ch; gap: 0.5rem; align-items: center; }
+.sliders input { width: 100%; }
+.sliders output { font-variant-numeric: tabular-nums; text-align: right; }
+.emitters { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.35rem; }
+.hub { display: inline-block; margin-top: 0.65rem; }
+.hint, .legend, #audio-status, #last-cue { color: #bed1c4; font-size: 0.875rem; }
+
+#map { display: block; width: 100%; height: auto; aspect-ratio: 1; background: #0d1813; border: 1px solid #385044; }
+#map .axes { stroke: #344a3e; stroke-width: 0.07; }
+#map .cue-source { fill: #ffa667; }
+#map .point { fill: #69d6db; }
+#map .area { stroke-width: 0.12; fill-opacity: 0.19; }
+#map .rain { stroke: #8caef4; fill: #8caef4; }
+#map .wind { stroke: #88d9a1; fill: #88d9a1; }
+#map .inactive { opacity: 0.35; }
+#map .listener { fill: #f6fff8; stroke: #f6fff8; stroke-width: 0.15; }
+
+@media (max-width: 46rem) {
+  .layout { grid-template-columns: 1fr; }
+  main { margin-top: 1rem; }
+}

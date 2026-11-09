@@ -57,9 +57,18 @@ gadget effects, and perk consumers remain integration work.
 5. **M8 — Gear framework.** Build the operator slots and gunsmith, apply the deployed loadout,
    rig limits, consumables, optics and HUD rules, and gear tradeoffs. Add quick-use controls
    before gadget effects. Wire saved controls and settings into the browser game.
+   - The chest rig sets both gadget slots and magazine capacity. Replace the
+     placeholder difficulty-based gadget slot cap in `config/progression.js`
+     when rigs land.
+   - Tune armor and medical kits together against the live baseline of two
+     guard hits to kill the player. Paid protection should mostly replace the
+     existing survivability margin so a heavy loadout preserves mutual lethality.
 6. **M9 — Factions and economy.** Wire trust, reputation, faction gear and perks, live
    contracts and support, purchasable intel, failure costs, and codenames. Connect the desk
    UI and debrief invoice to saved outcomes. This delivers the faction system (content tier 1).
+   - Move `hold-breath`, `stun-kick`, `quick-peek`, and `steady-peek` from the
+     general perk list into faction teaching catalogs unlocked by trust. Let
+     players equip two or three perks per mission.
 7. **M10 — Content.** Ship enough tier-2 standalone faction jobs to feel complete, using
    Nightingale and the approved sample missions as the starting set. Add narrative pickups,
    handler lines, news, and the intel archive with that content. Tier-3 arcs come after
