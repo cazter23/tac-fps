@@ -63,7 +63,9 @@ src/
                    game.js (tick rate, start map, seed), render.js (fov, lights, colours,
                    view model, hit marks), feel.js (look/move/body/lean/vault), controls.js,
                    weapons.js, enemies.js, audio.js (loudness), progression.js, missions/,
-                   maps/ (Map data, e.g. graybox.js)
+                   maps/ (Map data, e.g. graybox.js), assets.js (which model/sound
+                   file each thing uses + how it's fitted; see docs/ASSETS.md)
+  assets/        models.js — BROWSER SIDE: loads .glb/.gltf from public/ (views only)
   core/          loop.js (fixed-step accumulator), input.js (action mapping), math.js
   player/        controller.js (movement/lean/crouch/vault/stances + camera pose), stats.js
   weapons/       weaponState.js (ammo/cadence/reload, fires), hitscan.js, recoil.js, noise.js,
@@ -77,6 +79,7 @@ src/
   mission/       objectives.js (state machine, pure logic), missionLoader.js (validation)
   progression/   profile.js, currency.js, unlocks.js, perks.js (pure logic + data)
   ui/            briefing.js, loadout.js, missionBoard.js, debrief.js (HTML/CSS, DOM)
+public/assets/   outside files served as-is: weapons/*.glb, audio/* (credits: CREDITS.md)
 tests/           *.test.js (node:test) + helpers/headlessGame.js
 tools/           dev scripts (build helpers, etc.)
 docs/            this folder

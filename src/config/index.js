@@ -9,7 +9,8 @@ import { audio } from './audio.js';
 import { progression } from './progression.js';
 import { missions } from './missions/index.js';
 import { maps } from './maps/index.js';
+import { assets } from './assets.js';
 
 export const config = {
-  game, render, feel, controls, weapons, defaultWeaponId, enemies, audio, progression, missions, maps,
+  game, render, feel, controls, weapons, defaultWeaponId, enemies, audio, progression, missions, maps, assets,
 };

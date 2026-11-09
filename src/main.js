@@ -46,7 +46,7 @@ const game = createGame({ config, input, devEnemies: true });
 
 createWorldView(scene, game.world, config.render);
 createHitMarksView(scene, game.events, config.render.hitMarks);
-const viewModel = createViewModel(camera, game, config.render);
+const viewModel = createViewModel(camera, game, config.render, config.assets);
 const enemyView = createEnemyView(scene, game);
 
 // --- pointer lock --------------------------------------------------------------------
