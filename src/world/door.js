@@ -156,6 +156,7 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
   // `by` = who is doing it (the sound's source), `from` = where they stand (which way it swings).
   const api = {
     list,
+    target,
     byId: (id) => list.find((d) => d.id === id),
     isPassable,
     maxAngle,
@@ -189,18 +190,7 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
       noise(door, 'door-kick', by);
     },
 
-    update(g, dt) {
-      if (g.state === 'playing') {
-        const wantsUse = g.input.actionPressed('interact');
-        const wantsKick = g.input.actionPressed('kick');
-        const door = (wantsUse || wantsKick) ? target(g.player) : null;
-        if (door) {
-          const from = g.player.pos;
-          if (wantsKick) api.kick(door, { from });
-          else if (door.open) api.close(door);
-          else api.open(door, { from });
-        }
-      }
+    update(_g, dt) {
       for (const door of list) {
         const goal = door.open ? maxAngle : 0;
         if (door.angle === goal) continue;

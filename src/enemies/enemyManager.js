@@ -14,7 +14,7 @@ import { hearersOf } from '../sound/soundModel.js';
 import { applyAimError, dirBetween } from './ai/aim.js';
 import { pushOut, circleOverlapsBox } from '../world/collision.js';
 
-export function createEnemyManager({ world, events, rng, defs, player, allocateActorId, nav = null, doors = null }) {
+export function createEnemyManager({ world, events, rng, defs, player, civilians, allocateActorId, nav = null, doors = null }) {
   const list = [];
 
   const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
@@ -57,8 +57,19 @@ export function createEnemyManager({ world, events, rng, defs, player, allocateA
       const hit = rayVsCylinder(origin, dir, b.x, b.z, b.r, b.y0, b.y1, body?.t ?? wall?.t ?? f.range);
       if (hit) body = hit;
     }
+    let hostageHit;
+    for (const hostage of civilians.list) {
+      if (!hostage.alive || hostage.role !== 'hostage') continue;
+      const { x, y, z } = hostage.position;
+      const limit = hostageHit?.hit.t ?? body?.t ?? wall?.t ?? f.range;
+      const hit = rayVsCylinder(origin, dir, x, z, hostage.radius, y, y + hostage.height, limit);
+      if (hit) hostageHit = { hostage, hit };
+    }
+
     let end;
-    if (body) {
+    if (hostageHit) {
+      end = hostageHit.hit.point;
+    } else if (body) {
       end = body.point;
     } else if (wall) {
       end = wall.point;
@@ -66,8 +77,10 @@ export function createEnemyManager({ world, events, rng, defs, player, allocateA
     } else {
       end = { x: origin.x + dir.x * f.range, y: origin.y + dir.y * f.range, z: origin.z + dir.z * f.range };
     }
-    events.emit('enemy-shot', { enemyId: e.id, origin, dir, end, hitPlayer: !!body });
-    if (body) events.emit('player-hit', { enemyId: e.id, damage: f.damage, point: body.point });
+    const hitPlayer = !!body && !hostageHit;
+    events.emit('enemy-shot', { enemyId: e.id, origin, dir, end, hitPlayer });
+    if (hostageHit) civilians.damage(hostageHit.hostage, f.damage, end, origin);
+    else if (hitPlayer) events.emit('player-hit', { enemyId: e.id, damage: f.damage, point: body.point });
   }
 
   const manager = {

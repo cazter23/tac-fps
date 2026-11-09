@@ -3,10 +3,12 @@
 import { raycast as raycastWorld } from '../world/collision.js';
 import { hearersOf } from '../sound/soundModel.js';
 import { createCivilian, stepCivilian } from './civilian.js';
+import { createHostageEscort } from './hostageEscort.js';
 
 // `player` is the same adapter enemyManager gets (alive() / head() / torso()).
-export function createCivilianManager({ world, events, defs, player, allocateActorId }) {
+export function createCivilianManager({ world, events, defs, player, allocateActorId, nav, doors, audio }) {
   const list = [];
+  const escort = createHostageEscort({ world, nav, doors, events, audio, tuning: defs.hostageEscort });
   const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
 
   const manager = {
@@ -37,9 +39,16 @@ export function createCivilianManager({ world, events, defs, player, allocateAct
     // Living civilians as hitscan actors (the weapon asks for these alongside the enemies).
     hitTargets: () => list.filter((c) => c.alive),
 
-    update() {
+    recruitTarget: controller => escort.target(list, controller, player.head()),
+    recruit: escort.recruit,
+
+    update(g, dt) {
       const points = player.alive() ? [player.head(), player.torso()] : [];
-      for (const c of list) stepCivilian(c, { raycast, points });
+      const slow = g.input.actionDown('slow-walk');
+      for (const c of list) {
+        if (c.state === 'escort' && player.alive()) escort.update(c, g.player, slow, dt);
+        else stepCivilian(c, { raycast, points });
+      }
     },
   };
 

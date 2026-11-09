@@ -51,7 +51,7 @@ plain `{ x, y, z }` objects.
 | `civilian-spawned` | `{ civilian }` | Civilian added. `civilian` is the live core civilian record. |
 | `civilian-removed` | `{ civilian }` | Civilian manager clears this civilian from the map. |
 | `civilian-scared` | `{ civilian, cause }` | An audible sound scares a calm civilian. `cause` is the sound type. |
-| `civilian-died` | `{ civilian, point }` | A player bullet kills the civilian. `point` is the impact position. Core also emits `entity-died` for that death. |
+| `civilian-died` | `{ civilian, point }` | A civilian or hostage dies. `point` is the impact or execution position. Core also emits `entity-died` for that death. |
 
 ### Stealth events
 
@@ -400,7 +400,7 @@ listens for "I heard something at X" and reacts.
   position: { x, y, z },
   loudness: 18,                  // effective hearing radius in metres
   type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload',
-  source: 'player' | <enemy id>, // (optional) who made it. An enemy never hears its own noise.
+  source: 'player' | <actor id>, // (optional) who made it. An enemy never hears its own noise.
   surface?: 'gravel' | 'concrete' | 'wood', // footstep playback
   pace?: 'walk' | 'slow-walk',             // footstep playback
   openingSpeed?: 1.4                     // door-open playback, radians per second
@@ -419,7 +419,8 @@ direction of the transition, listen to `door-changed` and read its `open` flag.
 The optional surface, pace, and opening speed fields affect playback. The audio player
 uses the radius to recognize legacy slow-walk events when pace is absent. Player weapons
 publish the cue through `shot-fired` and identify the matching hearing event with
-`source: 'player'`.
+`source: 'player'`. Escorted hostages emit footstep events with their own ID as
+the source. Their configured loudness multiplier applies to both walk and slow-walk.
 
 **Planned.** Add `'takedown'` to `SoundEvent.type`. Lethal and non-lethal
 takedowns emit a quiet sound at the action position with its emitter as `source`.

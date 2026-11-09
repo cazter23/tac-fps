@@ -10,6 +10,7 @@ export const audio = {
     'door-kick': 25,
     'reload': 2,
   },
+  hostageFootstepLoudnessScale: 1.5,
   footstepStride: 1.7,          // metres walked per footstep sound (player/footsteps.js)
   footstepMinSpeed: 0.4,        // m/s: slower than this is standing still, silent
   slowWalkFootstepScale: 0.4,   // slow-walk footsteps are this fraction of a normal footstep

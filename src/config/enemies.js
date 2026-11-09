@@ -59,6 +59,15 @@ export const enemies = {
     },
   },
 
+  hostageEscort: {
+    followDistance: 1.4,        // standoff on open ground
+    doorwayClearance: 0.55,     // move closer while clearing a door's swing area
+    doorwayFollowDistance: 0.75,
+    repathSeconds: 0.25,
+    navSnap: 0.35,
+    waypointRadius: 0.1,
+  },
+
   // Civilians (enemies/civilian.js): unarmed, cower when it gets loud or they see you close up.
   civilian: {
     id: 'civilian',
