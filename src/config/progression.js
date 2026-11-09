@@ -2,6 +2,7 @@
 export const progression = {
   storageKey: 'tac-fps.profile',
   startingProfile: {
+    version: 2,
     currency: 0,
     unlockedGear: ['rifle-basic', 'pistol-basic'],
     unlockedPerks: [],

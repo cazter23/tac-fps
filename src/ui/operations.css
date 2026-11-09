@@ -46,6 +46,7 @@ button, select, input { font: inherit; }
 .preview-label, .kicker, dt, .status { font-size: 0.78rem; }
 .preview-label, .muted, dt, .lede { color: var(--muted); }
 .topbar-link { color: var(--accent); font-weight: 650; }
+.preview-nav { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .screen { padding: clamp(2rem, 5vw, 4rem) 0; }
 .screen > * + * { margin-top: 1.5rem; }
 .screen-header > * + * { margin-top: 0.5rem; }

@@ -1,7 +1,9 @@
 import { settingsConfig } from '../config/settings.js';
+import { createProfile } from '../progression/profile.js';
 import { findBindingConflicts, isInputCode, resolveBindings } from '../settings/bindings.js';
 import { createSettings } from '../settings/settings.js';
 import { button, element, screen } from './dom.js';
+import { createProfileSettings } from './profileSettings.js';
 
 const secondary = 'button secondary';
 
@@ -182,8 +184,9 @@ function bindingPanel(settings) {
     list, reset, resetStatus);
 }
 
-export function mountSettings(root, settings = createSettings()) {
+export function mountSettings(root, { settings = createSettings(), profile = createProfile() } = {}) {
   root.replaceChildren(screen('Configuration', 'Settings', 'Changes save in this browser.',
     element('div', { className: 'settings-grid' }, preferencesPanel(settings), bindingPanel(settings)),
+    createProfileSettings(profile),
   ));
 }

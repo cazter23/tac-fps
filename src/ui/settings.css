@@ -23,3 +23,16 @@
 .binding-item .button { padding-inline: 0.65rem; }
 .settings-message { color: var(--danger); overflow-wrap: anywhere; }
 .binding-help { line-height: 1.5; }
+.profile-panel textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 0.65rem;
+  background: #101513;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  font: 0.9rem var(--mono);
+}
+.profile-panel textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.profile-reset.button { color: var(--danger); }
+.profile-status { min-height: 1.25em; }
