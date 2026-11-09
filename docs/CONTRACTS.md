@@ -31,7 +31,7 @@ plain `{ x, y, z }` objects.
 | `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. Normal opening and closing emit `sound` with type `door-open`. A kick emits `sound` with type `door-kick`. |
 | `sound` | `SoundEvent` | See [SoundEvent](#soundevent--hearers). Current core emitters can include `source`. |
 | `objective-changed` | `{ id, state }` | Objective tracker publishes the new Objective state after a change. Added in this lane. |
-| `entity-reached` | `{ entity, zone }` | Entity and zone IDs. The live runner emits arrivals when the player and the escorted hostage are both inside extraction. |
+| `entity-reached` | `{ entity, zone }` | Player or hostage and zone IDs. The live runner emits arrivals when the player and the escorted hostage are both inside extraction. |
 | `entity-captured` | `{ entity }` | Planned. A live capture completes on the specified target. |
 | `intel-extracted` | `{ entity, zone }` | Planned. The player extracts with the specified intel item. |
 | `tag-placed` | `TagState` | Recon registry emits after placement or upgrade. See [TagState](#tagstate). |
@@ -79,7 +79,7 @@ guard and takedown producers are scheduled for later milestones. Entity referenc
 Emit a call interruption or the guard's death before evaluating completion on the
 same simulation step. Call completion requires a matching active call.
 
-`createAlertSystem(bus, alertRules = [], rng?)` from `stealth/alert.js` owns one
+`createAlertSystem(bus, alertRules = [])` from `stealth/alert.js` owns one
 mission's alert level. It returns a read-only `level`, `update(dt)` in simulation
 seconds, and `dispose()`. Start the system after attaching consequence listeners,
 since initial Unaware rules can fire during construction. The initial level is
