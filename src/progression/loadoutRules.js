@@ -2,6 +2,12 @@ import { loadoutConfig } from '../config/loadout.js';
 import { progression } from '../config/progression.js';
 import { weapons } from '../config/weapons.js';
 
+export function countGadgets(gadgets) {
+  const counts = new Map();
+  for (const id of gadgets) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return counts;
+}
+
 export function validateLoadout(loadout, state, mission) {
   const errors = [];
   const owned = new Set(state.unlockedGear);
@@ -30,20 +36,18 @@ export function validateLoadout(loadout, state, mission) {
   if (!Array.isArray(gadgets)) {
     errors.push('Choose gadgets from the equipment list.');
   } else {
-    const uniqueGadgets = new Set(gadgets);
-    for (const id of uniqueGadgets) {
+    for (const [id, count] of countGadgets(gadgets)) {
       if (!Object.hasOwn(progression.gear, id)) {
         errors.push(`Unknown gadget ${String(id)}.`);
         continue;
       }
-      const { name, loadoutCost } = progression.gear[id];
-      checkGear(id, name, loadoutCost);
-      if (owned.has(id) && progression.gear[id].kind === 'consumable'
-          && state.consumableStock && !(state.consumableStock[id] > 0)) {
-        errors.push(name + ' is out of stock.');
+      const { name, loadoutCost, kind } = progression.gear[id];
+      checkGear(id, name, loadoutCost * count);
+      if (kind === 'consumable' && owned.has(id) && count > (state.consumableStock?.[id] ?? 0)) {
+        errors.push(`Not enough ${name} stock (${count}/${state.consumableStock?.[id] ?? 0}).`);
       }
+      if (kind !== 'consumable' && count > 1) errors.push(`Carry at most one ${name}.`);
     }
-    if (uniqueGadgets.size !== gadgetsUsed) errors.push('Carry at most one of each gadget.');
   }
 
   if (budget === undefined || gadgetSlots === undefined) {

@@ -4,6 +4,7 @@ import { currencyFor } from './currency.js';
 import { applyMissionToTrust, normalizeFactionTrust } from './factions.js';
 import { isIntelPackage } from './intel.js';
 import { gearEntry } from './inventory.js';
+import { countGadgets } from './loadoutRules.js';
 import { awardDebrief } from './profile.js';
 
 export function restockConsumable(profile, id, quantity = 1) {
@@ -34,33 +35,34 @@ export function purchaseIntel(profile, contract, packet) {
 
 function settleInventory(profile, loadout, result, success) {
   const gadgets = loadout?.gadgets;
-  if (!Array.isArray(gadgets) || new Set(gadgets).size !== gadgets.length) {
-    throw new RangeError('Expected a deployed loadout with unique gadgets');
-  }
-  const carried = new Set();
+  if (!Array.isArray(gadgets)) throw new RangeError('Expected a deployed gadget list');
+
+  const carried = new Map();
   const lostExotics = [];
-  for (const id of gadgets) {
+  for (const [id, count] of countGadgets(gadgets)) {
     const gear = gearEntry(id);
     if (!gear || !profile.unlockedGear.includes(id)) throw new RangeError('Carried gear is unavailable');
     if (gear.kind === 'consumable') {
-      if (!(profile.consumableStock[id] > 0)) throw new RangeError('Carried consumable is out of stock');
-      carried.add(id);
+      if (count > (profile.consumableStock[id] ?? 0)) throw new RangeError('Insufficient consumable stock');
+      carried.set(id, count);
+    } else {
+      if (count > 1) throw new RangeError('Non-consumable gear can only be carried once');
+      if (!success && gear.kind === 'exotic') lostExotics.push(id);
     }
-    if (!success && gear.kind === 'exotic') lostExotics.push(id);
   }
 
   const used = result.consumablesUsed ?? {};
   if (typeof used !== 'object' || Array.isArray(used)) throw new RangeError('Invalid consumable usage');
   for (const [id, count] of Object.entries(used)) {
-    if (!carried.has(id) || !Number.isSafeInteger(count) || count < 0 || count > 1) {
+    if (!carried.has(id) || !Number.isSafeInteger(count) || count < 0 || count > carried.get(id)) {
       throw new RangeError('Consumable usage exceeds deployed loadout');
     }
   }
 
   const spent = {};
   const stock = { ...profile.consumableStock };
-  for (const id of carried) {
-    const count = success ? used[id] ?? 0 : 1;
+  for (const [id, carriedCount] of carried) {
+    const count = success ? used[id] ?? 0 : carriedCount;
     if (count === 0) continue;
     stock[id] -= count;
     spent[id] = count;

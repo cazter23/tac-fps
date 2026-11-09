@@ -64,10 +64,17 @@ export function mountHub(root, { missions, profile, initialLoadout, outcomes, ge
         if (!root.contains(screen)) return;
         const result = runMission(mission, simulation);
         const settlement = settleContract(state, result, contract, selection);
+        const { unlockedGear, consumableStock } = settlement.profile;
+        const remaining = { ...consumableStock };
         loadout = {
           ...selection,
-          gadgets: selection.gadgets.filter(id => settlement.profile.unlockedGear.includes(id)
-            && (gearEntry(id)?.kind !== 'consumable' || settlement.profile.consumableStock[id] > 0)),
+          gadgets: selection.gadgets.filter(id => {
+            if (!unlockedGear.includes(id)) return false;
+            if (gearEntry(id).kind !== 'consumable') return true;
+            if (!remaining[id]) return false;
+            remaining[id]--;
+            return true;
+          }),
         };
         openDebrief(result, settlement, briefing, truth);
       },
