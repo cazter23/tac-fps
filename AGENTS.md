@@ -16,8 +16,8 @@ is self-contained on purpose.
 - `src/audio/*` — browser-side synthesized playback and audition tools. Claude wires playback into the game entry point.
 - `src/sound/soundModel.js` — determine who hears a `SoundEvent`. The current
   model uses distance. Acoustic masking and occlusion follow the [map design](docs/design/maps.md).
-- `src/mission/*` — objective, phase, and run-stat logic, plus the compound
-  [alert state machine and mission rules](docs/design/stealth.md).
+- `src/mission/*` — objective, phase, and run-stat logic.
+- `src/stealth/*` — compound [alert state machine and mission consequences](docs/design/stealth.md).
 - `src/progression/*` — saved profile, unlocks, perks, faction trust and
   [contract gates](docs/design/setting-and-factions.md), plus
   [economy, intel, scoring, and codenames](docs/design/progression-and-economy.md).

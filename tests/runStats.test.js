@@ -34,7 +34,8 @@ test('collects player shots, actor hits, distinct civilian deaths, and elapsed s
 
   assert.deepEqual(stats.snapshot, {
     missionId: 'rescue-01', timeSeconds: 12.5, shotsFired: 2, hits: 1,
-    civiliansKilled: 2, objectives: [rescue], outcome: undefined,
+    civiliansKilled: 2, kills: 1, nonLethalTakedowns: 0, peakAlert: 'unaware',
+    ghost: false, strictGhost: false, objectives: [rescue], outcome: undefined,
   });
 });
 
@@ -59,6 +60,9 @@ test('captures objective changes and seals the final snapshot at mission end', (
 
   time = 30;
   bus.emit('shot-fired', {});
+  bus.emit('takedown', { entity: 'late-guard', lethal: false });
+  bus.emit('entity-died', { entity: 'late-guard', kind: 'enemy' });
+  bus.emit('alert-changed', { level: 'alarm', previous: 'unaware', cause: 'callin-completed' });
   bus.emit('objective-changed', { id: 'rescue', state: 'complete' });
   bus.emit('mission-ended', { outcome: 'success' });
   stats.snapshot.objectives[0].state = 'complete';
