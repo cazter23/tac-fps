@@ -174,9 +174,13 @@ select {
   cursor: pointer;
 }
 
-.gadget-option:has(:disabled) { cursor: default; color: var(--muted); }
+.unavailable { color: var(--muted); }
+.gadget-option:has(:disabled) { cursor: default; }
 .gadget-option input { accent-color: var(--accent); margin: 0.25em 0 0; }
-.gadget-option .muted { display: block; font-size: 0.9rem; margin-top: 0.25rem; }
+.gadget-option .muted, .loadout-perks .muted { display: block; font-size: 0.9rem; margin-top: 0.25rem; }
+.loadout-perks { display: grid; gap: 0.9rem; margin-top: 0.9rem; }
+.loadout-issues { color: var(--danger); display: grid; gap: 0.35rem; }
+.loadout-issues:not(:empty) { margin-top: 1rem; }
 .result { font-size: 0.9rem; font-weight: 700; }
 .success { color: var(--accent); }
 .failure { color: var(--danger); }

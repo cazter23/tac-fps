@@ -13,6 +13,31 @@ Format:
 
 ---
 
+## 2026-11-08 — Gear, perks, and deployment checks (Codex)
+
+- Done. Confirmed `ui-logic` and ran the merge from `main`, which was already up to date.
+  Added gadget and perk definitions, pure perk application, automatic operation
+  rewards, and loadout validation. The operations preview shows locked gear and
+  perks with their requirements, and Deploy requires a valid loadout.
+- Next. The mission runner can call `applyPerks` with the chosen perk IDs and use
+  the validated loadout at spawn. Perk stat multipliers stack and the last
+  distinct perk to set a flag wins. The order comes from the caller.
+- Half-finished / watch out. The standalone preview uses simulated debriefs.
+  Live gadget behavior and perk flag consumers belong to the core lane. Explicit
+  purchases still use the existing currency and tier rules. The preview earns
+  unlocks through debriefs.
+- Shared files touched. `src/config/progression.js` defines gadget points, perk
+  effects, and milestone requirements. `src/config/loadout.js` defines weapon
+  slots and point budgets. `src/config/missions/rescue-01.js` prohibits breaching
+  charges. `docs/CONTRACTS.md` records player stats flags, operation awards,
+  mission gear restrictions, and the validator API. `docs/DEVLOG.md` records this
+  handoff.
+- Try it. Run `npm run dev` and open `/src/ui/index.html` on the Vite URL. Deploy
+  on Nightfall once to earn Flashbang and Smoke grenade, return to the mission
+  board, and open Nightfall again. Select both gadgets to see the slot and budget
+  errors, then remove one to enable Deploy. Clear Cold Signal to earn Breaching
+  charge and revisit Nightfall to see its mission restriction.
+
 ## 2026-11-08 — Mission events, phases, and debrief scoring (Codex)
 
 - Did: Verified `main` was already merged into `ui-logic`. Cataloged the event bus,
