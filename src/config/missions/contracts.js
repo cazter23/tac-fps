@@ -32,7 +32,7 @@ function missionAnchor(anchorId) {
 const nightingaleGuards = [
   { id: 'gate-guard', archetype: 'guard', ...missionAnchor('gate-post') },
   { id: 'yard-guard', archetype: 'guard', ...missionAnchor('yard-post') },
-  ...Array.from({ length: 7 }, (_, index) => {
+  ...Array.from({ length: 4 }, (_, index) => {
     const id = index + 1;
     const north = missionAnchor(`yard-lane-${id}-north`).position;
     const south = missionAnchor(`yard-lane-${id}-south`).position;
@@ -41,6 +41,21 @@ const nightingaleGuards = [
       patrolRoute: [{ ...north, wait: 4 }, { ...south, wait: 8 }],
     };
   }),
+  // PLACEHOLDER layout (task 004, owner decision 2026-11-09): three of the yard patrols moved
+  // indoors so the building can be played. One in the ground hall watching the front door, one in
+  // the holding room beside the hostage, one walking the west stairs between floors. This is NOT
+  // the mission's design; real guard placement and patrols replace it (and the yard lanes above,
+  // which are still a generated row).
+  { id: 'hall-guard', archetype: 'guard', ...missionAnchor('hall-post'), yaw: Math.PI },
+  { id: 'holding-guard', archetype: 'guard', ...missionAnchor('holding-post'), yaw: -Math.PI / 2 },
+  (() => {
+    const top = missionAnchor('west-stair-top').position;
+    const foot = missionAnchor('west-stair-foot').position;
+    return {
+      id: 'stair-patrol', archetype: 'guard', position: top,
+      patrolRoute: [{ ...top, wait: 6 }, { ...foot, wait: 6 }],
+    };
+  })(),
 ];
 
 const lullaby = previewMission(hvt, {

@@ -89,7 +89,8 @@ already shows the spotting state through its debug coloring. The awareness miles
 adds the player-facing cue and barks. For graybox playtests, raise
 `reactionSeconds` in [config/enemies.js](../../src/config/enemies.js) or use F4 god mode.
 
-Live hearing checks distance. It distinguishes quiet door swings, kicks, and
+Live hearing checks 3D distance, so a shot in a basement reaches the floor above
+unmuffled. Floors and ceilings block sight. It distinguishes quiet door swings, kicks, and
 suppressed fire, with a 5 m suppressed-shot radius in config. Ambient masking and
 wall and door muffling are planned. Frightened civilians cower. Civilian deaths
 forfeit the clean bonus and cost contract pay and faction trust at settlement.

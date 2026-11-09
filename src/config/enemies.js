@@ -34,6 +34,8 @@ export const enemies = {
       patrolSnap: 0.3,         // ...and a patrol waypoint within this
       waypointRadius: 0.2,     // path corner reached
       goalShift: 0.5,          // a moved target (a new sound) further than this forces a re-route
+      levelTolerance: 1.5,     // a point counts as on the guard's floor when the ground under it is within this of his feet
+                               // (a crate top is; the floor above or below is not)
       minProgressFraction: 0.25, // movement below this fraction of the intended step counts as stuck
       stuckSeconds: 0.6,       // not getting anywhere this long -> re-route
       maxRepaths: 3,           // ...this many times, then give up on the goal
@@ -65,8 +67,10 @@ export const enemies = {
     catchUpPaceScale: 1.75,
     catchUpWalkCap: 1.35,
     followDistance: 1.4,        // standoff on open ground
+    stepHeight: 0.3,            // steps this high are walked up and down (stairs); matches the guard and the player
     doorwayClearance: 0.55,     // move closer while clearing a door's swing area
     doorwayFollowDistance: 0.75,
+    doorApproachFraction: 0.25, // a shut door only holds the escort back when this share of its step is toward the door
     repathSeconds: 0.25,
     navSnap: 0.35,
     waypointRadius: 0.1,
