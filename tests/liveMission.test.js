@@ -5,6 +5,10 @@ import { yawTo } from '../src/enemies/ai/perception.js';
 import { scoreRun } from '../src/progression/scoring.js';
 import { config } from '../src/config/index.js';
 import { loadMission } from '../src/mission/loadMission.js';
+import { generateContractBoard } from '../src/progression/contracts.js';
+import { settleContract } from '../src/progression/economy.js';
+import { grayboxOffer } from '../src/config/contracts.js';
+import { starterLoadout } from '../src/config/loadout.js';
 import { createScriptedInput, makeHeadlessGame, step } from './helpers/headlessGame.js';
 
 test('a live mission starts from the chosen insertion and resets the attempt there', () => {
@@ -166,6 +170,44 @@ test('player death after recruitment ends the run before extraction', () => {
   assert.equal(g.missionRunner.failureReason, 'player-dead');
   assert.equal(g.missionRunner.objectives.find(o => o.id === 'extract').state, 'failed');
   assert.equal(g.missionRunner.stats.outcome, 'failed');
+});
+
+test('a guard sighted at the gate kills an idle player with default tuning', () => {
+  const mission = loadMission('graybox-dev');
+  mission.enemySpawns = [{
+    id: 'gate-sentry', archetype: 'guard', position: { x: 0, y: 0, z: 27 }, yaw: Math.PI,
+  }];
+  const g = makeHeadlessGame({ mission, insertionId: 'gate' });
+  for (let tick = 0; tick < 600 && !g.missionRunner.outcome; tick++) step(g);
+  assert.deepEqual(g.player.pos, mission.insertionPoints[0].position);
+  assert.equal(g.health.hp, 0);
+  assert.equal(g.missionRunner.outcome, 'failed');
+  assert.equal(g.missionRunner.alertLevel, 'unaware');
+  assert.equal(g.missionRunner.stats.peakAlert, 'unaware');
+});
+
+test('a live rescue pays the base, performance and stealth lines of its contract invoice', () => {
+  const { g, mission, hostage } = grayboxRescue();
+  const profile = structuredClone(config.progression.startingProfile);
+  const [contract] = generateContractBoard([grayboxOffer], { [mission.id]: mission }, profile, () => 0);
+  approachHostage(g, hostage);
+  g.input.tap('interact');
+  step(g);
+  for (const [x, z] of route.slice(0, -1).reverse()) walkTo(g, x, z);
+  walkTo(g, 0, 34, { stopOnSuccess: true });
+  g.input.release('move-forward');
+  step(g, 180);
+
+  const result = scoreRun(g.missionRunner.stats);
+  assert.equal(result.outcome, 'success');
+  assert.equal(result.strictGhost, true);
+  const settlement = settleContract(profile, result, contract, starterLoadout);
+  const { invoice } = settlement;
+  assert.equal(invoice.basePay, 500);
+  assert.equal(invoice.stealthBonus, 200);
+  assert.equal(invoice.performanceAward, result.currencyEarned);
+  assert.equal(invoice.total, 700 + result.currencyEarned);
+  assert.equal(settlement.profile.currency, profile.currency + invoice.total);
 });
 
 test('the east breach insertion gives a second walkable approach and extraction', () => {

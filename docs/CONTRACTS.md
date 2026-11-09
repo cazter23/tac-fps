@@ -63,16 +63,16 @@ guard and takedown producers are scheduled for later milestones. Entity referenc
 
 | Event | Payload | Producer and timing |
 | --- | --- | --- |
-| `guard-bark` | `{ position, intensity }` | Playback accepts `'mutter' \| 'question' \| 'shout'` for intensity. The awareness producer is planned. |
-| `body-found` | `{ entity, foundBy }` | Guard `foundBy` discovers the dead or unconscious guard `entity`. Emit at discovery. |
-| `checkin-missed` | `{ entity }` | The scheduled radio check-in passes without a response from this guard. |
+| `guard-bark` | `{ position, intensity }` | Planned producer. Playback accepts `'mutter' \| 'question' \| 'shout'` for intensity. |
+| `body-found` | `{ entity, foundBy }` | Planned. Guard `foundBy` discovers the dead or unconscious guard `entity`. |
+| `checkin-missed` | `{ entity }` | Planned. The scheduled radio check-in passes without a response from this guard. |
 | `investigation-ended` | `{ entity, foundCause, position? }` | Guard `entity` finishes investigating. Set `foundCause` to false when the guard failed to find the cause. |
 | `player-sight-lost` | `{ entity, position? }` | This guard loses sight of the player after a glimpse or confirmed contact. Position is the last seen point. |
 | `unsuppressed-shot-reacted` | `{ entity, position? }` | This guard reacts to an unsuppressed gunshot. Position is the sound origin. Emit on the guard reaction. |
-| `callin-started` | `{ entity }` | This guard starts an interruptible radio call. |
-| `callin-interrupted` | `{ entity }` | This guard's active call is stopped before it finishes. |
-| `callin-completed` | `{ entity }` | This guard finishes its active call alive and uninterrupted. |
-| `takedown` | `{ entity, lethal }` | A player takedown completes on this guard. `lethal` is a boolean. A lethal takedown also produces `entity-died`. |
+| `callin-started` | `{ entity }` | Planned. This guard starts an interruptible radio call. |
+| `callin-interrupted` | `{ entity }` | Planned. This guard's active call is stopped before it finishes. |
+| `callin-completed` | `{ entity }` | Planned. This guard finishes its active call alive and uninterrupted. |
+| `takedown` | `{ entity, lethal }` | Planned. A player takedown completes on this guard. `lethal` is a boolean. A lethal takedown also produces `entity-died`. |
 | `alert-changed` | `{ level, previous, cause, position? }` | The alert system emits on a tier change. Both tier fields use `AlertLevel`. `cause` is the triggering event name or `quiet-cooldown`. When the cause supplies a world position, the event includes a copy for guard investigation. |
 | `consequence-triggered` | `{ kind, target? }` | The alert system emits when a mission rule is due. `kind` and `target` follow the rule's `effect` and `target`. |
 
