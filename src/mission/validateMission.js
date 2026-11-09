@@ -1,3 +1,5 @@
+import { alertLevels, consequenceTargetRequired } from '../stealth/alert.js';
+
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const string = value => typeof value === 'string' && value.trim().length > 0;
 const position = value => record(value) && ['x', 'y', 'z'].every(axis => Number.isFinite(value[axis]));
@@ -79,6 +81,17 @@ export function validateMission(mission) {
       check(string(mission.intel[key]), `intel.${key}`, 'expected a nonempty string');
     }
   }
+  if (mission.alertRules !== undefined) rows(mission.alertRules, 'alertRules', (row, path) => {
+    check(alertLevels.includes(row.level), `${path}.level`, 'unknown alert level');
+    check(Object.hasOwn(consequenceTargetRequired, row.effect), `${path}.effect`, 'unknown alert consequence');
+    if (row.delaySeconds !== undefined) {
+      check(Number.isFinite(row.delaySeconds) && row.delaySeconds >= 0,
+        `${path}.delaySeconds`, 'expected a finite nonnegative delay');
+    }
+    if (row.target !== undefined || consequenceTargetRequired[row.effect] === true) {
+      check(string(row.target), `${path}.target`, 'expected a nonempty target id');
+    }
+  });
   rows(mission.objectives, 'objectives', (row, path) => {
     id(row.id, `${path}.id`, objectives);
     check(['rescue', 'hvt', 'intel', 'sabotage'].includes(row.type), `${path}.type`, 'unknown objective type');
