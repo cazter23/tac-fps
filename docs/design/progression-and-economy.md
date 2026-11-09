@@ -79,16 +79,12 @@ high-trust job retains its deposit. Payment-on-delivery failures pay zero.
 
 ## Current implementation
 
-The v2 profile saves balance, unlocked items, and distinct completed missions.
-The existing tier gate counts distinct clean clears. Awards use the best
-successful payout and retain clean-clear status. Scoring uses success, civilian
-deaths, accuracy, and time. Failure currently pays zero. The preview can grant
-gadgets and perks as milestone awards, and purchase logic uses tier and currency.
-Gadget ownership persists, without per-unit stock or consumption. The perk helper
-already supports ordered, stackable stat multipliers and flags. The faction
-tradecraft catalog and per-mission perk slots are planned. Trust, reputation
-weighting, contract terms, spendable intel, failure inventory loss, and career
-style classification are planned as well.
+The v3 profile saves faction trust, per-unit stock, purchased intel, exotic losses,
+and career stats alongside balance, ownership, and completed missions. The operations
+preview uses the existing tier gate based on distinct clean clears. Its simulated
+debrief settles contract terms and records trust and career changes. Gadgets and
+perks can still be awarded by milestones. Weighted reputation, the faction
+tradecraft catalog, and per-mission perk slots remain planned.
 
 See [ProgressionState](../CONTRACTS.md#progressionstate-the-saved-profile),
 [Contract](../CONTRACTS.md#contract),

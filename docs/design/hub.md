@@ -31,5 +31,5 @@ loadout, and a simulated debrief, then saves the award. The background scene,
 hotspots, live contract rotation and payouts, standings and news, intel archive,
 career display, and finances are planned.
 
-See [Contract](../CONTRACTS.md#contract-planned), [progression and economy](progression-and-economy.md),
+See [Contract](../CONTRACTS.md#contract), [progression and economy](progression-and-economy.md),
 and [narrative](narrative.md).

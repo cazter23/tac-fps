@@ -69,8 +69,8 @@ trust tracks against the category.
 Each tier is a complete, playable game. Tier 3 is what makes it great, but tiers 1+2 are already
 good. Don't build tier 3 before tier 2 has enough standalone missions to feel like a full game.
 
-The current operations preview gates missions and equipment by tier. Faction
-trust, competing loyalties, and contract rotation are planned.
+The operations preview rotates a seeded contract board gated by tier and client trust.
+Its simulated debrief applies faction consequences to the saved profile.
 
 See [Progression and economy](progression-and-economy.md),
 [narrative and sample missions](narrative.md), and

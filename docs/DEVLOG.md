@@ -13,6 +13,30 @@ Format:
 
 ---
 
+## 2026-11-08 — Factions and economy preview (Codex)
+
+- Done. Fast-forwarded `ui-logic` to `main`, then added faction trust and profile migration,
+  eight rotating contracts, paid and included intel, contract settlement and inventory,
+  career codenames, and the operations preview flow. The board uses the existing clearance tier.
+- Next. Connect the live mission runner to the accepted offer, support modifiers, actual
+  consumable usage, and debrief. Live deployment can post the deposit and settle only the
+  remaining balance. The synchronous preview records both parts in one save.
+- Half-finished / watch out. Sample environments and floor plans are preview references.
+  Lullaby uses a preview capture event pending the live capture mechanic. The desk scene,
+  weighted reputation, live support effects, and live collection of style metrics are separate work.
+- Shared files touched. Added contract, intel, codename, and preview config and extended the
+  progression and mission catalogs. CONTRACTS.md now specifies the v3 trust, inventory and
+  career data, Contract, IntelPackage, and optional debrief usage and style fields.
+- Design decisions. Neutral trust is 40 and Underworld payout risk starts below it. Rival
+  wins cost 16 trust, and alternating clean jobs settle at 68/68. High-trust failures keep
+  the deposit. Successful runs consume reported usage, failed runs lose what was carried,
+  and lost exotics cannot be repurchased. Codenames promote by priority.
+- Verified. Ran the tests and production build before each implementation commit. The
+  headless Chrome walkthrough verified Ledger's four reported versus nine actual guards,
+  purchased intel across reload, stock consumption, both failure payment terms, the Phantom
+  codename, and a settlement save retry that credited the deposit once. Vite still reports
+  its existing game chunk-size warning.
+
 ## 2026-11-08 — Publish the approved design (Codex)
 
 - Done. Restored the regressed local DESIGN.md to HEAD, committed the approved
