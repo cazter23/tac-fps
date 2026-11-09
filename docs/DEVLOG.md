@@ -13,6 +13,28 @@ Format:
 
 ---
 
+## 2026-11-08 — Asset pipeline (Claude Code, Opus) — branch `core`
+- Did: set up how outside models/sounds get in. **Budget is $0** (owner): free/CC assets only.
+  - `docs/ASSETS.md`: what's code vs asset, free sources, license rules (CC0/CC-BY ok, avoid
+    -ND/-NC, web-distribution catch, no brand names on screen), Blender fix-up checklist
+    (metres, grip origin, barrel along Blender +Y, `muzzle` empty, `mag` object, budgets).
+  - `CREDITS.md`: one row per asset, added before the asset is committed.
+  - `src/config/assets.js`: per-weapon `model` path + fit (scale/rotation/offset/muzzle);
+    `model: null` = gray box. `src/assets/models.js`: browser-side glTF loader (cached,
+    cloned). `weapons/viewModel.js` uses the model when set, puts the flash at the
+    model's `muzzle` node, and keeps the gray box if the file is missing/broken.
+  - `public/assets/weapons/`, `public/assets/audio/` created (empty).
+  - Verified with a throwaway generated `.gltf` (loaded, stand-in swapped, flash moved to
+    `muzzle`) and a missing path (rejected → gray box stays). Test file removed.
+- Next: pick a free low-poly rifle + pistol that match each other, run them through the
+  ASSETS.md checklist. Then gunshot sounds (needs an audio loader in `src/audio/`).
+- Half-finished / watch out: no models committed yet; sound loading not built. View model
+  shows the default weapon only (no weapon switching yet).
+- Shared files touched: new `src/config/assets.js` (+ `config/index.js` export),
+  CLAUDE.md (docs table), ARCHITECTURE.md (folder map: `src/assets/`, `public/assets/`).
+  Committed only my hunk of `src/main.js` — the in-progress door/footstep work in the
+  working tree was left uncommitted and untouched.
+
 ## 2026-11-08 — M1: fire discipline (Claude Code, Opus) — branch `core`
 - Did: made sustained full-auto a bad idea, per owner feedback ("too easy to spray").
   - Fire selector: rifles start on **semi**; **B** cycles semi ↔ auto (`fire-mode` action,
