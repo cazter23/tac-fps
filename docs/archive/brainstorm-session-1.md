@@ -1,5 +1,8 @@
 # Brainstorm Session 1 — 2026-11-08
 
+> Source record for the approved 8 November 2026 brainstorm. The current design lives in [docs/design/](../DESIGN.md#design-topics).
+> Those topic docs supersede this record.
+
 Decisions locked in this session. Spitballing stays in the chat; only approved ideas land here.
 
 ---

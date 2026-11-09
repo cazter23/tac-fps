@@ -1,8 +1,8 @@
 # tac-fps
 
 A single-player, browser-based tactical FPS. Ghost Recon recon + Ready or Not CQB:
-scout a compound, breach, clear it under mutual lethality where one or two hits kills
-anyone. Stylized low-poly, night ops. Hub/ops structure with gear + perk progression.
+scout a compound, breach, and clear it under mutual lethality. Stylized low-poly,
+night ops. Take contracts at the operator's desk and earn access to gear and tradecraft.
 
 **Tech:** Three.js + Vite, plain JavaScript (ES modules, `"type": "module"`).
 No physics engine — raycasts + simple box/capsule collision.
@@ -13,7 +13,8 @@ No physics engine — raycasts + simple box/capsule collision.
 ## Read these (don't guess — the detail is written down)
 | Need | Read |
 |---|---|
-| What we're building and why | `docs/DESIGN.md` |
+| Overview, controls, and design topic index | [Design](docs/DESIGN.md) |
+| Gameplay and content details | [Stealth](docs/design/stealth.md), [gear](docs/design/gear-and-operator.md), [maps](docs/design/maps.md), and the [full topic index](docs/DESIGN.md#design-topics) |
 | How the code is organized | `docs/ARCHITECTURE.md` |
 | The data shapes between modules | `docs/CONTRACTS.md` |
 | Build order + who builds what | `docs/MILESTONES.md` |
@@ -21,18 +22,13 @@ No physics engine — raycasts + simple box/capsule collision.
 | Models, sounds, licenses ($0 budget) | `docs/ASSETS.md` + `CREDITS.md` |
 | Where we left off | `docs/DEVLOG.md` (read first, update last) |
 
-## If the repo is empty, your first job is M0 (scaffold)
-See MILESTONES.md → M0. Build a Vite + Three.js project that loads a blank scene, do
-`git init`, create the folder structure from ARCHITECTURE.md, stub the modules and
-config, set up `node:test` with one headless smoke test, and commit. Don't start any
-parallel/lane work until M0 is committed.
-
 ## Your lane (Claude Code)
 The **3D core** — the feel work you tune by playing: `src/player/`, `src/weapons/`,
-`src/enemies/`, `src/world/`, `src/drone/`, and the wiring in `src/game/`. Codex owns
-`src/ui/` and the pure-logic modules (`src/sound/`, `src/mission/`, `src/progression/`).
-Stay out of Codex's files; it stays out of yours. Shared: `src/config/*`, the contracts,
-the dev log — touch those carefully and note it in DEVLOG + your commit message.
+`src/enemies/`, `src/world/`, `src/drone/`, and the browser and game wiring.
+Codex owns DOM UI and headless logic, including the desk, alert state, factions,
+and economy. See [lane ownership and handoff](docs/MILESTONES.md#lanes-and-handoff).
+Claude takes over the repo around 12 November 2026. Flag shared config and contract
+changes in DEVLOG and the commit message.
 
 ## Core rules (the full reasoning is in ARCHITECTURE.md)
 - **`src/game/` is DOM-free and WebGL-free** so it runs headless in tests. `src/main.js`

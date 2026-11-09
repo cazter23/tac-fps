@@ -1,98 +1,84 @@
-# Milestones & Lanes
+# Milestones and lanes
 
-The build order, and which agent owns what. The guiding principle: **the gunplay and
-movement are the foundation everything sits on, so they come first and get the most
-iteration.** The cool-sounding stuff (drone, progression, loadouts) is only fun if the
-core it wraps already feels good.
+Movement and gunplay are the foundation. Playtest the feel, test the rules headless, and
+leave each milestone playable before starting the next.
 
-## Build order
+## Done
 
-### M0 — Scaffold *(one agent, solo, do this FIRST before any parallel work)*
+| Milestone | Delivered |
+| --- | --- |
+| **M0 — Scaffold** | Vite, Three.js, config and module layout, and a headless test harness. |
+| **M1 — Graybox** | Fixed-step game and pointer lock, movement and collision, lean, crouch, vault, raycast fire, hit marks, fire selector, discrete magazines, and recoil. |
+| **M2 — Mutual lethality** | Guards with vision, reaction, and fire, player health and death, plus sound events and distance-based hearing. |
+| **M3 — Room clearing** | Patrols, navigation, investigation and search, hinged quiet-open and kick doors, and cowering civilians. Graybox restart resets actors and doors. |
 
-A fresh Claude Code session (Opus) lays the shared foundation:
-- Vite + Three.js project that builds and loads a blank 3D scene in the browser
-- `git init`, `.gitignore`, the folder structure from ARCHITECTURE.md
-- Empty module stubs + `config/` stubs so imports resolve
-- Test harness: `node:test` + one headless smoke test that runs `createGame` with no
-  browser and asserts it ticks
-- **End state:** `npm run dev` shows a blank scene; `npm test` runs green; first commit made.
+Codex's delivered modules and previews are integrated on the same branch as the graybox.
 
-Do not start parallel work until M0 is committed. Two agents pointed at an empty repo
-produce two incompatible skeletons.
+- **Mission logic.** Validation and loading, three placeholder missions, objective and phase
+  state machines, run stats, and configurable debrief scoring. Event-driven success and
+  failure paths are covered headless.
+- **Progression.** Persistent versioned profile, migration, JSON export and import, reset,
+  currency and debrief awards, purchase and milestone unlocks, clean-clear tiers, perk
+  application, and loadout rules.
+- **Operations UI.** Mission board, briefing, loadout, and debrief with persistent simulated
+  results, requirements and deployment checks, and profile settings.
+- **Recon and presentation.** Mission-scoped tag registry with spotted and identified levels,
+  death cleanup, the HVT identification objective, a snapshot-driven HUD demo, and a
+  night-vision overlay.
+- **Settings.** Saved sensitivity, invert Y, FOV, volume, lean and crouch modes, and editable
+  bindings with conflict checks and reset.
 
-### M1 — The gray box *(Claude lane)*
+The graybox, operations preview, HUD demo, and settings screen have separate entry points.
+The mission runner and drone are stubs. Live deployment, HUD projection, settings hookup,
+gadget effects, and perk consumers remain integration work.
 
-Flat ground, a few box-buildings with doorways. First-person movement with pointer lock,
-walk + slow-walk, lean (Q/E), crouch (C), vault (Space). A raycast gun that leaves hit
-marks on walls. No enemies, no art. **The entire goal: does moving through a doorway and
-checking a corner *feel* right?** Expect to spend most of M1 tuning mouse sensitivity,
-movement speed, and lean. This is the most important milestone in the project.
+## Next, in order
 
-### M2 — Something shoots back *(Claude lane)*
+1. **M4 — Live mission runner.** Run one placeholder hostage-rescue mission from briefing
+   and loadout through insertion, rescue, extraction, debrief, and profile save. Advance
+   through a placeholder recon phase. Wire the existing tracker, phases, and stats to the
+   game bus. Supply the death kind needed by phases and stats, emit arrival for the hostage
+   and player where required, and send one terminal event after final objective updates.
+   Accept a successful rescue and extraction, player and hostage failures, and a clean retry.
+2. **M5 — Stealth, four playable steps.** Follow [stealth](design/stealth.md).
+   1. Replace the fixed guard reaction with awareness, readiness and exposure, a first-shot
+      warm-up, HUD cue, and barks.
+   2. Add the three-tier alert dial and interruptible call-in. Drive hostage and reinforcement
+      consequences with mission rules, and show alert state in the HUD.
+   3. Add lethal and non-lethal takedowns, wake timers, bodies, and discovery.
+   4. Add radio check-ins, debrief metrics, and ghost scoring.
+3. **M6 — Live drone phase.** Fly and observe before insertion. Use the tag registry for
+   acquisition and identification, project markers into the HUD, and expose patrols and
+   check-ins where visible. Validate the HVT identify-before-neutralize path.
+4. **M7 — Room graphs and Nightingale.** Build and validate room-graph data, generate geometry,
+   and author Nightingale as the first real compound. Validate two routes into each room,
+   sight lines, sound propagation, and traversal. Add analog door peeks and acoustic
+   masking for the [target scene](design/target-experience.md).
+5. **M8 — Gear framework.** Build the operator slots and gunsmith, apply the deployed loadout,
+   rig limits, consumables, optics and HUD rules, and gear tradeoffs. Add quick-use controls
+   before gadget effects. Wire saved controls and settings into the browser game.
+6. **M9 — Factions and economy.** Wire trust, reputation, faction gear and perks, live
+   contracts and support, purchasable intel, failure costs, and codenames. Connect the desk
+   UI and debrief invoice to saved outcomes. This delivers the faction system (content tier 1).
+7. **M10 — Content.** Ship enough tier-2 standalone faction jobs to feel complete, using
+   Nightingale and the approved sample missions as the starting set. Add narrative pickups,
+   handler lines, news, and the intel archive with that content. Tier-3 arcs come after
+   the standalone catalog can carry the game. Play through the target scene as a core
+   acceptance check.
 
-One enemy archetype: sees you in a vision cone, shoots, kills you fast; you kill it in one
-or two hits. Now mutual lethality exists and corners are scary. Then add **hearing** —
-wire the enemy to the `sound` event via `soundModel` so gunshots and kicked doors alert it.
+## Lanes and handoff
 
-### M3 — Room-clearing loop *(Claude lane)*
+- **Codex — DOM UI and headless logic.** Own the operator's desk and screens, HUD,
+  sound model, objectives and phase/scoring helpers, tag registry, settings, progression,
+  factions, economy, intel, codenames, and the compound alert state machine and rule handling.
+  Test this work with `node:test`.
+- **Claude — 3D core and integration.** Own movement, weapons, guard perception and reactions,
+  takedowns and bodies, world and map generation, drone flight and observation, browser
+  integration, and game and mission-runner wiring. Validate game feel in a playtest.
+- **Shared.** Coordinate changes to `src/config/`, [Contracts](CONTRACTS.md),
+  [DEVLOG](DEVLOG.md), and the agent notes. Flag config and contract changes in the
+  commit message and the dev log.
 
-Doors that open slow or kick (kick is loud). A few enemies with patrol routes and an
-investigate behavior. One civilian who cowers. This is the first point where it's a *game*.
-
-### M4 — The wrapper *(runs in parallel; see lanes)*
-
-- **Drone recon phase** *(Claude lane — needs the 3D core)*: top-down camera, fly + tag
-  enemies, tags persist through walls.
-- **UI screens** *(Codex lane — needs only the contracts)*: briefing, loadout, mission
-  board, debrief. Flat HTML/CSS driven by CONTRACTS.md shapes.
-- **Pure-logic modules** *(Codex lane — needs only the contracts)*: `soundModel`,
-  objective state machine, progression/unlocks. Fully testable with no 3D.
-
-### M5 — Progression & tie-together
-
-Mission runner wires briefing → drone → op → extraction → debrief → progression.
-Gear/perk unlocks, difficulty tiers, the ops board populated.
-
-Note the drone is M4, not M1 — even though it's the coolest-sounding part. It's only fun
-if what comes after it is tense.
-
-## Lanes — who builds what, in parallel (after M0)
-
-The lanes barely overlap, so the two agents rarely have to reconcile anything.
-
-### Codex lane — *burn the budget here this week*
-Pure logic + UI. None of it needs the 3D core to exist, so Codex can go hard and test as
-it goes while Claude works the feel:
-- `src/ui/*` — all screens (briefing, loadout, mission board, debrief)
-- `src/sound/soundModel.js` — sound propagation (who hears a SoundEvent)
-- `src/mission/objectives.js` — the objective state machine
-- `src/progression/*` — currency, unlocks, perks, saved profile
-- Tests for all of the above (this is logic with right answers — test it hard)
-
-### Claude lane — *the long game, where hands-on iteration pays*
-The 3D core — the stuff you tune by playing:
-- `src/player/*` — movement, lean, crouch, vault, camera
-- `src/weapons/*` — shooting feel, raycast hitscan, recoil, noise emission
-- `src/enemies/*` — enemy, spawning, perception, AI state machine
-- `src/world/*` — map blocks, doors, collision
-- `src/drone/*` — recon + tagging
-- `src/game/createGame.js`, `src/game/missionRunner.js` — the wiring
-
-### Shared — edit carefully, announce in DEVLOG
-- `src/config/*` (both lanes read these)
-- `docs/CONTRACTS.md` (the handshake — never change silently)
-- `docs/DEVLOG.md`
-- `CLAUDE.md`, `AGENTS.md`
-
-## How the two agents don't collide
-
-- **Branches.** Claude works on branch `core`, Codex on branch `ui-logic`. Each merges
-  into `main` when a milestone chunk is done. Because the lanes barely share files, merges
-  are usually clean. (mall-zombies used per-tool worktrees; two branches is the simpler
-  version of the same idea — start here, graduate to worktrees only if you feel the need.)
-- **Commit small and often, with clear messages.** Git is the source of truth for "what
-  did the other agent do."
-- **DEVLOG.md** is the human-readable memory. Every session appends: what I did, what's
-  next, what's half-finished. Read it at the start of every fresh chat.
-- **If you must touch a shared file** (a config value, a contract), say so in your commit
-  message and DEVLOG entry so the other lane sees it.
+Codex's subscription ends around **12 November 2026**. Claude then owns the full repo.
+Until the handoff, the ordinary lanes use `ui-logic` and `core` and integrate chunks into
+`main`. Keep commits small and update the dev log at the end of a session.

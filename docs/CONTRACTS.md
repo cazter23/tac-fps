@@ -11,6 +11,9 @@ module's own business.
 These shapes are a starting contract, not final. Refine them as real code appears — but
 refine them *here*, deliberately, not by quietly diverging in two places.
 
+Entries marked **planned** describe extensions for the expanded design. The existing
+runtime and profile schema continue to use the current fields until each extension lands.
+
 ---
 
 ## Events
@@ -49,6 +52,17 @@ and directions use plain `{ x, y, z }` objects.
 | `enemy-removed` | `{ enemy }` | Enemy cleared or despawned. |
 | `enemy-died` | `{ enemy }` | Enemy dies. Core also emits `entity-died` for that death. |
 
+### Planned stealth events
+
+| Event | Payload | Producer |
+| --- | --- | --- |
+| `alert-changed` | `{ level, cause }` | **Planned.** Compound alert machine emits after a tier change. `level` is `'unaware' \| 'suspicious' \| 'alarm'`. `cause` identifies the trigger. |
+| `takedown` | `{ entity, lethal }` | **Planned.** A takedown completes on the guard identified by `entity`. `lethal` is a boolean. |
+| `body-found` | `{ entity, foundBy }` | **Planned.** Guard `foundBy` discovers the dead or unconscious guard `entity`. |
+| `checkin-missed` | `{ entity }` | **Planned.** The named guard misses a scheduled radio check-in. |
+| `callin-started` | `{ entity }` | **Planned.** The named guard begins an interruptible call-in. |
+| `callin-interrupted` | `{ entity }` | **Planned.** That guard's call-in is interrupted before completion. |
+
 ## Mission
 
 Produced by: `config/missions/<id>.js` (data). Consumed by: the mission runner (3D core)
@@ -77,6 +91,83 @@ spawns at `position`, walks to waypoint 0, and so on round the loop. `wait` = se
 there (default `config/enemies.js` → `patrol.waitSeconds`); `yaw` = the way it faces while
 waiting (yaw 0 = −Z). Noise interrupts it; afterwards it resumes at the waypoint it was heading
 to. No route = stands watch where it spawned.
+
+### Planned mission fields
+
+**Planned.** Extend Mission and its existing enemy spawn entries with optional fields.
+The current `intel`, spawns, objectives, and insertion and extraction fields still apply.
+
+```js
+{
+  alertRules?: AlertRule[],
+  briefingText?: string,
+  intelPickups?: [{ id, position, title, text }],
+  handlerLines?: [{ when, text }],
+  newsItems?: [{ when, headline }],
+}
+// Enemy spawn addition: checkIn?: { intervalSeconds }
+// AlertRule: { level, effect, target?, delaySeconds? }
+```
+
+The guard's `checkIn.intervalSeconds` is an interval in simulation seconds. Omit
+`checkIn` for guards outside the roster. The alert rules react to `alert-changed`.
+Rules can schedule hostage execution, wipe intel, call reinforcements, or make extraction
+hot. `target` references the affected mission entity or location where applicable.
+Any `delaySeconds` is measured from the alert transition.
+
+Pickup entries are positioned readable intel for the hub archive. The existing
+`itemSpawns` still defines objective items. `when` gives authored timing or
+outcome for one-way handler text and hub headlines. Trigger vocabulary can be
+finalized alongside the content that uses it.
+
+See [stealth](design/stealth.md) and [narrative](design/narrative.md).
+
+## Contract (planned)
+
+**Planned.** The board offers a contract for a Mission. The client name is
+authored per offer. Trust belongs to its faction category.
+
+```js
+{
+  id: 'nightingale-offer',
+  client: 'Named client',
+  faction: 'government' | 'corporate' | 'underworld',
+  missionId: 'nightingale',
+  pay: { base, deposit? },        // currency amounts
+  terms: { summary, payment: 'on-delivery' | 'upfront' | 'deposit' },
+  intelQuality: 'reliable' | 'incomplete' | 'unreliable',
+  support: [ { kind, target?, seconds? } ],
+}
+```
+
+The board resolves `missionId` for objective, environment, and difficulty details.
+Trust affects offer eligibility, terms, intel quality, and available support.
+Support entries describe mission modifiers such as covering extraction, bypassing a
+lock, or disabling cameras temporarily. Settlement rules for deposits on failure
+remain open. See [progression and economy](design/progression-and-economy.md).
+
+## IntelPackage (planned)
+
+**Planned.** An offer can include intel or let the player purchase it before
+deployment. The package describes disclosed information. Mission spawn data remains
+the source for actual guard counts, patrols, and positions.
+
+```js
+{
+  id,
+  contractId,
+  price,                          // currency, zero when included
+  floorPlanId?,
+  estimatedEnemies?,
+  patrolSchedules?: [{ guardId, patrolRoute, checkIn? }],
+  targetLocation?,
+  notes?,
+}
+```
+
+Optional fields describe what this package actually discloses. This extends the
+briefing's existing mission intel. Readable pickups and their archive use the
+separate Mission narrative fields.
 
 ## Map *(draft — added in M1, Claude lane; will grow doors/zones/spawn points)*
 
@@ -150,7 +241,6 @@ listens for "I heard something at X" and reacts.
 // emitted onto the event bus as a 'sound' event:
 {
   position: { x, y, z },
-  source: 'player',              // optional emitter entity ID
   loudness: 18,                  // effective hearing radius in metres
   type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload',
   source: 'player' | <enemy id>  // (added M2, optional) who made it. The enemy manager never lets
@@ -167,6 +257,10 @@ Loudness values live in `config/audio.js` (gunshot loud, suppressed quiet, slow-
 quieter than walk, door-kick very loud). Tuning these *is* tuning the stealth game.
 The `door-open` sound is the quiet latch/swing sound for both opening and closing. For the
 direction of the transition, listen to `door-changed` and read its `open` flag.
+
+**Planned.** Add `'takedown'` to `SoundEvent.type`. Lethal and non-lethal
+takedowns emit a quiet sound at the action position with its emitter as `source`.
+Its effective radius lives in audio config.
 
 ## ShotHit
 
@@ -272,6 +366,44 @@ limits live in `config/progression.js`. All selected gear must be owned, fit the
 mission difficulty's equipment budget and slot limit, and satisfy any
 `mission.restrictedGear` exclusions.
 
+### Operator equipment and attachments (planned)
+
+**Planned.** Add optional equipment, attachments, and equipped perks to Loadout.
+Preserve `primary`, `secondary`, and `gadgets` and the current validator's behavior
+until the gear framework is wired.
+
+```js
+{
+  operatorGear?: {
+    head?, eyes?, torso?, rig?, belt?, feet?, backpack?,
+  },
+  attachments?: { primary?: GunsmithSlots, secondary?: GunsmithSlots },
+  perks?: [perkId],
+}
+// GunsmithSlots: { optic?, muzzle?, underbarrel?, magazine?, stock? }
+```
+
+Operator slots reference gear IDs. The belt slot supplies the utility item alongside
+the existing sidearm. Empty slots represent bare equipment where allowed. The rig
+determines magazine and gadget capacity. Equipped perks use the approved two or three
+mission slots. The existing unique-ID gadget list stays valid. Per-unit stocking
+and consumption are part of the future economy integration.
+
+Each populated gunsmith slot references an attachment definition. Weapon definitions
+can add optional `gunsmithSlots`, keyed by slot with the compatible attachment IDs.
+
+```js
+{
+  id,
+  name,
+  slot: 'optic' | 'muzzle' | 'underbarrel' | 'magazine' | 'stock',
+  modifiers,                      // flat changes to weapon properties
+}
+```
+
+Apply each attachment's modifiers independently. See
+[gear and operator](design/gear-and-operator.md).
+
 ## Weapon def (config)
 
 Lives in `config/weapons.js`. Read by weapon state (3D core) and shown by the loadout UI.
@@ -372,6 +504,12 @@ Malformed, incomplete or unsupported imports throw before writing. `reset()`
 saves and returns a fresh starting profile under the same key. Settings use a
 separate key. Writes propagate storage failures so callers can retry.
 
+**Planned.** Extend the saved profile with
+`factionTrust?: { government: number, corporate: number, underworld: number }`.
+Use this for contract and catalog gating and keep the existing v2 fields. The
+trust defaults and profile migration belong to the implementation that first
+writes this field. See [faction trust](design/setting-and-factions.md#how-trust-works).
+
 ## Mission phases
 
 `createPhases(events)` starts at `briefing`. The runner reads `phases.phase` and
@@ -438,6 +576,25 @@ mission IDs. Successful debriefs evaluate awards after updating the tier. Profil
 loads also evaluate awards against existing history. Awards grant ownership once,
 with no currency charge. Explicit purchases still require the entry's price and
 tier, and an item already owned by either route is never charged or added again.
+
+### Planned debrief fields
+
+**Planned.** Extend the run stats and result with stealth data. Retain the
+existing result fields and their scoring behavior until the stealth scorer lands.
+
+```js
+{
+  kills?: number,                 // distinct enemy kills credited to the player
+  nonLethalTakedowns?: number,     // completed non-lethal takedowns
+  peakAlert?: 'unaware' | 'suspicious' | 'alarm',
+  ghost?: boolean,
+}
+```
+
+`peakAlert` is the highest tier reached, even when alert later decays. The scorer
+derives `ghost` for successful runs from the chosen threshold. The approved choices
+are never reaching Alarm or the stricter never reaching Suspicious. Ghost and
+clean non-lethal bonuses use config weights. See [stealth](design/stealth.md).
 
 ### How the data flows through one mission
 

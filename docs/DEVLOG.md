@@ -13,6 +13,68 @@ Format:
 
 ---
 
+## 2026-11-08 — Publish the approved design (Codex)
+
+- Done. Restored the regressed local DESIGN.md to HEAD, committed the approved
+  brainstorm with the local settings ignore rule, and split the design into nine
+  standalone topics. Archived the original source and updated milestones and lanes.
+- Next. Wire one live hostage rescue through extraction and debrief, then implement
+  the four stealth steps. Claude takes over the full repo around 12 November 2026.
+- Shared files touched. CONTRACTS.md adds planned mission narrative and alert rules,
+  guard check-ins, stealth events and sound, debrief fields, contracts and intel
+  packages, operator equipment and gunsmith slots, and saved faction trust.
+  Current payloads, field names, and profile behavior are preserved.
+- Verified. All 198 tests passed and the production build succeeded with Vite's
+  chunk-size warning. This checkout has no `tests/docs.test.js`. Checked local
+  Markdown links and anchors separately. The patch leaves `src/` and `tests/` intact.
+
+### Current behavior and approved design differences
+
+- **Lethality.** The rifle drops a guard in one hit. The pistol takes two, and a guard
+  takes two hits to kill the player. The design's one-bullet language is a lethality
+  target. Paid armor and medical protection are planned exceptions to the baseline.
+- **Stealth and doors.** Guards use a fixed 0.4 s reaction and debug spotting colors.
+  Hearing is radius-based, including a 5 m suppressed shot, and quiet F or loud X
+  starts a timed door swing. Awareness and barks, compound alert and its consequences,
+  takedowns and discoverable bodies, check-ins, acoustic propagation and masking,
+  and partial door control are planned.
+- **Recon and HUD.** Tags persist through loss of sight until mission end or entity
+  death. The scene calls for a stale tag and a perk can extend tag duration. The
+  graybox displays exact ammo on its HUD. Discrete mags already work, with spares
+  set by weapon config. Rig capacity, optics gating, and live drone and HUD integration
+  are planned.
+- **Civilians and mission plumbing.** Civilians cower even with `behavior: 'flee'`.
+  Scoring penalizes a civilian death and removes the clean bonus, while some approved
+  jobs need fleeing civilians or stronger consequences. Live deaths currently emit
+  `{ entity }`, while phase and stats consumers use `kind`. The runner must bridge
+  that when it connects the currently separate graybox and operations preview.
+- **Gear and economy.** The graybox equips a generic rifle. The preview uses a
+  two-weapon catalog, difficulty budgets and slot limits, and unique persistent
+  gadget IDs. The faction catalog, equipped perk slots, per-unit stock, and equipment
+  slots are planned. Current perks can stack stat multipliers. Unlocks use tier,
+  currency, and milestone awards. Tiers count distinct clean clears. Current debrief
+  scoring uses success, accuracy, time, and civilian deaths, with zero pay on failure.
+  Trust, weighted reputation, live contract terms, consumable and exotic losses,
+  and style-based codenames are planned.
+- **Maps, hub, and presentation.** The graybox is built from boxes and the three
+  operations entries are placeholders. The briefing plots insertion and extraction
+  on a schematic. The illustrated desk, satellite-style camera, room graphs,
+  four authored sample missions, live NVGs, and synthesized playback are planned.
+
+### Open design questions
+
+- Choose the ghost threshold (below Alarm or always Unaware), stale-tag lifetime
+  and display, and how the tag-duration perk interacts with staleness.
+- Decide whether high-trust deposits survive failure and how the invoice records
+  them. Set trust thresholds and scoring weights during implementation.
+- Choose the takedown binding and gadget quick-use scheme. Define Lullaby's live
+  capture condition within the v1 restraint limits.
+- Nightingale uses three buildings where the general compound sketch uses one
+  or two. Its authored layout is preserved. Research facilities can have long
+  routes while individual straight segments follow the approximate 10 m rule.
+- Author the recurring names, power players, conspiracy details, and tier-3 branches
+  with the mission catalog.
+
 ## 2026-11-08 — Integrate UI and core on main (Codex)
 
 - Done. Merged Claude's M1–M3 core and the review fixes into main alongside
