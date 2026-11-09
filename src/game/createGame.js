@@ -20,13 +20,14 @@ import { createDoors } from '../world/door.js';
 
 // options.input: anything with the input interface (core/input.js); tests pass a scripted one.
 // options.map: Map data to load directly (tests); otherwise config.maps[mapId].
-// options.devEnemies: place config.game.devSpawns at start (main.js only; tests spawn their own).
-export function createGame({ config = defaultConfig, input = nullInput, mapId = config.game.startMap, map, devEnemies = false } = {}) {
+// options.mission: Mission data (CONTRACTS.md) whose enemySpawns are placed at start and again on
+// restart; main.js passes the dev mission, tests usually spawn their own enemies instead.
+export function createGame({ config = defaultConfig, input = nullInput, mapId = config.game.startMap, map, mission = null } = {}) {
   const events = createEventBus();
   const systems = [];   // each: { update(g, dt) } — run in order every tick
   const rng = createRng(config.game.seed);
 
-  const world = buildWorld(map ?? config.maps[mapId]);
+  const world = buildWorld(map ?? config.maps[mission?.mapId ?? mapId]);
   const player = createPlayerController({
     world,
     stats: createPlayerStats(config.feel),
@@ -109,7 +110,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
       weapon.reset();
       g.health.hp = g.health.max;
       enemies.clear();
-      if (devEnemies) spawnDevEnemies();
+      spawnMissionEnemies();
       g.state = 'playing';
       events.emit('player-respawned', {});
     },
@@ -155,11 +156,11 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
   // Update order: move first, then shoot from where you now are, then settle the kick.
   systems.push(player, footsteps, doors, weapon, recoil, enemies);
 
-  function spawnDevEnemies() {
-    for (const s of config.game.devSpawns) enemies.spawn(s);
+  function spawnMissionEnemies() {
+    for (const s of mission?.enemySpawns ?? []) enemies.spawn(s);
   }
   wirePlayerHealth(g);
-  if (devEnemies) spawnDevEnemies();
+  spawnMissionEnemies();
 
   return g;
 }

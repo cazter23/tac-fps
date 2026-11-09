@@ -3,7 +3,7 @@
 // spawns and ticks them. `radius` / `height` make an enemy a valid hitscan actor.
 import { createReactionTimer } from './ai/perception.js';
 
-export function createEnemy({ id, def, position, yaw = 0 }) {
+export function createEnemy({ id, def, position, yaw = 0, patrolRoute = null }) {
   const e = {
     id,
     def,
@@ -13,7 +13,7 @@ export function createEnemy({ id, def, position, yaw = 0 }) {
     height: def.body.height,
     health: def.health,
     alive: true,
-    state: 'idle',            // idle | alert | investigate | search | engage | dead
+    state: patrolRoute?.length ? 'patrol' : 'idle',   // idle | patrol | alert | investigate | search | engage | dead
     reaction: createReactionTimer(def.reactionSeconds, def.forgetSeconds),
     fireCooldown: 0,
     lastSeen: null,           // where the player was last in view
@@ -22,6 +22,9 @@ export function createEnemy({ id, def, position, yaw = 0 }) {
     stateTime: 0,             // seconds in the current state
     stuckTime: 0,
     searchYaw: 0,
+    route: patrolRoute?.length ? patrolRoute.map((p) => ({ ...p })) : null,   // looped waypoints {x, z, wait?, yaw?}
+    routeIndex: 0,            // the waypoint it is heading to / standing at
+    patrolWait: null,         // seconds left standing at the waypoint, or null while walking
 
     eye() {
       return { x: e.position.x, y: e.position.y + def.body.eye, z: e.position.z };

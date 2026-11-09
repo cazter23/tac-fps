@@ -27,6 +27,13 @@ export const enemies = {
       range: 60,               // metres
       facingTolerance: 0.2,    // must be turned this close (rad) to the target before firing
     },
+    patrol: {
+      speed: 1.4,              // m/s along a route (slower than investigating)
+      waitSeconds: 2,          // standing time at a waypoint with no `wait` of its own
+      arriveRadius: 0.4,       // close enough to a waypoint
+      turnFirstRadians: 0.8,   // turn in place until facing within this of the waypoint, then walk
+      stuckSeconds: 1.5,       // blocked this long -> skip to the next waypoint
+    },
     hearing: {
       alertSeconds: 0.4,       // pause facing the sound before moving off to investigate
       arriveRadius: 0.8,       // close enough to the sound's origin
