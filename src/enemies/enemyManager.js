@@ -1,6 +1,7 @@
 // Spawns enemies and updates them every tick: perception → state machine → shooting.
 // PURE LOGIC (no Three.js / DOM); created and wired in game/createGame.js.
 //
+// `nav` (optional, world/navGrid.js) lets enemies route around walls; without it they walk straight.
 // `player` is a small adapter so the manager never depends on the player controller:
 //   alive() -> bool            head() / torso() -> {x,y,z} points enemies try to see (head is the
 //   leaned eye, so peeking a corner shows it)     body() -> { x, z, r, y0, y1 } the hit cylinder
@@ -12,7 +13,7 @@ import { hearersOf } from '../sound/soundModel.js';
 import { applyAimError, dirBetween } from './ai/aim.js';
 import { pushOut } from '../world/collision.js';
 
-export function createEnemyManager({ world, events, rng, defs, player }) {
+export function createEnemyManager({ world, events, rng, defs, player, nav = null }) {
   const list = [];
   let nextId = 1;
 
@@ -20,6 +21,8 @@ export function createEnemyManager({ world, events, rng, defs, player }) {
 
   const actions = {
     fire: (e) => shoot(e),
+    // A route (waypoints) from where the enemy stands to `goal`, or null if there is none.
+    path: (e, goal, snap) => (nav ? nav.findPath(e.position, goal, { snap }) : [{ x: goal.x, z: goal.z }]),
     // Walk, then get pushed out of walls. Returns how far it really got.
     move(e, dx, dz) {
       const bx = e.position.x;

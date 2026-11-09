@@ -27,6 +27,14 @@ export const enemies = {
       range: 60,               // metres
       facingTolerance: 0.2,    // must be turned this close (rad) to the target before firing
     },
+    nav: {
+      investigateSnap: 1.0,    // a sound counts as reached when the guard stands within this of it (with a clear line)
+      patrolSnap: 0.3,         // ...and a patrol waypoint within this
+      waypointRadius: 0.2,     // path corner reached
+      goalShift: 0.5,          // a moved target (a new sound) further than this forces a re-route
+      stuckSeconds: 0.6,       // not getting anywhere this long -> re-route
+      maxRepaths: 3,           // ...this many times, then give up on the goal
+    },
     patrol: {
       speed: 1.4,              // m/s along a route (slower than investigating)
       waitSeconds: 2,          // standing time at a waypoint with no `wait` of its own
@@ -37,7 +45,7 @@ export const enemies = {
     hearing: {
       alertSeconds: 0.4,       // pause facing the sound before moving off to investigate
       arriveRadius: 0.8,       // close enough to the sound's origin
-      investigateTimeoutSeconds: 15,   // give up walking after this long (or when stuck)
+      investigateTimeoutSeconds: 30,   // give up walking after this long (routes around walls can be long)
       lookSeconds: 5,          // sweep the area after arriving
       lookSweep: 0.9,          // radians each side of the arrival facing
     },

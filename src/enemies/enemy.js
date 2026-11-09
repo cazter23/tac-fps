@@ -24,6 +24,9 @@ export function createEnemy({ id, def, position, yaw = 0, patrolRoute = null }) 
     searchYaw: 0,
     route: patrolRoute?.length ? patrolRoute.map((p) => ({ ...p })) : null,   // looped waypoints {x, z, wait?, yaw?}
     routeIndex: 0,            // the waypoint it is heading to / standing at
+    path: null,               // waypoints still to walk [{x, z}] from nav.findPath, or null
+    pathGoal: null,           // the target the path was made for
+    repaths: 0,
     patrolWait: null,         // seconds left standing at the waypoint, or null while walking
 
     eye() {
