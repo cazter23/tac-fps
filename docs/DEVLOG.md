@@ -13,6 +13,27 @@ Format:
 
 ---
 
+## 2026-11-08 — Validated missions, scoring, and persistent hub (Codex)
+
+- Did: Merged main into the ui-logic worktree (already up to date). Added a mission
+  validator and loader, three compound operations as data, and configurable scoring.
+  The standalone hub uses validated missions and fake run stats, scores the run, and
+  saves the award to localStorage at debrief. Tests and build passed before each commit.
+- Try it: Run `npm run dev` from this worktree and open `/src/ui/index.html` on
+  the Vite URL. Choose Nightfall → Configure loadout → Confirm loadout → Return to
+  mission board. The clean run unlocks Cold Signal. Reload to verify the saved balance
+  and tier.
+- Next: Hook the live runner up to the validated mission and final objective snapshot.
+  Tune scoring after playtesting.
+- Watch out: All positions are placeholders and need adjusting once the real compound
+  map exists. The guard archetype ID is provisional. The sample catalog has two
+  missions below tier 3, while the profile requires three distinct clean clears to
+  unlock tier 3. Black Current is visible but locked on a fresh profile.
+- Shared files touched: CONTRACTS.md adds optional item spawns and documents Mission
+  validation rules and the scoring input. DebriefResult retains its existing fields.
+  Config adds the mission catalog and scoring weights, and replaces preview fixtures
+  with raw demo stats and the initial loadout.
+
 ## 2026-11-08 — M4 logic and operations UI (Codex)
 
 - Did: Implemented distance-based sound hearing, the event-driven objective tracker,

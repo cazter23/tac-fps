@@ -1,39 +1,19 @@
-import { previewDebriefs, previewLoadout, previewMissions, previewProfile } from '../config/uiPreview.js';
-import { awardDebrief } from '../progression/profile.js';
-import { createBriefingScreen } from './briefing.js';
-import { createDebriefScreen } from './debrief.js';
-import { createLoadoutScreen } from './loadout.js';
-import { createMissionBoard } from './missionBoard.js';
+import { missions } from '../config/missions/index.js';
+import { previewLoadout, previewRunStats } from '../config/uiPreview.js';
+import { loadMission } from '../mission/loadMission.js';
+import { createProfile } from '../progression/profile.js';
+import { scoreRun } from '../progression/scoring.js';
+import { mountHub } from './hub.js';
 
 export function mountPreview(root) {
-  let state = structuredClone(previewProfile);
-  let loadout = structuredClone(previewLoadout);
-
-  function show(screen, focus = true) {
-    root.replaceChildren(screen);
-    if (focus) screen.querySelector('h1').focus();
-  }
-
-  function board() {
-    return createMissionBoard(previewMissions, state, openBriefing);
-  }
-
-  function openBoard() {
-    show(board());
-  }
-
-  function openBriefing(mission) {
-    show(createBriefingScreen(mission, openBoard, () => openLoadout(mission)));
-  }
-
-  function openLoadout(mission) {
-    show(createLoadoutScreen(mission, loadout, state, () => openBriefing(mission), nextLoadout => {
-      loadout = nextLoadout;
-      const result = previewDebriefs[mission.id];
-      state = awardDebrief(state, result);
-      show(createDebriefScreen(result, openBoard));
-    }));
-  }
-
-  show(board(), false);
+  mountHub(root, {
+    missions: Object.keys(missions).map(loadMission),
+    profile: createProfile(),
+    initialLoadout: previewLoadout,
+    runMission: mission => scoreRun({
+      ...previewRunStats,
+      missionId: mission.id,
+      objectives: mission.objectives.map(objective => ({ ...objective, state: 'complete' })),
+    }),
+  });
 }
