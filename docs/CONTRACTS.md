@@ -153,6 +153,15 @@ and `progression/*` (to award currency + unlocks).
 
 ---
 
+At mission end, the runner calls `scoreRun({ missionId, timeSeconds, shotsFired,
+hits, civiliansKilled, objectives })` from `progression/scoring.js`. Time is a
+finite, nonnegative number of seconds. Counts are nonnegative integers and hits
+cannot exceed shots fired. Objectives are the final `Objective[]` snapshot.
+Success requires at least one required objective and every required objective
+complete. A clean result is a success with zero civilian casualties. Zero shots
+produce zero accuracy. Configured rewards and penalties produce a rounded,
+nonnegative payout. Scoring weights live in `config/scoring.js`.
+
 Apply each completed run once with `awardDebrief(state, result)` before saving the next
 state. Every outcome credits `currencyEarned`. Only successes add or update a
 `completedOps` entry. Progression uses the highest successful payout as `bestScore`
