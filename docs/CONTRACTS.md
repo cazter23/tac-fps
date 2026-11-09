@@ -125,6 +125,15 @@ listens for "I heard something at X" and reacts.
 
 Loudness values live in `config/audio.js` (gunshot loud, suppressed quiet, slow-walk
 quieter than walk, door-kick very loud). Tuning these *is* tuning the stealth game.
+The `door-open` sound is the quiet latch/swing sound for both opening and closing. For the
+direction of the transition, listen to `door-changed` and read its `open` flag.
+
+## ShotHit
+
+`shot-hit` describes a bullet striking world geometry. Both emitters send
+`{ point, normal, distance, kind }` with plain vectors, distance in metres and the box's
+`kind`. A player hit also carries `weaponId` from `config/weapons.js`. An enemy hit
+instead carries the shooter's `enemyId`.
 
 ## Loadout
 

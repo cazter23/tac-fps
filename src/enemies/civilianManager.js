@@ -5,9 +5,8 @@ import { hearersOf } from '../sound/soundModel.js';
 import { createCivilian, stepCivilian } from './civilian.js';
 
 // `player` is the same adapter enemyManager gets (alive() / head() / torso()).
-export function createCivilianManager({ world, events, defs, player }) {
+export function createCivilianManager({ world, events, defs, player, allocateActorId }) {
   const list = [];
-  let nextId = 1;
   const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
 
   const manager = {
@@ -16,7 +15,7 @@ export function createCivilianManager({ world, events, defs, player }) {
     spawn({ archetype = 'civilian', position, yaw = 0, id, behavior }) {
       const def = defs[archetype];
       if (!def) throw new Error(`unknown civilian archetype: ${archetype}`);
-      const c = createCivilian({ id: id ?? `${archetype}-${nextId++}`, def, position, yaw, behavior });
+      const c = createCivilian({ id: allocateActorId(archetype, id), def, position, yaw, behavior });
       list.push(c);
       events.emit('civilian-spawned', { civilian: c });
       return c;

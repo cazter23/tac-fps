@@ -18,7 +18,7 @@ import { angleDiff, yawTo } from './perception.js';
 export function stepEnemy(e, seen, actions, dt) {
   if (!e.alive) return;
   const def = e.def;
-  e.fireCooldown = Math.max(0, e.fireCooldown - dt);
+  e.fireCooldown = e.fireCooldown > 0 ? e.fireCooldown - dt : 0;
   e.stateTime += dt;
 
   const reacted = e.reaction.update(!!seen, dt);
@@ -60,7 +60,7 @@ export function stepEnemy(e, seen, actions, dt) {
     case 'alert': {
       const want = yawTo(e.position, e.heardAt);
       turnToward(e, want, dt);
-      if (e.stateTime >= def.hearing.alertSeconds && Math.abs(angleDiff(e.yaw, want)) < 0.15) {
+      if (e.stateTime >= def.hearing.alertSeconds && Math.abs(angleDiff(e.yaw, want)) < def.hearing.alertFacingTolerance) {
         setState(e, 'investigate');
       }
       break;
@@ -76,7 +76,7 @@ export function stepEnemy(e, seen, actions, dt) {
     }
     case 'search': {
       const h = def.hearing;
-      e.yaw = e.searchYaw + Math.sin((e.stateTime / h.lookSeconds) * Math.PI * 4) * h.lookSweep;
+      e.yaw = e.searchYaw + Math.sin((e.stateTime / h.lookSeconds) * 2 * Math.PI * h.lookSweeps) * h.lookSweep;
       if (e.stateTime >= h.lookSeconds) setState(e, e.route ? 'patrol' : 'idle');
       break;
     }
@@ -153,7 +153,7 @@ function walkTo(e, goal, opts, actions, dt) {
   e.doorWait = 0;
   const step = Math.min(opts.speed * dt, dist);
   const moved = actions.move(e, (dx / dist) * step, (dz / dist) * step);
-  e.stuckTime = moved < step * 0.25 ? e.stuckTime + dt : 0;
+  e.stuckTime = moved < step * nav.minProgressFraction ? e.stuckTime + dt : 0;
   if (e.stuckTime > nav.stuckSeconds) {
     e.stuckTime = 0;
     e.path = null;                       // re-route from where we are

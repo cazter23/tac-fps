@@ -68,8 +68,9 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
   });
   // One grid for everything that paths: guard-sized (civilians don't path).
   const nav = createNavGrid({ world, doors: doors.list, radius: config.enemies.guard.body.radius + config.nav.clearance, cell: config.nav.cell, doorPenalty: config.nav.doorPenalty });
-  const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget, nav, doors });
-  const civilians = createCivilianManager({ world, events, defs: config.enemies, player: playerTarget });
+  const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget, allocateActorId, nav, doors });
+  const civilians = createCivilianManager({ world, events, defs: config.enemies, player: playerTarget, allocateActorId });
+  const nextActorIds = new Map();
   createWeaponNoise({
     events,
     audio: config.audio,
@@ -183,6 +184,21 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
 
   // Update order: move first, then shoot from where you now are, then settle the kick.
   systems.push(player, footsteps, doors, weapon, recoil, enemies, civilians);
+
+  function allocateActorId(archetype, requested) {
+    const taken = (id) => id === 'player' || enemies.list.some((enemy) => enemy.id === id)
+      || civilians.list.some((civilian) => civilian.id === id);
+    if (requested != null) {
+      if (taken(requested)) throw new Error(`duplicate actor id: ${requested}`);
+      return requested;
+    }
+
+    let next = nextActorIds.get(archetype) ?? 1;
+    let id = `${archetype}-${next}`;
+    while (taken(id)) id = `${archetype}-${++next}`;
+    nextActorIds.set(archetype, next + 1);
+    return id;
+  }
 
   function spawnMissionActors() {
     for (const s of mission?.enemySpawns ?? []) enemies.spawn(s);
