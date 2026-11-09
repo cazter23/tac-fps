@@ -158,6 +158,11 @@ can define `statMultipliers` with the same section and stat keys as player stats
 and `flags` with boolean or string values. Gadget entries in the same config have a
 `loadoutCost` in equipment points, separate from their currency purchase price.
 
+`applyPerks(stats, perkIds)` returns a deep copy. Each known perk applies once in
+first-occurrence order. Multipliers stack on existing finite numeric stats,
+and the last distinct perk to set a flag wins. Missing stats and unknown IDs
+are skipped. The caller supplies the perk IDs to apply.
+
 ## ProgressionState (the saved profile)
 
 Pure data, persisted (localStorage to start). Produced + consumed by `progression/*`;
