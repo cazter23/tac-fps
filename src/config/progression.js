@@ -1,3 +1,5 @@
+import { startingCareer } from './codename.js';
+
 export const factionTrust = {
   factions: ['government', 'corporate', 'underworld'],
   min: 0,
@@ -24,6 +26,7 @@ export const progression = {
     consumableStock: {},
     lostExotics: [],
     purchasedIntel: {},
+    career: startingCareer,
     unlockedGear: ['rifle-basic', 'pistol-basic'],
     unlockedPerks: [],
     completedOps: [],
