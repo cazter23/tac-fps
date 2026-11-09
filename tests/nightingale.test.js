@@ -28,31 +28,34 @@ test('Nightingale mission gets positions from the graph and retains its guard an
   assert.equal(mission.mapId, nightingale.id);
   assert.equal(mission.enemySpawns.length, 9);
   assert.deepEqual(mission.enemySpawns.slice(0, 2), rescue.enemySpawns);
+  const anchor = id => nightingale.anchors.find(entry => entry.id === id);
   for (const [index, spawn] of mission.enemySpawns.entries()) {
-    const anchor = nightingale.enemySpawns[index];
-    assert.equal(spawn.id, anchor.id);
-    assert.deepEqual(spawn.position, anchor.position);
+    const id = ['gate-post', 'yard-post'][index] ?? 'yard-lane-' + (index - 1) + '-north';
+    assert.deepEqual(spawn.position, anchor(id).position);
     assert.ok(!Object.hasOwn(spawn, 'roomId'));
     if (index < 2) continue;
     const x = (index - 1) * 3;
     assert.equal(spawn.id, `patrol-${index - 1}`);
     assert.deepEqual(spawn.position, { x, y: 0, z: -6 });
     assert.deepEqual(spawn.patrolRoute, [{ x, y: 0, z: -6, wait: 4 }, { x, y: 0, z: 6, wait: 8 }]);
-    assert.deepEqual(spawn.patrolRoute, anchor.patrolRoute.map(({ position, wait }) => ({ ...position, wait })));
+    assert.deepEqual(spawn.patrolRoute, [{ ...anchor(id).position, wait: 4 }, { ...anchor(id.replace('north', 'south')).position, wait: 8 }]);
   }
   assert.deepEqual(mission.insertionPoints, rescue.insertionPoints);
-  assert.deepEqual(mission.insertionPoints.map(entry => entry.position), nightingale.insertionPoints.map(entry => entry.position));
+  assert.deepEqual(mission.insertionPoints.map(entry => entry.position), ['front-approach', 'service-approach'].map(id => anchor(id).position));
   assert.deepEqual(mission.extractionPoint, rescue.extractionPoint);
-  assert.deepEqual(mission.extractionPoint.position, nightingale.extractionPoint.position);
-  const [hostage] = nightingale.civilianSpawns;
+  assert.deepEqual(mission.extractionPoint.position, anchor('extraction-approach').position);
+  const hostage = anchor('holding-position');
+  assert.equal(hostage.role, 'hostage');
+  assert.equal(mission.civilianSpawns[0].role, hostage.role);
   assert.equal(nightingale.rooms.find(room => room.id === hostage.roomId).floor, -1);
   assert.deepEqual(mission.civilianSpawns[0].position, hostage.position);
-  assert.equal(mission.objectives[0].target, hostage.id);
+  assert.equal(mission.objectives[0].target, mission.civilianSpawns[0].id);
 });
 
 test('Nightingale floor plans show separate floors, stairs and ground-level markers', () => {
-  const ground = derivePlan(nightingale, 0);
-  const basement = derivePlan(nightingale, -1);
+  const mission = loadMission('nightingale');
+  const ground = derivePlan(nightingale, 0, mission);
+  const basement = derivePlan(nightingale, -1, mission);
   assert.equal(ground.filter(shape => shape.type === 'stairs-down').length, 2);
   assert.equal(ground.filter(shape => shape.type === 'insertion').length, 2);
   assert.equal(ground.filter(shape => shape.type === 'extraction').length, 1);

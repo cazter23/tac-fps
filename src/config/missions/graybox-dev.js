@@ -22,6 +22,17 @@ export const grayboxDev = {
     },
   ],
   alertRules: [{ level: 'alarm', effect: 'reinforcements', target: 'east-breach', delaySeconds: 30 }],
+  reinforcementSpawns: {
+    'east-breach': [{
+      archetype: 'guard',
+      position: { x: 25, y: 0, z: -10 },
+      yaw: Math.PI / 2,
+    }, {
+      archetype: 'guard',
+      position: { x: 27, y: 0, z: -10 },
+      yaw: Math.PI / 2,
+    }],
+  },
   enemySpawns: [
     // House-a: walks between the back room and the front room through the (shut) inner door,
     // opening it each time.

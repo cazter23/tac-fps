@@ -32,6 +32,8 @@ plain `{ x, y, z }` objects.
 | `sound` | `SoundEvent` | See [SoundEvent](#soundevent--hearers). Current core emitters can include `source`. |
 | `objective-changed` | `{ id, state }` | Objective tracker publishes the new Objective state after a change. Added in this lane. |
 | `entity-reached` | `{ entity, zone }` | Entity and zone IDs. The live runner emits arrivals when the player and the escorted hostage are both inside extraction. |
+| `entity-captured` | `{ entity }` | Planned. A live capture completes on the specified target. |
+| `intel-extracted` | `{ entity, zone }` | Planned. The player extracts with the specified intel item. |
 | `tag-placed` | `TagState` | Recon registry emits after placement or upgrade. See [TagState](#tagstate). |
 | `phase-changed` | `{ from, to, outcome?, reason? }` | Phase machine emits after a transition. `outcome` is `'success'\| 'failed'` on entry to debrief. `reason` is `'player-dead'\| 'hostage-dead'` on a death transition. |
 | `mission-ended` | `{ outcome }` | Runner emits once, after final gameplay events and objective changes, with `'success'\| 'failed'`. This freezes run stats and stops alert processing. |
@@ -101,6 +103,7 @@ and the briefing/loadout UI.
   restrictedGear: ['breaching-charge'], // optional equipment IDs prohibited on this mission
   objectives: [ /* Objective[] — see below */ ],
   enemySpawns:   [ { id, archetype, position, yaw?, patrolRoute? } ],   // patrolRoute: see below
+  reinforcementSpawns?: { [locationId]: EnemySpawn[] },
   civilianSpawns:[ { id, archetype?, position, yaw?, role?: 'hostage', behavior: 'cower' | 'flee' } ],   // only 'cower' is built (M3); 'flee' acts as 'cower'
   itemSpawns:    [ { id, position } ], // optional objective items
   alertRules?: AlertRule[],
@@ -272,7 +275,6 @@ Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
   } ],
   boxes: [ { x, z, y?, width, depth, height, kind: 'prop' } ],  // x/z = centre, y = base
   ambientEmitters?: AmbientEmitter[], // flat-world playback uses floor 0
-  reinforcementSpawns?: { [locationId]: EnemySpawn[] }, // flat-world arrival spawns
   doors: [ { id, x, z, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' } ]
                                                // (added M2; hinge + swing added M3) a leaf sitting in a
                                                // doorway; x/z = centre of the CLOSED slab, axis = way the
@@ -295,7 +297,6 @@ The existing graybox uses [Map](#map-draft--added-in-m1-claude-lane-will-grow-do
 type Footprint = { minX: number, minZ: number, maxX: number, maxZ: number }
 type Position = { x: number, y: number, z: number }
 type Anchor = { roomId: string, position: Position }
-type PatrolAnchor = Anchor & { wait?: number, yaw?: number }
 type WallGap = { id: string, rooms: [string, string], at: number, width: number, top: number }
 type Connection =
   | WallGap & { kind: 'door', hinge: 'min' | 'max' }
@@ -306,13 +307,11 @@ type Connection =
 type MapGraph = {
   id: string, name: string, wallThickness: number,
   floors: { floor: number, y: number }[],
-  rooms: { id: string, floor: number, footprint: Footprint, ceilingHeight: number, tags: string[] }[],
+  rooms: { id: string, floor: number, footprint: Footprint, ceilingHeight: number, tags: string[],
+    allowSingleEntry?: string }[],
   connections: Connection[],
   cover: { id: string, roomId: string, footprint: Footprint, height: number, standable: boolean }[],
-  enemySpawns: (Anchor & { id: string, archetype: string, yaw?: number, patrolRoute?: PatrolAnchor[] })[],
-  civilianSpawns: (Anchor & { id: string, archetype?: string, yaw?: number, behavior: 'cower' | 'flee' })[],
-  insertionPoints: (Anchor & { id: string, name: string, exposure: string })[],
-  extractionPoint: Anchor,
+  anchors: (Anchor & { id: string, role?: 'hostage' })[],
   ambientEmitters: AmbientEmitter[],
 }
 ```
@@ -332,9 +331,11 @@ end along the wall axis, matching the legacy door convention. A full-width,
 full-height opening can join outdoor room tiles without a wall. Stair landings
 are on distinct floors and define an axis-aligned run from lower to upper.
 Cover bases are at their room's floor elevation. Anchors belong to their named
-room and use world Y equal to the floor base. Yaw and wait follow the Mission
-conventions. Every list is present, with empty lists allowed except for floors,
-rooms and insertion points.
+room and use world Y equal to the floor base. Missions choose anchors for actors,
+patrols, insertions and extraction. The holding position can supply a hostage
+role. Every list is present, with empty lists allowed except for floors and rooms.
+Rooms need two traversable entries unless `allowSingleEntry` gives a nonempty
+reason. The graph must still be connected.
 
 ### AmbientEmitter
 
@@ -369,10 +370,10 @@ returns separate `{ errors: string[], warnings: string[] }` lists.
   `{ id, roomId, floor, outline, height, standable }`. Each outline is four
   `{x,z}` corners, closed implicitly. Links use the traversable subset of the
   portal records. Consumers apply agent-specific clearance and capabilities.
-- `derivePlan(graph, floor = 0)` returns 2D shapes in X/Z. The shape's `type`
+- `derivePlan(graph, floor = 0, mission?)` returns 2D shapes in X/Z. The shape's `type`
   selects a footprint (`exterior`, `room`, `cover`), line with `from` and `to`
   points (`wall`, `door`, `opening`, `window`, `stairs-up`, `stairs-down`),
-  or `position` marker (`insertion`, `extraction`). Shapes may carry their
+  or `position` marker (`insertion`, `extraction`) from the supplied mission. Shapes may carry their
   source ID. `renderPlanSvg(shapes, title?)` returns standalone SVG markup
   using +X right and +Z down.
 

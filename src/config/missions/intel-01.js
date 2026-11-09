@@ -10,7 +10,7 @@ export default {
     target: 'radio-ledger',
     optional: false,
     state: 'pending',
-    completeOn: { event: 'entity-reached', entity: 'radio-ledger', zone: 'extraction' },
+    completeOn: { event: 'intel-extracted', entity: 'radio-ledger', zone: 'extraction' },
   }],
   enemySpawns: [
     { id: 'gate-guard', archetype: 'guard', position: { x: 11, y: 0, z: 18 } },

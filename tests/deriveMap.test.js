@@ -55,7 +55,7 @@ test('open-boundary approach has no exterior walls and a full-height opening cle
 test('basement walls use world Y; navigation supplies outlines, cover and typed traversable links', () => {
   const map = exampleMap();
   map.floors.push({ floor: -1, y: -4 });
-  map.rooms.push(room('basement', map.rooms[0].footprint, { floor: -1 }));
+  map.rooms.push({ ...room('basement', map.rooms[0].footprint, { floor: -1 }), allowSingleEntry: 'Single stair fixture' });
   map.connections.push(
     { id: 'stairs', kind: 'stairs', lower: point('basement', 2, 1, -4), upper: point('a', 2, 3), width: 1 },
     { id: 'high-window', kind: 'window', rooms: ['a', 'b'], at: 0.5, width: 1, sill: 1.5, top: 3 },
@@ -74,8 +74,9 @@ test('basement walls use world Y; navigation supplies outlines, cover and typed 
   const walls = deriveWalls(map).segments.filter(segment => segment.floor === -1);
   assert.equal(walls.length, 4);
   assert.ok(walls.every(segment => segment.minY === -4 && segment.maxY === -1));
-  const groundPlan = derivePlan(map);
-  const basementPlan = derivePlan(map, -1);
+  const mission = { insertionPoints: [map.anchors[3]], extractionPoint: map.anchors[4] };
+  const groundPlan = derivePlan(map, 0, mission);
+  const basementPlan = derivePlan(map, -1, mission);
   assert.ok(groundPlan.some(shape => shape.type === 'window' && shape.id === 'high-window'));
   assert.ok(groundPlan.some(shape => shape.type === 'stairs-down'));
   assert.ok(groundPlan.some(shape => shape.type === 'insertion'));

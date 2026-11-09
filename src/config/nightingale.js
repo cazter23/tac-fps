@@ -8,10 +8,6 @@ const opening = (id, a, b, at, width, top = 2.1) => ({ id, kind: 'opening', room
 const seam = (a, b, from, to) => opening(`${a}:${b}`, a, b, (from + to) / 2, to - from, 2.4);
 const door = (id, a, b, at, hinge = 'min') => ({ id, kind: 'door', rooms: [a, b], at, width: 1.2, top: 2.1, hinge });
 const window = (id, a, b, at) => ({ id, kind: 'window', rooms: [a, b], at, width: 1.2, top: 2.3, sill: 0.85 });
-const guard = (id, location, patrolRoute) => ({
-  id, archetype: 'guard', ...location, ...(patrolRoute && { patrolRoute }),
-});
-
 const basementY = -3.2;
 
 export const nightingale = {
@@ -99,23 +95,20 @@ export const nightingale = {
     { id: 'crossing-crates', roomId: 'yard-crossing', footprint: footprint(-4, 5, -1, 7), height: 0.9, standable: true },
     { id: 'yard-crates', roomId: 'yard-center', footprint: footprint(-6, -2, -4, 0), height: 0.7, standable: true },
   ],
-  enemySpawns: [
-    guard('gate-guard', anchor('yard-south', 11, 18)),
-    guard('yard-guard', anchor('yard-center', -3, -4)),
-    ...Array.from({ length: 7 }, (_, index) => {
-      const patrol = index + 1;
+  anchors: [
+    { id: 'gate-post', ...anchor('yard-south', 11, 18) },
+    { id: 'yard-post', ...anchor('yard-center', -3, -4) },
+    ...Array.from({ length: 7 }, (_, index) => index + 1).flatMap(patrol => {
       const x = patrol * 3;
-      return guard(`patrol-${patrol}`, anchor('yard-center', x, -6), [
-        { ...anchor('yard-center', x, -6), wait: 4 },
-        { ...anchor('yard-crossing', x, 6), wait: 8 },
-      ]);
+      return [
+        { id: `yard-lane-${patrol}-north`, ...anchor('yard-center', x, -6) },
+        { id: `yard-lane-${patrol}-south`, ...anchor('yard-crossing', x, 6) },
+      ];
     }),
+    { id: 'holding-position', role: 'hostage', ...anchor('holding-room', 4, -10, basementY) },
+    { id: 'front-approach', ...anchor('front-approach', 14, 24) },
+    { id: 'service-approach', ...anchor('service-approach', -24, 5) },
+    { id: 'extraction-approach', ...anchor('extraction-approach', 25, -21) },
   ],
-  civilianSpawns: [{ id: 'hostage-1', behavior: 'cower', ...anchor('holding-room', 4, -10, basementY) }],
-  insertionPoints: [
-    { id: 'front', name: 'Front gate', exposure: 'high', ...anchor('front-approach', 14, 24) },
-    { id: 'service', name: 'Service entrance', exposure: 'low', ...anchor('service-approach', -24, 5) },
-  ],
-  extractionPoint: anchor('extraction-approach', 25, -21),
   ambientEmitters: [{ id: 'yard-generator', kind: 'generator', position: { x: -16, y: 0, z: -11 }, radius: 7 }],
 };

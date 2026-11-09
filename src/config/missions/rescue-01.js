@@ -18,7 +18,7 @@ export default {
     { id: 'gate-guard', archetype: 'guard', position: { x: 11, y: 0, z: 18 } },
     { id: 'yard-guard', archetype: 'guard', position: { x: -3, y: 0, z: -4 } },
   ],
-  civilianSpawns: [{ id: 'hostage-1', position: { x: 4, y: 0, z: -10 }, behavior: 'cower' }],
+  civilianSpawns: [{ id: 'hostage-1', role: 'hostage', position: { x: 4, y: 0, z: -10 }, behavior: 'cower' }],
   insertionPoints: [
     { id: 'front', name: 'Front gate', exposure: 'high', position: { x: 14, y: 0, z: 24 } },
     { id: 'service', name: 'Service entrance', exposure: 'low', position: { x: -24, y: 0, z: 5 } },

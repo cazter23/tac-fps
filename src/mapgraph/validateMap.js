@@ -53,6 +53,7 @@ export function validateMap(graph) {
   const rooms = new Map();
   rows('rooms', (room, path) => {
     const { id, floor, footprint, ceilingHeight, tags } = room;
+    check(optional(room.allowSingleEntry, label), `${path} allowSingleEntry needs a nonempty reason`);
     if (!check(floors.has(floor), `${path} references missing floor ${floor}`)
         || !check(isFootprint(footprint), `${path} needs a valid X/Z footprint`)
         || !check(positive(ceilingHeight), `${path} needs positive ceiling height`)
@@ -135,36 +136,10 @@ export function validateMap(graph) {
     if (!accessible || !clearance) warnings.push(`${path} exceeds the step, vault or standing clearance limits`);
   });
 
-  const spawnIds = new Set();
-  function spawn(entry, path) {
+  rows('anchors', (entry, path) => {
     anchor(entry, path);
-    check(!spawnIds.has(entry.id), `${path} duplicates another actor id`);
-    spawnIds.add(entry.id);
-    check(optional(entry.yaw, Number.isFinite), `${path} yaw must be finite`);
-  }
-  rows('enemySpawns', (entry, path) => {
-    spawn(entry, path);
-    check(label(entry.archetype), `${path} needs an archetype`);
-    if (entry.patrolRoute === undefined || !check(Array.isArray(entry.patrolRoute), `${path} needs a patrol array`)) return;
-    for (const [index, point] of entry.patrolRoute.entries()) {
-      const waypoint = `${path} patrol waypoint ${index}`;
-      if (anchor(point, waypoint)) {
-        check(optional(point.wait, nonnegative) && optional(point.yaw, Number.isFinite), `${waypoint} has invalid wait or yaw`);
-      }
-    }
+    check(optional(entry.role, role => role === 'hostage'), `${path} has invalid role`);
   });
-  rows('civilianSpawns', (entry, path) => {
-    spawn(entry, path);
-    check(['cower', 'flee'].includes(entry.behavior) && optional(entry.archetype, label), `${path} has invalid behavior or archetype`);
-  });
-
-  const starts = new Set();
-  rows('insertionPoints', (entry, path) => {
-    const room = anchor(entry, path);
-    if (room) starts.add(room.id);
-    check(label(entry.name) && label(entry.exposure), `${path} needs a name and exposure`);
-  }, { required: true });
-  anchor(graph.extractionPoint, 'extractionPoint');
 
   rows('ambientEmitters', (emitter, path) => {
     check(optional(emitter.gain, nonnegative), `${path} gain must be finite and nonnegative`);
@@ -182,13 +157,16 @@ export function validateMap(graph) {
     neighbors.get(a).push(b);
     neighbors.get(b).push(a);
   }
-  const reachable = new Set(starts);
+  const first = rooms.keys().next().value;
+  const reachable = new Set(first === undefined ? [] : [first]);
   for (const id of reachable) {
     for (const neighbor of neighbors.get(id)) reachable.add(neighbor);
   }
   for (const [id, routes] of neighbors) {
-    if (starts.size && !reachable.has(id)) errors.push(`Room "${id}" is unreachable from insertion`);
-    if (routes.length === 1) warnings.push(`Room "${id}" has only one way in`);
+    if (!reachable.has(id)) errors.push('Room "' + id + '" is unreachable from "' + first + '"');
+    if (routes.length < 2 && !label(rooms.get(id).allowSingleEntry)) {
+      errors.push('Room "' + id + '" has fewer than two ways in');
+    }
   }
   warnings.push(...longCorridors(rooms, traversable));
   return { errors, warnings };

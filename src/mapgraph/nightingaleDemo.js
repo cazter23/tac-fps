@@ -3,6 +3,9 @@ import { derivePlan } from './derive.js';
 import { planColors, renderPlanSvg } from './renderPlanSvg.js';
 import { validateMap } from './validateMap.js';
 
+import { loadMission } from '../mission/loadMission.js';
+
+const mission = loadMission('nightingale');
 const selector = document.querySelector('#floor');
 const view = document.querySelector('#plan');
 const legend = document.querySelector('#legend');
@@ -28,7 +31,7 @@ validation.textContent = [...errors, ...warnings].join(' · ') || 'Validation pa
 
 function showFloor() {
   const floor = Number(selector.value);
-  view.innerHTML = renderPlanSvg(derivePlan(nightingale, floor), `Nightingale floor ${floor}`);
+  view.innerHTML = renderPlanSvg(derivePlan(nightingale, floor, mission), `Nightingale floor ${floor}`);
 }
 
 if (!errors.length) {

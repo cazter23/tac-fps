@@ -24,25 +24,31 @@ function previewMission(template, { guards, briefingText, floorPlanId, targetLoc
   };
 }
 
-function missionAnchor({ roomId, position, ...entry }) {
-  return { ...entry, position: { ...position } };
+function missionAnchor(anchorId) {
+  const { position, role } = nightingale.anchors.find(anchor => anchor.id === anchorId);
+  return { position: { ...position }, ...(role && { role }) };
 }
 
-function missionGuard({ patrolRoute, ...guard }) {
-  const spawn = missionAnchor(guard);
-  if (!patrolRoute) return spawn;
-  return {
-    ...spawn,
-    patrolRoute: patrolRoute.map(({ position, wait, yaw }) => ({
-      ...position, ...(wait !== undefined && { wait }), ...(yaw !== undefined && { yaw }),
-    })),
-  };
-}
+const nightingaleGuards = [
+  { id: 'gate-guard', archetype: 'guard', ...missionAnchor('gate-post') },
+  { id: 'yard-guard', archetype: 'guard', ...missionAnchor('yard-post') },
+  ...Array.from({ length: 7 }, (_, index) => {
+    const id = index + 1;
+    const north = missionAnchor(`yard-lane-${id}-north`).position;
+    const south = missionAnchor(`yard-lane-${id}-south`).position;
+    return {
+      id: `patrol-${id}`, archetype: 'guard', position: north,
+      patrolRoute: [{ ...north, wait: 4 }, { ...south, wait: 8 }],
+    };
+  }),
+];
 
 const lullaby = previewMission(hvt, {
   id: 'lullaby', name: 'Lullaby', environment: 'residential', difficulty: 2, guards: 4,
   briefingText: 'Take the crime boss alive. His family is home.',
   floorPlanId: 'villa-upper-floor', targetLocation: 'Primary bedroom',
+  deploymentUnavailable: 'Live deployment unavailable. Capturing a target is planned.',
+  alertRules: [{ level: 'alarm', effect: 'target-flees', target: 'commander' }],
   civilianSpawns: [
     { id: 'family-1', position: { x: -4, y: 0, z: -4 }, behavior: 'cower' },
     { id: 'family-2', position: { x: -6, y: 0, z: -6 }, behavior: 'cower' },
@@ -55,11 +61,15 @@ export const contractMissions = [
   previewMission(rescue, {
     id: 'nightingale', name: nightingale.name, environment: 'compound', difficulty: 1,
     mapId: nightingale.id,
-    guards: nightingale.enemySpawns.length,
-    enemySpawns: nightingale.enemySpawns.map(missionGuard),
-    civilianSpawns: nightingale.civilianSpawns.map(missionAnchor),
-    insertionPoints: nightingale.insertionPoints.map(missionAnchor),
-    extractionPoint: missionAnchor(nightingale.extractionPoint),
+    guards: nightingaleGuards.length,
+    enemySpawns: nightingaleGuards,
+    civilianSpawns: [{ id: 'hostage-1', behavior: 'cower', ...missionAnchor('holding-position') }],
+    insertionPoints: [
+      { id: 'front', name: 'Front gate', exposure: 'high', ...missionAnchor('front-approach') },
+      { id: 'service', name: 'Service entrance', exposure: 'low', ...missionAnchor('service-approach') },
+    ],
+    extractionPoint: missionAnchor('extraction-approach'),
+    alertRules: [{ level: 'alarm', effect: 'reinforcements', delaySeconds: 30 }],
     briefingText: 'Recover an aid worker held by militia in a mountain compound.',
     floorPlanId: 'mountain-compound-survey', targetLocation: 'Main building basement',
   }),
@@ -68,12 +78,13 @@ export const contractMissions = [
     briefingText: 'Extract a researcher from a rival lab. The client says she wants to leave.',
     floorPlanId: 'biotech-wing-as-built', targetLocation: 'West laboratory',
     civilianSpawns: [
-      { id: 'hostage-1', position: { x: 4, y: 0, z: -10 }, behavior: 'flee' },
+      { id: 'hostage-1', role: 'hostage', position: { x: 4, y: 0, z: -10 }, behavior: 'flee' },
       { id: 'lab-tech', position: { x: 4, y: 0, z: -6 }, behavior: 'flee' },
     ],
   }),
   previewMission(intel, {
     id: 'ledger', name: 'Ledger', environment: 'warehouse', difficulty: 1, guards: 9, timeOfDay: 'dawn',
+    alertRules: [{ level: 'alarm', effect: 'intel-wiped', target: 'radio-ledger' }],
     briefingText: 'Recover a laptop from a dockside warehouse before the police raid.',
     floorPlanId: 'bonded-warehouse-current', targetLocation: 'Dispatch office',
     misinformation: { estimatedEnemies: 4, floorPlanId: 'bonded-warehouse-pre-renovation' },
