@@ -89,15 +89,24 @@ already shows the spotting state through its debug coloring. The awareness miles
 adds the player-facing cue and barks. For graybox playtests, raise
 `reactionSeconds` in [config/enemies.js](../../src/config/enemies.js) or use F4 god mode.
 
-Live hearing checks distance. It already distinguishes sounds including quiet door
-swings, kicks, and suppressed fire, with a 5 m suppressed-shot radius in config.
-The compound alert dial, ambient masking, and wall and door muffling are planned.
-A civilian currently cowers when frightened, and a civilian kill penalizes a
-scored run and forfeits the clean bonus. Mission-specific consequences for
-civilian harm belong to the planned design.
+Live hearing checks distance. It distinguishes quiet door swings, kicks, and
+suppressed fire, with a 5 m suppressed-shot radius in config. Ambient masking and
+wall and door muffling are planned. Frightened civilians cower. Civilian deaths
+forfeit the clean bonus and cost contract pay and faction trust at settlement.
 
-The ghost bonus has two approved variants. Decide which qualifies as `ghost` and
-pays the bonus when wiring scoring.
+The [compound alert system](../../src/stealth/alert.js) handles all three tiers,
+the Suspicious cooldown, and mission rule scheduling. It emits `alert-changed`
+and `consequence-triggered`. The 3D runner still needs to drive the alert system,
+feed run stats, and apply live consequences. Live emitters are pending for
+`body-found`, `checkin-missed`, `player-sight-lost`, `investigation-ended`,
+`callin-started`, `callin-interrupted`, `callin-completed`,
+`unsuppressed-shot-reacted`, `takedown`, and `guard-bark`.
+
+Contract settlement pays 25% of base for a successful `ghost` run with peak
+alert below Alarm. A successful `strictGhost` run that stays Unaware earns 40%
+in its place. A separate 15% non-lethal bonus requires at least one completed
+non-lethal takedown and zero kills outside designated elimination targets.
+A ghost run with zero takedowns earns only its ghost bonus among the stealth awards.
 
 See [Events and stealth data](../CONTRACTS.md#events),
 [DebriefResult](../CONTRACTS.md#debriefresult-what-an-op-produces), and
