@@ -17,6 +17,7 @@ import { createEnemyManager } from '../enemies/enemyManager.js';
 import { createWeaponNoise } from '../weapons/noise.js';
 import { createFootsteps } from '../player/footsteps.js';
 import { createDoors } from '../world/door.js';
+import { createNavGrid } from '../world/navGrid.js';
 
 // options.input: anything with the input interface (core/input.js); tests pass a scripted one.
 // options.map: Map data to load directly (tests); otherwise config.maps[mapId].
@@ -46,7 +47,9 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
   };
   const stats = player.stats;
   const doors = createDoors({ world, events, audio: config.audio, stats });
-  const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget });
+  // One grid for everything that paths: guard-sized (civilians don't path).
+  const nav = createNavGrid({ world, doors: doors.list, radius: config.enemies.guard.body.radius + config.nav.clearance, cell: config.nav.cell });
+  const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget, nav });
   createWeaponNoise({
     events,
     audio: config.audio,
@@ -77,6 +80,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     weapon,
     enemies,
     doors,
+    nav,
     health: createPlayerHealth(config.feel.health.max),
     state: 'playing',   // 'playing' | 'dead' — see player/health.js
     dt: 1 / config.game.tickRate,

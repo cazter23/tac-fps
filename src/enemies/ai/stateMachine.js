@@ -65,18 +65,12 @@ export function stepEnemy(e, seen, actions, dt) {
       break;
     }
     case 'investigate': {
-      const dx = e.heardAt.x - e.position.x;
-      const dz = e.heardAt.z - e.position.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist <= def.hearing.arriveRadius || e.stateTime > def.hearing.investigateTimeoutSeconds) {
+      if (e.stateTime > def.hearing.investigateTimeoutSeconds) {
         beginSearch(e);
         break;
       }
-      turnToward(e, yawTo(e.position, e.heardAt), dt);
-      const step = Math.min(def.moveSpeed * dt, dist);
-      const moved = actions.move(e, (dx / dist) * step, (dz / dist) * step);
-      e.stuckTime = moved < step * 0.25 ? e.stuckTime + dt : 0;
-      if (e.stuckTime > 1) beginSearch(e);
+      const result = walkTo(e, e.heardAt, { speed: def.moveSpeed, arrive: def.hearing.arriveRadius, snap: def.nav.investigateSnap }, actions, dt);
+      if (result !== 'moving') beginSearch(e);   // got there, or there is no way there
       break;
     }
     case 'search': {
@@ -113,27 +107,60 @@ function stepPatrol(e, actions, dt) {
     if (e.patrolWait <= 0) nextWaypoint(e);
     return;
   }
-  const dx = point.x - e.position.x;
-  const dz = point.z - e.position.z;
-  const dist = Math.hypot(dx, dz);
-  if (dist <= p.arriveRadius) {
+  const result = walkTo(e, point, { speed: p.speed, arrive: p.arriveRadius, snap: e.def.nav.patrolSnap, turnFirst: p.turnFirstRadians }, actions, dt);
+  if (result === 'arrived') {
     e.patrolWait = point.wait ?? p.waitSeconds;
     if (e.patrolWait <= 0) nextWaypoint(e);
-    return;
+  } else if (result === 'blocked') {
+    nextWaypoint(e);
   }
-  const want = yawTo(e.position, point);
+}
+
+// Walk toward `goal` along a route from actions.path (straight there if the manager has no
+// navigation). Returns 'arrived' (close enough, or the route ran out at the nearest reachable
+// spot), 'moving', or 'blocked' (no way there, or stuck after re-routing a few times).
+//   opts: speed (m/s), arrive (metres), snap (how near counts as there), turnFirst (radians off
+//   the heading beyond which it turns on the spot before walking)
+function walkTo(e, goal, opts, actions, dt) {
+  const nav = e.def.nav;
+  if (Math.hypot(goal.x - e.position.x, goal.z - e.position.z) <= opts.arrive) {
+    e.path = null;
+    return 'arrived';
+  }
+  if (!e.path || !e.pathGoal || Math.hypot(e.pathGoal.x - goal.x, e.pathGoal.z - goal.z) > nav.goalShift) {
+    e.path = actions.path ? actions.path(e, goal, opts.snap) : [{ x: goal.x, z: goal.z }];
+    e.pathGoal = { x: goal.x, z: goal.z };
+    if (!e.path) return 'blocked';
+  }
+  while (e.path.length && Math.hypot(e.path[0].x - e.position.x, e.path[0].z - e.position.z) <= nav.waypointRadius) e.path.shift();
+  if (!e.path.length) return 'arrived';
+  const wp = e.path[0];
+  const want = yawTo(e.position, wp);
   turnToward(e, want, dt);
-  if (Math.abs(angleDiff(e.yaw, want)) > p.turnFirstRadians) return;   // turn in place first
-  const step = Math.min(p.speed * dt, dist);
+  if (Math.abs(angleDiff(e.yaw, want)) > (opts.turnFirst ?? Math.PI)) return 'moving';
+  const dx = wp.x - e.position.x;
+  const dz = wp.z - e.position.z;
+  const dist = Math.hypot(dx, dz);
+  const step = Math.min(opts.speed * dt, dist);
   const moved = actions.move(e, (dx / dist) * step, (dz / dist) * step);
   e.stuckTime = moved < step * 0.25 ? e.stuckTime + dt : 0;
-  if (e.stuckTime > p.stuckSeconds) nextWaypoint(e);
+  if (e.stuckTime > nav.stuckSeconds) {
+    e.stuckTime = 0;
+    e.path = null;                       // re-route from where we are
+    e.pathGoal = null;
+    e.repaths += 1;
+    if (e.repaths > nav.maxRepaths) return 'blocked';
+  }
+  return 'moving';
 }
 
 function nextWaypoint(e) {
   e.routeIndex = (e.routeIndex + 1) % e.route.length;
   e.patrolWait = null;
   e.stuckTime = 0;
+  e.path = null;
+  e.pathGoal = null;
+  e.repaths = 0;
 }
 
 function beginSearch(e) {
@@ -145,6 +172,9 @@ function setState(e, state) {
   e.state = state;
   e.stateTime = 0;
   e.stuckTime = 0;
+  e.path = null;
+  e.pathGoal = null;
+  e.repaths = 0;
 }
 
 // Turn toward `want` at the archetype's turn rate (never overshooting).

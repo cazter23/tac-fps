@@ -10,12 +10,12 @@ import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './hel
 const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Blind guards (0.5 m vision) so only hearing can interrupt them; the player stays out of the way.
-function setup({ walls = [], route, tweak } = {}) {
+function setup({ walls = [], buildings = [], route, tweak } = {}) {
   const cfg = structuredClone(config);
   cfg.enemies.guard.vision.range = 0.5;
   tweak?.(cfg);
   const input = createScriptedInput();
-  const g = makeHeadlessGame({ config: cfg, input, map: testMap({ walls }) });
+  const g = makeHeadlessGame({ config: cfg, input, map: testMap({ walls, buildings }) });
   const e = g.enemies.spawn({ archetype: 'guard', position: route[0], patrolRoute: route });
   return { g, input, e, cfg, patrol: cfg.enemies.guard.patrol };
 }
@@ -101,10 +101,12 @@ test('a waypoint it cannot reach is skipped instead of walked into forever', () 
     { x: 0, z: -20, wait: 0 },     // behind the wall
     { x: 8, z: -10, wait: 0 },
   ];
-  const wall = { x1: -10, z1: -14, x2: 10, z2: -14, height: 3, thickness: 0.3 };
-  const { g, e, patrol } = setup({ route, walls: [wall] });
-  run(g, 4 + patrol.stuckSeconds);
-  assert.equal(e.routeIndex, 2, 'gave up on waypoint 1 and went for 2');
+  const sealedRoom = { id: 'vault', x: 0, z: -20, width: 6, depth: 6, height: 3, wall: 0.2, roof: true };   // no doorway
+  const { g, e } = setup({ route, buildings: [sealedRoom] });
+  run(g, 1);
+  assert.equal(e.routeIndex, 2, 'no way into the room: skipped waypoint 1 and went for 2');
+  run(g, 5);
+  assert.ok(e.position.x > 1, 'walking toward waypoint 2');
 });
 
 test('a mission places its spawns with their routes, and restarting puts them back', () => {

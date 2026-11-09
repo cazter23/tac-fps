@@ -158,7 +158,7 @@ function listener({ x = 0, z = -12, yaw = 0, tweak } = {}) {
 }
 
 test('a gunshot within range makes an unseen enemy face it, then investigate, then search, then settle', () => {
-  const { g, input, e, cfg } = listener({ z: -12, yaw: 0 });   // 12 m away (gunshot radius 18), facing north, away from the player
+  const { g, input, e, cfg } = listener({ z: -12, yaw: 0, tweak: (c) => { c.enemies.guard.vision.range = 0.5; } });   // (blind, so it can only hear) 12 m away (gunshot radius 18), facing north, away from the player
   assert.ok(cfg.audio.loudness.gunshot > 12);
   run(g, 1);
   assert.equal(e.state, 'idle', 'quiet so far');
@@ -171,12 +171,13 @@ test('a gunshot within range makes an unseen enemy face it, then investigate, th
   assert.ok(Math.abs(angleDiff(e.yaw, toward)) < Math.abs(angleDiff(0, toward)), 'turning toward the shot');
   run(g, 1.2);
   assert.equal(e.state, 'investigate');
-  assert.ok(Math.abs(angleDiff(e.yaw, toward)) < 0.3, 'facing it');
-  const startDist = dist2d(e.position, e.heardAt);
+  const from = { ...e.position };
   run(g, 1);
-  assert.ok(dist2d(e.position, e.heardAt) < startDist - 1, 'walking toward the sound');
-  run(g, 9);                                   // reaches the wall near the source side, gives up or arrives
-  assert.ok(['search', 'idle'].includes(e.state), `was ${e.state}`);
+  assert.ok(dist2d(e.position, from) > 1, 'walking (round the wall: navigation, not a straight line into it)');
+  // The shot came from the far side of a 40 m wall, so the walk is long; it must still arrive.
+  for (let i = 0; i < 60 * 40 && e.state === 'investigate'; i++) step(g, 1);
+  assert.equal(e.state, 'search', 'arrived and is looking around');
+  assert.ok(dist2d(e.position, e.heardAt) <= 1.5, `arrived near the sound (${dist2d(e.position, e.heardAt).toFixed(1)} m)`);
   run(g, cfg.enemies.guard.hearing.lookSeconds + 1);
   assert.equal(e.state, 'idle', 'back to standing watch');
 });
