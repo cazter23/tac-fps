@@ -15,32 +15,39 @@ export const progression = {
     flashbang: {
       name: 'Flashbang', description: 'Disorient threats before entry.',
       cost: 150, tier: 1, loadoutCost: 1,
+      operationRequirements: { ops: 1 },
     },
     'smoke-grenade': {
       name: 'Smoke grenade', description: 'Screen an exposed crossing.',
       cost: 200, tier: 1, loadoutCost: 2,
+      operationRequirements: { ops: 1, cleanClears: 1 },
     },
     'breaching-charge': {
       name: 'Breaching charge', description: 'Open a reinforced entry.',
       cost: 250, tier: 2, loadoutCost: 3,
+      operationRequirements: { ops: 2, cleanClears: 1 },
     },
   },
   perks: {
     'hold-breath': {
       name: 'Hold breath', description: 'Adds a breath-hold action while aiming.',
       cost: 200, tier: 1, flags: { holdBreath: true },
+      operationRequirements: { ops: 1, cleanClears: 1 },
     },
     'stun-kick': {
       name: 'Stun kick', description: 'Extends the stun when kicking a door.',
       cost: 300, tier: 2, flags: { stunKick: true },
+      operationRequirements: { ops: 2, cleanClears: 1 },
     },
     'quick-peek': {
       name: 'Quick peek', description: 'Lean into and out of cover faster.',
       cost: 225, tier: 1, statMultipliers: { lean: { rate: 1.2 } }, flags: { leanMode: 'quick' },
+      operationRequirements: { ops: 1 },
     },
     'steady-peek': {
       name: 'Steady peek', description: 'Lean more slowly with less camera roll.',
       cost: 275, tier: 2, statMultipliers: { lean: { rate: 0.8, roll: 0.7 } }, flags: { leanMode: 'steady' },
+      operationRequirements: { ops: 2, cleanClears: 2 },
     },
   },
 };

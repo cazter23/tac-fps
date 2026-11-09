@@ -4,13 +4,50 @@ export function canAccessMission(state, mission) {
   return mission.difficulty <= state.tierUnlocked;
 }
 
+function operationCounts(state) {
+  const completed = new Set();
+  const clean = new Set();
+  for (const op of state.completedOps) {
+    completed.add(op.missionId);
+    if (op.cleanClear) clean.add(op.missionId);
+  }
+  return { ops: completed.size, cleanClears: clean.size };
+}
+
 export function tierAfterClears(state) {
-  const cleanClears = new Set(state.completedOps.filter(op => op.cleanClear).map(op => op.missionId)).size;
+  const { cleanClears } = operationCounts(state);
   let tier = state.tierUnlocked;
   for (const [level, requiredClears] of Object.entries(progression.tierCleanClears)) {
     if (cleanClears >= requiredClears) tier = Math.max(tier, Number(level));
   }
   return tier;
+}
+
+export function unmetOperationRequirements(state, entry) {
+  const { ops = 0, cleanClears = 0 } = entry.operationRequirements;
+  const counts = operationCounts(state);
+  const unmet = [];
+  if (counts.ops < ops) unmet.push(`Complete ${ops} distinct ops (${counts.ops}/${ops})`);
+  if (state.tierUnlocked < entry.tier) unmet.push(`Reach tier ${entry.tier}`);
+  if (counts.cleanClears < cleanClears) {
+    unmet.push(`Clear ${cleanClears} distinct ops cleanly (${counts.cleanClears}/${cleanClears})`);
+  }
+  return unmet;
+}
+
+export function awardOperationUnlocks(state) {
+  const earnedIds = (catalog, owned) => Object.keys(catalog).filter(id =>
+    catalog[id].operationRequirements && !owned.includes(id)
+    && unmetOperationRequirements(state, catalog[id]).length === 0,
+  );
+  const gear = earnedIds(progression.gear, state.unlockedGear);
+  const perks = earnedIds(progression.perks, state.unlockedPerks);
+  if (!gear.length && !perks.length) return state;
+  return {
+    ...state,
+    unlockedGear: gear.length ? [...state.unlockedGear, ...gear] : state.unlockedGear,
+    unlockedPerks: perks.length ? [...state.unlockedPerks, ...perks] : state.unlockedPerks,
+  };
 }
 
 export function purchaseUnlock(state, id, catalog, field) {
