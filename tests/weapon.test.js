@@ -144,3 +144,24 @@ test('a shot straight ahead hits the wall, facing back at the shooter', () => {
   assert.deepEqual(hits[0].normal, { x: 0, y: 0, z: 1 });
   assert.equal(hits[0].kind, 'wall');
 });
+
+test('automatic fire carries fractional ticks at 650 RPM and resumes promptly after idle', () => {
+  const cfg = structuredClone(config);
+  const rpm = cfg.weapons[cfg.defaultWeaponId].fireRate = 650;
+  const input = createScriptedInput();
+  const g = makeHeadlessGame({ config: cfg, input, map: testMap() });
+  const times = [];
+  g.events.on('shot-fired', () => times.push(g.time));
+  toAuto({ g, input, w: g.weapon });
+  input.hold('fire');
+  run(g, 2);
+  assert.ok(times.length >= 20);
+  const ideal = (times.length - 1) * 60 / rpm;
+  assert.ok(Math.abs(times.at(-1) - times[0] - ideal) <= g.dt);
+  input.release('fire');
+  run(g, 1);
+  input.hold('fire');
+  const resumed = g.time;
+  step(g);
+  assert.equal(times.at(-1), resumed);
+});

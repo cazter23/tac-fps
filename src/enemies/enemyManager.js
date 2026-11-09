@@ -14,9 +14,8 @@ import { hearersOf } from '../sound/soundModel.js';
 import { applyAimError, dirBetween } from './ai/aim.js';
 import { pushOut, circleOverlapsBox } from '../world/collision.js';
 
-export function createEnemyManager({ world, events, rng, defs, player, nav = null, doors = null }) {
+export function createEnemyManager({ world, events, rng, defs, player, allocateActorId, nav = null, doors = null }) {
   const list = [];
-  let nextId = 1;
 
   const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
 
@@ -27,11 +26,11 @@ export function createEnemyManager({ world, events, rng, defs, player, nav = nul
     // A door not yet open enough to walk through, close ahead along (dirX, dirZ).
     doorAhead(e, dirX, dirZ) {
       if (!doors) return null;
-      const ahead = e.def.nav.doorLookahead;
+      const { doorLookahead, doorProbeRadius, doorNearRadius } = e.def.nav;
       for (const d of doors.list) {
         if (doors.isPassable(d)) continue;
-        if (circleOverlapsBox(e.position.x + dirX * ahead, e.position.z + dirZ * ahead, 0.35, d.box)
-          || circleOverlapsBox(e.position.x, e.position.z, 0.5, d.box)) return d;
+        if (circleOverlapsBox(e.position.x + dirX * doorLookahead, e.position.z + dirZ * doorLookahead, doorProbeRadius, d.box)
+          || circleOverlapsBox(e.position.x, e.position.z, doorNearRadius, d.box)) return d;
       }
       return null;
     },
@@ -43,7 +42,7 @@ export function createEnemyManager({ world, events, rng, defs, player, nav = nul
       const bz = e.position.z;
       e.position.x += dx;
       e.position.z += dz;
-      pushOut(world, e.position, e.radius, e.position.y + 0.3, e.position.y + e.height);
+      pushOut(world, e.position, e.radius, e.position.y + e.def.body.stepHeight, e.position.y + e.height);
       return Math.hypot(e.position.x - bx, e.position.z - bz);
     },
   };
@@ -63,7 +62,7 @@ export function createEnemyManager({ world, events, rng, defs, player, nav = nul
       end = body.point;
     } else if (wall) {
       end = wall.point;
-      events.emit('shot-hit', { weaponId: e.def.id, point: wall.point, normal: wall.normal, distance: wall.t, kind: wall.box.kind });
+      events.emit('shot-hit', { enemyId: e.id, point: wall.point, normal: wall.normal, distance: wall.t, kind: wall.box.kind });
     } else {
       end = { x: origin.x + dir.x * f.range, y: origin.y + dir.y * f.range, z: origin.z + dir.z * f.range };
     }
@@ -77,7 +76,7 @@ export function createEnemyManager({ world, events, rng, defs, player, nav = nul
     spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }) {
       const def = defs[archetype];
       if (!def) throw new Error(`unknown enemy archetype: ${archetype}`);
-      const e = createEnemy({ id: id ?? `${archetype}-${nextId++}`, def, position, yaw, patrolRoute });
+      const e = createEnemy({ id: allocateActorId(archetype, id), def, position, yaw, patrolRoute });
       list.push(e);
       events.emit('enemy-spawned', { enemy: e });
       return e;

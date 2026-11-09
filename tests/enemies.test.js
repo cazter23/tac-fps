@@ -193,12 +193,14 @@ test('with zero aim error every shot at a standing player hits; a wide error mos
 
 test('enemy bullets that miss the player hit the wall behind and leave a mark event', () => {
   const back = { x1: -10, z1: 6, x2: 10, z2: 6, height: 3, thickness: 0.2 };
-  const { g } = arena({ walls: [back], tweak: (d) => { d.fire.aimError = 0.3; } });
+  const { g, e } = arena({ walls: [back], tweak: (d) => { d.fire.aimError = 0.3; } });
   const marks = [];
   g.events.on('shot-hit', (h) => marks.push(h));
   run(g, 3);
   assert.ok(marks.length > 0);
   assert.equal(marks[0].kind, 'wall');
+  assert.equal(marks[0].enemyId, e.id);
+  assert.ok(!Object.hasOwn(marks[0], 'weaponId'));
 });
 
 test('player bullets: rifle kills a guard in one hit, pistol takes two, walls stop them', () => {
@@ -257,4 +259,28 @@ test('engaged enemy that loses sight goes to where it last saw you, then settles
   run(g, 3);
   assert.equal(e.state, 'investigate');
   assert.ok(e.heardAt && Math.abs(e.heardAt.x) < 1, 'heads for the last known spot, not the new one');
+});
+
+test('guard fire carries fractional ticks at a rate that does not divide 60 Hz', () => {
+  const rpm = 325;
+  const { g, shots } = arena({ tweak: (def) => { def.fire.rpm = rpm; } });
+  run(g, 4);
+  assert.ok(shots.length >= 19);
+  const ideal = (shots.length - 1) * 60 / rpm;
+  assert.ok(Math.abs(shots.at(-1).time - shots[0].time - ideal) <= g.dt);
+});
+
+test('explicit actor IDs are unique across managers and never shadow generated IDs', () => {
+  const input = createScriptedInput();
+  const g = makeHeadlessGame({ input, map: testMap() });
+  const first = g.enemies.spawn({ id: 'guard-1', position: { x: 4, z: -6 } });
+  const second = g.enemies.spawn({ position: { x: 0, z: -6 } });
+  assert.notEqual(first.id, second.id);
+  assert.throws(() => g.enemies.spawn({ id: second.id, position: { x: 0, z: -8 } }), /duplicate actor id/);
+  assert.throws(() => g.civilians.spawn({ id: first.id, position: { x: 2, z: -8 } }), /duplicate actor id/);
+  assert.throws(() => g.civilians.spawn({ id: 'player', position: { x: 2, z: -8 } }), /duplicate actor id/);
+  input.tap('fire');
+  step(g);
+  assert.equal(first.alive, true);
+  assert.equal(second.alive, false);
 });

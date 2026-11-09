@@ -39,7 +39,8 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
 
     update(g, dt) {
       const input = g.input;
-      w.cooldown = Math.max(0, w.cooldown - dt);
+      // Carry the fractional tick when a shot comes due. Drop it if the tick passes without a shot.
+      w.cooldown = w.cooldown > 0 ? w.cooldown - dt : 0;
 
       if (input.actionPressed('fire-mode') && def.fireModes.length > 1) {
         const i = def.fireModes.indexOf(w.mode);
