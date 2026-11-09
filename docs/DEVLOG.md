@@ -13,6 +13,35 @@ Format:
 
 ---
 
+## 2026-11-09 — Tasks 009 and 010: weapon models and placeholder hands (Codex) — branch `weapon-models`
+
+- Did: Added low-poly gloves and sleeves for both fitted weapons in `3b39adf`.
+  Reload lowers the weapon and raises it by the end of the magazine change.
+  Switching lowers the outgoing weapon and raises the selected one. The combined
+  branch includes main through `c233b0d`. All 357 tests and the build passed.
+- Try it: Open `http://127.0.0.1:5189/` with Vite running from the task worktree,
+  click to play and press F6 to clear guards. At the south gate, fire, tap R
+  and let the weapon return. Tap V to watch the swap, then repeat with the
+  other weapon. Lean with Q and E. Try 50°, 75° and 110° in pause Settings.
+  Check that the grip reads as held and that reload and switch are easy to
+  distinguish. Tune hand placement in `src/config/assets.js` and motion timing
+  in `src/config/render.js`.
+- Next: Fast-forward both tasks together once the owner releases the main
+  checkout. Replace the placeholder hands with rigged arms in the look-and-feel phase.
+- Half-finished / watch out: Chrome verified recoil, muzzle, reload clearance,
+  switch, both leans and the missing-file fallback at the three FOVs before the
+  final rifle sleeve angle adjustment. The browser debug endpoint failed to
+  start on follow-up runs. A direct Three.js check verified the final sleeve
+  near-plane clearance at full recoil and checked both full reload poses and
+  the rapid-switch reversal. The first browser pass captured idle and firing
+  screenshots in `node_modules/weapon-hands-qa/`.
+- Decisions I made: Used rigid faceted gloves and tapered sleeves in model space.
+  The switch animation is visual and gameplay selects the weapon immediately.
+  The gray boxes omit the hands and flash from the front face.
+- Shared files touched: `src/config/assets.js` holds per-weapon hand positions,
+  `src/config/render.js` holds geometry, colors and timing. Updated the art
+  implementation status and this log.
+
 ## 2026-11-09 — Task 009: first-person weapon models (Codex) — branch `weapon-models`
 
 - Did: Fitted the CC BY 4.0 Carbine and Sidearm in `d585cf8`. Both use metre-scale
