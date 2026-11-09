@@ -57,6 +57,7 @@ and directions use plain `{ x, y, z }` objects.
 | Event | Payload | Producer |
 | --- | --- | --- |
 | `alert-changed` | `{ level, cause }` | **Planned.** Compound alert machine emits after a tier change. `level` is `'unaware' \| 'suspicious' \| 'alarm'`. `cause` identifies the trigger. |
+| `guard-bark` | `{ position, intensity }` | Playback accepts `'mutter' \| 'question' \| 'shout'` for intensity. The awareness producer is planned. |
 | `takedown` | `{ entity, lethal }` | **Planned.** A takedown completes on the guard identified by `entity`. `lethal` is a boolean. |
 | `body-found` | `{ entity, foundBy }` | **Planned.** Guard `foundBy` discovers the dead or unconscious guard `entity`. |
 | `checkin-missed` | `{ entity }` | **Planned.** The named guard misses a scheduled radio check-in. |
@@ -261,8 +262,10 @@ listens for "I heard something at X" and reacts.
   position: { x, y, z },
   loudness: 18,                  // effective hearing radius in metres
   type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload',
-  source: 'player' | <enemy id>  // (added M2, optional) who made it. The enemy manager never lets
-                                 // an enemy hear its own noise. soundModel ignores it.
+  source: 'player' | <enemy id>, // (optional) who made it. An enemy never hears its own noise.
+  surface?: 'gravel' | 'concrete' | 'wood', // footstep playback
+  pace?: 'walk' | 'slow-walk',             // footstep playback
+  openingSpeed?: 1.4                     // door-open playback, radians per second
 }
 
 // soundModel.hearersOf(soundEvent, enemies) -> [{ enemyId, position }]
@@ -275,6 +278,10 @@ Loudness values live in `config/audio.js` (gunshot loud, suppressed quiet, slow-
 quieter than walk, door-kick very loud). Tuning these *is* tuning the stealth game.
 The `door-open` sound is the quiet latch/swing sound for both opening and closing. For the
 direction of the transition, listen to `door-changed` and read its `open` flag.
+The optional surface, pace, and opening speed fields affect playback. The audio player
+uses the radius to recognize legacy slow-walk events when pace is absent. Player weapons
+publish the cue through `shot-fired` and identify the matching hearing event with
+`source: 'player'`.
 
 **Planned.** Add `'takedown'` to `SoundEvent.type`. Lethal and non-lethal
 takedowns emit a quiet sound at the action position with its emitter as `source`.
