@@ -92,5 +92,5 @@ style classification are planned as well.
 
 See [ProgressionState](../CONTRACTS.md#progressionstate-the-saved-profile),
 [Contract](../CONTRACTS.md#contract),
-[IntelPackage](../CONTRACTS.md#intelpackage-planned), and
+[IntelPackage](../CONTRACTS.md#intelpackage), and
 [the faction rules](setting-and-factions.md).

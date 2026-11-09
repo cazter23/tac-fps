@@ -152,9 +152,9 @@ A deposit is retained on failure. The preview treats support as data, including
 `briefingText` and may supply `environment` for the board.
 See [progression and economy](design/progression-and-economy.md).
 
-## IntelPackage (planned)
+## IntelPackage
 
-**Planned.** An offer can include intel or let the player purchase it before
+An offer can include intel or let the player purchase it before
 deployment. The package describes disclosed information. Mission spawn data remains
 the source for actual guard counts, patrols, and positions.
 
@@ -162,17 +162,22 @@ the source for actual guard counts, patrols, and positions.
 {
   id,
   contractId,
+  faction,
   price,                          // currency, zero when included
   floorPlanId?,
-  estimatedEnemies?,
+  estimatedEnemies?: number,
   patrolSchedules?: [{ guardId, patrolRoute, checkIn? }],
   targetLocation?,
   notes?,
 }
 ```
 
-Optional fields describe what this package actually discloses. This extends the
-briefing's existing mission intel. Readable pickups and their archive use the
+`quoteIntel(offer, trust)` returns the package identity and price.
+`buildBriefingIntel(mission, purchased, trust, rng)` takes that quote or null.
+It returns `{ briefing: IntelPackage | null, truth }`. Briefing data is what the
+client reports. The separate truth uses actual spawns and authored
+`mission.intelTruth: { floorPlanId, targetLocation }`. Sample missions can
+author false values in `mission.intelMisinformation`. Readable pickups use the
 separate Mission narrative fields.
 
 ## Map *(draft — added in M1, Claude lane; will grow doors/zones/spawn points)*
