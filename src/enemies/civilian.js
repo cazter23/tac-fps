@@ -10,11 +10,12 @@
 // A civilian is a valid hitscan actor: { id, position (feet), radius, height } (height is live).
 import { perceiveTarget, yawTo } from './ai/perception.js';
 
-export function createCivilian({ id, def, position, yaw = 0, behavior = 'cower' }) {
+export function createCivilian({ id, def, position, yaw = 0, behavior = 'cower', role }) {
   const c = {
     id,
     def,
     behavior,
+    role,
     position: { x: position.x, y: position.y ?? 0, z: position.z },
     yaw,
     radius: def.body.radius,

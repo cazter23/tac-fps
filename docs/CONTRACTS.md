@@ -27,7 +27,7 @@ plain `{ x, y, z }` objects.
 | `shot-fired` | `{ weaponId, origin, dir, ammo }` | Player weapon fires a round. `ammo` is rounds left in the magazine. |
 | `actor-hit` | `{ weaponId, actorId, damage, point, distance }` | Player bullet hits an actor, once per round that hits. This is the existing event for the requested `hit`. |
 | `shot-hit` | `{ weaponId, point, normal, distance, kind }` | Player or enemy round hits world geometry. `kind` is the collision box kind. Used for hit marks. |
-| `entity-died` | `{ entity, kind }` | Emit when an entity dies. `kind` is `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Core currently sends `{ entity }`, so the live emitters or runner must supply `kind` for run stats and phases. Any death clears a call-in for that ID. |
+| `entity-died` | `{ entity, kind }` | Emit when an entity dies. `kind` is `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Any death clears a call-in for that ID. |
 | `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. Normal opening and closing emit `sound` with type `door-open`. A kick emits `sound` with type `door-kick`. |
 | `sound` | `SoundEvent` | See [SoundEvent](#soundevent--hearers). Current core emitters can include `source`. |
 | `objective-changed` | `{ id, state }` | Objective tracker publishes the new Objective state after a change. Added in this lane. |
@@ -100,7 +100,7 @@ and the briefing/loadout UI.
   restrictedGear: ['breaching-charge'], // optional equipment IDs prohibited on this mission
   objectives: [ /* Objective[] — see below */ ],
   enemySpawns:   [ { id, archetype, position, yaw?, patrolRoute? } ],   // patrolRoute: see below
-  civilianSpawns:[ { id, archetype?, position, yaw?, behavior: 'cower' | 'flee' } ],   // only 'cower' is built (M3); 'flee' acts as 'cower'
+  civilianSpawns:[ { id, archetype?, position, yaw?, role?: 'hostage', behavior: 'cower' | 'flee' } ],   // only 'cower' is built (M3); 'flee' acts as 'cower'
   itemSpawns:    [ { id, position } ], // optional objective items
   alertRules?: AlertRule[],
   insertionPoints: [ { id, name: 'Front gate', position, exposure: 'high' } ],
@@ -114,6 +114,8 @@ spawns at `position`, walks to waypoint 0, and so on round the loop. `wait` = se
 there (default `config/enemies.js` → `patrol.waitSeconds`); `yaw` = the way it faces while
 waiting (yaw 0 = −Z). Noise interrupts it; afterwards it resumes at the waypoint it was heading
 to. No route = stands watch where it spawned.
+
+Civilian spawns with `role: 'hostage'` emit the hostage death kind. An omitted role identifies an ordinary civilian.
 
 ### Alert rules
 

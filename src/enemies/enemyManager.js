@@ -118,7 +118,7 @@ export function createEnemyManager({ world, events, rng, defs, player, allocateA
   events.on('actor-hit', ({ actorId, damage }) => {
     const e = list.find((x) => x.id === actorId);
     if (e && e.takeDamage(damage)) {
-      events.emit('entity-died', { entity: e.id });
+      events.emit('entity-died', { entity: e.id, kind: 'enemy' });
       events.emit('enemy-died', { enemy: e });
     }
   });

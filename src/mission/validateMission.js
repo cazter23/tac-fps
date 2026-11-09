@@ -63,6 +63,7 @@ export function validateMission(mission) {
   });
   rows(mission.civilianSpawns, 'civilianSpawns', (row, path) => {
     spawn(row, path);
+    if (row.role !== undefined) check(row.role === 'hostage', `${path}.role`, 'expected hostage');
     check(['cower', 'flee'].includes(row.behavior), `${path}.behavior`, 'expected cower or flee');
   });
   if (mission.itemSpawns !== undefined) rows(mission.itemSpawns, 'itemSpawns', spawn);

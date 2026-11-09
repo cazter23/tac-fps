@@ -12,10 +12,10 @@ export function createCivilianManager({ world, events, defs, player, allocateAct
   const manager = {
     list,
 
-    spawn({ archetype = 'civilian', position, yaw = 0, id, behavior }) {
+    spawn({ archetype = 'civilian', position, yaw = 0, id, behavior, role }) {
       const def = defs[archetype];
       if (!def) throw new Error(`unknown civilian archetype: ${archetype}`);
-      const c = createCivilian({ id: allocateActorId(archetype, id), def, position, yaw, behavior });
+      const c = createCivilian({ id: allocateActorId(archetype, id), def, position, yaw, behavior, role });
       list.push(c);
       events.emit('civilian-spawned', { civilian: c });
       return c;
@@ -52,7 +52,7 @@ export function createCivilianManager({ world, events, defs, player, allocateAct
     if (!c) return;
     const from = player.head();
     if (c.takeDamage(damage, from)) {
-      events.emit('entity-died', { entity: c.id });
+      events.emit('entity-died', { entity: c.id, kind: c.role === 'hostage' ? 'hostage' : 'civilian' });
       events.emit('civilian-died', { civilian: c, point });
     }
   });
