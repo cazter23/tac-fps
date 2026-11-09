@@ -50,6 +50,6 @@ export function scoreRun({
     ...(peakAlert === undefined ? {} : { peakAlert }),
     ...(ghost === undefined ? {} : { ghost: success && ghost }),
     ...(strictGhost === undefined ? {} : { strictGhost: success && strictGhost }),
-    currencyEarned: Math.max(0, Math.round(reward - civiliansKilled * scoring.civilianPenalty)),
+    currencyEarned: Math.max(0, Math.round(reward)),
   };
 }

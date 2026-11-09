@@ -12,7 +12,10 @@ baseline. The approved gear design adds limited, paid hit protection through arm
 
 ### Money
 
-Contracts pay out through the debrief invoice. Money drains through the following purchases.
+Contracts pay out through the debrief invoice. A civilian casualty forfeits the
+clean bonus. On success, each civilian killed adds 15% of base pay to the
+itemized casualty deduction, capped at the unpaid balance to protect the deposit.
+Money drains through the following purchases.
 
 - **Weapons & attachments** — permanent unlocks once bought.
 - **Consumable gadgets** — buy stock and choose how many units to carry. Each unit uses one

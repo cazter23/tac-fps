@@ -20,12 +20,12 @@ test('zero shots earns no accuracy bonus and overtime earns no time bonus', () =
   assert.equal(result.currencyEarned, 300);
 });
 
-test('civilian casualties remove the clean bonus, reduce the reward and cannot create debt', () => {
+test('civilian casualties remove the clean bonus before contract settlement', () => {
   const result = scoreRun({ ...stats, civiliansKilled: 1 });
   assert.equal(result.outcome, 'success');
   assert.equal(result.objectiveClean, false);
-  assert.equal(result.currencyEarned, 165);
-  assert.equal(scoreRun({ ...stats, civiliansKilled: 10 }).currencyEarned, 0);
+  assert.equal(result.currencyEarned, 265);
+  assert.equal(scoreRun({ ...stats, civiliansKilled: 10 }).currencyEarned, 265);
 });
 
 test('stealth bonus fractions replace the lower ghost tier and stack with clean non-lethal', () => {

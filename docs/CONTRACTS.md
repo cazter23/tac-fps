@@ -683,7 +683,10 @@ separate key. Writes propagate storage failures so callers can retry.
 
 Faction trust values are bounded numbers. `applyMissionToTrust(profile, debrief,
 contract)` returns a new profile with the client and any affected factions updated.
-The limits, starting trust, and adjustments live in progression config. See
+Civilian deaths replace the client's success gain with a capped per-casualty loss
+and add that loss to the normal failure adjustment on failure. Government takes
+an additional capped per-casualty loss on every job, including its own. The
+limits, starting trust, and adjustments live in progression config. See
 [faction trust](design/setting-and-factions.md#how-trust-works).
 
 ## Mission phases
@@ -741,14 +744,17 @@ nonnegative integers and hits cannot exceed shots fired. Objectives are the fina
 `Objective[]` snapshot. A `failed` outcome forces a failed result. Success otherwise
 requires at least one required objective and every required objective complete.
 A clean result is a success with zero civilian casualties. Zero shots produce zero
-accuracy. Configured rewards and penalties produce a rounded, nonnegative payout.
+accuracy. Configured rewards produce a rounded, nonnegative performance award.
 Scoring weights live in `config/scoring.js`.
 
 Apply each ordinary run once with `awardDebrief(state, result)`. Contract runs use
 `settleContract(profile, result, contract, loadout)` instead, then save its returned
 profile once. Settlement also returns an invoice with the deposit, balance due,
 a separate `stealthBonus`, deductions, net credits after intel, trust changes,
-and spent or lost gear.
+and spent or lost gear. The separate `civilianPenalty` is a nonnegative deduction.
+On success, settlement rounds the configured fraction of contract base pay
+multiplied by the casualty count and caps it at the unpaid balance after the
+other adjustments. On failure, the penalty is zero.
 The deposit is part of a successful payout and is retained on failure. Success
 consumes only reported units and missing usage means zero. Failure consumes all
 carried consumables and removes carried exotics from ownership. Consumable

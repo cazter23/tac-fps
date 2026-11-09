@@ -11,10 +11,22 @@ const play = (profile, faction, result = clean) => applyMissionToTrust(profile, 
 test('trust rewards clean work more and applies faction-specific opposition', () => {
   const before = fresh();
   assert.deepEqual(play(before, 'government').factionTrust, { government: 60, corporate: 40, underworld: 24 });
-  assert.deepEqual(play(before, 'underworld', { ...clean, civiliansKilled: 1 }).factionTrust,
+  assert.deepEqual(play(before, 'underworld', { ...clean, objectiveClean: false }).factionTrust,
     { government: 24, corporate: 40, underworld: 46 });
   assert.deepEqual(play(before, 'corporate').factionTrust, { government: 40, corporate: 60, underworld: 40 });
   assert.deepEqual(before, fresh());
+});
+
+test('civilian casualties cost client and government trust and scale up to their caps', () => {
+  const before = fresh();
+  for (const [civiliansKilled, corporate, government] of [[1, 30, 35], [2, 20, 30], [5, 10, 25]]) {
+    assert.deepEqual(play(before, 'corporate', { ...clean, civiliansKilled }).factionTrust,
+      { government, corporate, underworld: 40 });
+  }
+  assert.deepEqual(play(before, 'government', { ...clean, civiliansKilled: 1 }).factionTrust,
+    { government: 25, corporate: 40, underworld: 24 });
+  assert.deepEqual(play(before, 'underworld', { outcome: 'failed', civiliansKilled: 2 }).factionTrust,
+    { government: 30, corporate: 40, underworld: 15 });
 });
 
 test('failure hits only the client and trust stays within bounds', () => {
