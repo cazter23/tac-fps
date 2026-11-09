@@ -22,6 +22,7 @@ is self-contained on purpose.
   [contract gates](docs/design/setting-and-factions.md), plus
   [economy, intel, scoring, and codenames](docs/design/progression-and-economy.md).
 - `src/recon/tagging.js` — mission-scoped drone tags, acquisition levels, and death cleanup. Pure logic.
+- `src/mapgraph/*` — room-graph validation, derived geometry, and floor-plan views.
 - `src/settings/*` — persistence and bindings for the settings UI.
 - **Tests** for all of the above. This is logic with right answers — test it hard. Use
   `node:test`; it runs headless with no browser.

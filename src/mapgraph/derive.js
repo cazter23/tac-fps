@@ -1,0 +1,150 @@
+import { isTraversable, roomEdges, sharedWall, wallPortal } from './geometry.js';
+
+function indexGraph(graph) {
+  return {
+    rooms: new Map(graph.rooms.map(room => [room.id, room])),
+    elevations: new Map(graph.floors.map(({ floor, y }) => [floor, y])),
+  };
+}
+
+const wallKey = ({ floor, axis, at }) => [floor, axis, at].join(':');
+const copyAnchor = ({ roomId, position }) => ({ roomId, position: { ...position } });
+
+function portalsOf(graph, { rooms, elevations }) {
+  return graph.connections.map(connection => {
+    if (connection.kind === 'stairs') {
+      const lower = copyAnchor(connection.lower);
+      const upper = copyAnchor(connection.upper);
+      return { id: connection.id, kind: 'stairs', width: connection.width, lower, upper };
+    }
+    const [a, b] = connection.rooms.map(id => rooms.get(id));
+    return {
+      ...wallPortal(connection, sharedWall(a, b), elevations.get(a.floor)),
+      floor: a.floor,
+      thickness: graph.wallThickness,
+    };
+  });
+}
+
+// Each line can have a different neighbor on either side of every breakpoint.
+function wallLines(rooms) {
+  const lines = new Map();
+  for (const room of rooms) {
+    for (const edge of roomEdges(room)) {
+      const key = wallKey({ floor: room.floor, ...edge });
+      if (!lines.has(key)) lines.set(key, []);
+      lines.get(key).push({ ...edge, room });
+    }
+  }
+  return lines;
+}
+
+export function deriveWalls(graph) {
+  const index = indexGraph(graph);
+  const portals = portalsOf(graph, index);
+  const gapsByLine = new Map();
+  for (const gap of portals) {
+    if (gap.kind === 'stairs') continue;
+    const key = wallKey(gap);
+    if (!gapsByLine.has(key)) gapsByLine.set(key, []);
+    gapsByLine.get(key).push(gap);
+  }
+
+  const segments = [];
+  for (const [key, edges] of wallLines(graph.rooms)) {
+    const cuts = [...new Set(edges.flatMap(({ from, to }) => [from, to]))].sort((a, b) => a - b);
+    const { axis, at, room: { floor } } = edges[0];
+    const base = index.elevations.get(floor);
+    const gaps = (gapsByLine.get(key) ?? []).sort((a, b) => a.from - b.from);
+    for (let i = 1; i < cuts.length; i += 1) {
+      const from = cuts[i - 1];
+      const to = cuts[i];
+      const rooms = edges.filter(edge => edge.from <= from && edge.to >= to).map(edge => edge.room);
+      if (!rooms.length || (rooms.length === 1 && rooms[0].tags.includes('open-boundary'))) continue;
+      const top = base + Math.max(...rooms.map(room => room.ceilingHeight));
+      const roomIds = rooms.map(room => room.id);
+      const emit = (start, end, minY, maxY, part) => {
+        if (start < end && minY < maxY) {
+          segments.push({ floor, axis, at, from: start, to: end, minY, maxY, thickness: graph.wallThickness, roomIds: [...roomIds], part });
+        }
+      };
+      let cursor = from;
+      for (const gap of gaps) {
+        const start = Math.max(from, gap.from);
+        const end = Math.min(to, gap.to);
+        if (start >= end) continue;
+        emit(cursor, start, base, top, 'wall');
+        emit(start, end, base, gap.minY, 'sill');
+        emit(start, end, gap.maxY, top, 'lintel');
+        cursor = end;
+      }
+      emit(cursor, to, base, top, 'wall');
+    }
+  }
+  return { segments, portals };
+}
+
+function outline({ minX, minZ, maxX, maxZ }) {
+  return [{ x: minX, z: minZ }, { x: maxX, z: minZ }, { x: maxX, z: maxZ }, { x: minX, z: maxZ }];
+}
+
+export function deriveWalkableOutline(graph) {
+  const index = indexGraph(graph);
+  return {
+    rooms: graph.rooms.map(room => ({
+      id: room.id, floor: room.floor, y: index.elevations.get(room.floor), outline: outline(room.footprint),
+    })),
+    obstacles: graph.cover.map(item => ({
+      id: item.id, roomId: item.roomId, floor: index.rooms.get(item.roomId).floor,
+      outline: outline(item.footprint), height: item.height, standable: item.standable,
+    })),
+    links: portalsOf(graph, index).filter((_, i) => isTraversable(graph.connections[i])),
+  };
+}
+
+function linePoints({ axis, at, from, to }) {
+  return axis === 'x'
+    ? { from: { x: from, z: at }, to: { x: to, z: at } }
+    : { from: { x: at, z: from }, to: { x: at, z: to } };
+}
+
+function xz({ x, z }) {
+  return { x, z };
+}
+
+export function derivePlan(graph, floor = 0) {
+  const roomFloor = new Map(graph.rooms.map(room => [room.id, room.floor]));
+  const { segments, portals } = deriveWalls(graph);
+  const shapes = [
+    ...graph.rooms.filter(room => room.floor === floor).map(room => ({
+      type: room.tags.includes('exterior') ? 'exterior' : 'room', id: room.id, footprint: { ...room.footprint },
+    })),
+    ...graph.cover.filter(item => roomFloor.get(item.roomId) === floor).map(item => ({
+      type: 'cover', id: item.id, footprint: { ...item.footprint },
+    })),
+    ...segments.filter(segment => segment.floor === floor && segment.part === 'wall').map(segment => ({
+      type: 'wall', ...linePoints(segment),
+    })),
+  ];
+  for (const portal of portals) {
+    if (portal.kind === 'stairs') {
+      if (roomFloor.get(portal.lower.roomId) === floor) {
+        shapes.push({ type: 'stairs-up', id: portal.id, from: xz(portal.lower.position), to: xz(portal.upper.position) });
+      }
+      if (roomFloor.get(portal.upper.roomId) === floor) {
+        shapes.push({ type: 'stairs-down', id: portal.id, from: xz(portal.upper.position), to: xz(portal.lower.position) });
+      }
+    } else if (portal.floor === floor) {
+      shapes.push({ type: portal.kind, id: portal.id, ...linePoints(portal) });
+    }
+  }
+  for (const entry of graph.insertionPoints) {
+    if (roomFloor.get(entry.roomId) === floor) {
+      shapes.push({ type: 'insertion', id: entry.id, position: xz(entry.position) });
+    }
+  }
+  if (roomFloor.get(graph.extractionPoint.roomId) === floor) {
+    shapes.push({ type: 'extraction', position: xz(graph.extractionPoint.position) });
+  }
+  return shapes;
+}
