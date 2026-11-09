@@ -81,11 +81,12 @@ The other guard and takedown producers are scheduled for later milestones. Entit
 Emit a call interruption or the guard's death before evaluating completion on the
 same simulation step. Call completion requires a matching active call.
 
-`createAlertSystem(bus, alertRules = [])` from `stealth/alert.js` owns one
+`createAlertSystem(bus, alertRules = [], tuning = defaultStealth)` from `stealth/alert.js` owns one
 mission's alert level. It returns a read-only `level`, `update(dt)` in simulation
 seconds, and `dispose()`. Start the system after attaching consequence listeners,
 since initial Unaware rules can fire during construction. The initial level is
 `unaware`. Suspicious triggers refresh its quiet cooldown, and Alarm is terminal.
+The runner supplies `config.stealth`. Direct callers default to `config/stealth.js`.
 The rules are deterministic. `mission-ended` disposes the system, or the runner can
 call `dispose()` to cancel an abandoned run.
 

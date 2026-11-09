@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { config } from '../src/config/index.js';
-import { stealth } from '../src/config/stealth.js';
 import { grayboxOffer } from '../src/config/contracts.js';
 import { starterLoadout } from '../src/config/loadout.js';
 import { generateContractBoard } from '../src/progression/contracts.js';
@@ -131,7 +130,7 @@ test('a guard hearing a footstep while under orders returns to his original post
   assert.deepEqual(near.heardAt, stepSounds[0].position);
   assert.equal(near.followingOrder, false);
   assert.equal(far.state, 'idle');
-  run(g, stealth.suspiciousCooldownSeconds + 15);
+  run(g, cfg.stealth.suspiciousCooldownSeconds + 15);
   assert.equal(g.missionRunner.alertLevel, 'unaware');
   assert.equal(near.state, 'idle');
   assert.ok(Math.hypot(near.position.x - near.post.x, near.position.z - near.post.z) <= near.def.nav.waypointRadius + 0.01);
@@ -233,4 +232,16 @@ test('a guard-caused civilian death appears as collateral and leaves settlement 
   const settlement = settleContract(profile, result, contract, starterLoadout);
   assert.equal(settlement.invoice.civilianPenalty, 0);
   assert.deepEqual(settlement, settleContract(profile, { ...result, collateralCivilians: 0 }, contract, starterLoadout));
+});
+
+test('the live mission uses the injected Suspicious cooldown', () => {
+  const cfg = structuredClone(config);
+  cfg.stealth.suspiciousCooldownSeconds = 0.5;
+  const g = scenario([], { cfg });
+  g.events.emit('checkin-missed', { entity: 'sentry', position: { x: 0, y: 0, z: -10 } });
+  assert.equal(g.missionRunner.alertLevel, 'suspicious');
+  run(g, 0.4);
+  assert.equal(g.missionRunner.alertLevel, 'suspicious');
+  run(g, 0.2);
+  assert.equal(g.missionRunner.alertLevel, 'unaware');
 });

@@ -47,7 +47,7 @@ export function createMissionRunner(g, mission) {
   }));
 
   objectives.activate();
-  const alert = createAlertSystem(events, mission.alertRules);
+  const alert = createAlertSystem(events, mission.alertRules, g.config.stealth);
   phases.transition('insertion');
   phases.transition('op');
 

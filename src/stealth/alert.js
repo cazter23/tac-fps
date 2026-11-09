@@ -1,4 +1,4 @@
-import { stealth } from '../config/stealth.js';
+import { stealth as defaultStealth } from '../config/stealth.js';
 
 export const alertLevels = ['unaware', 'suspicious', 'alarm'];
 
@@ -10,7 +10,7 @@ export const consequenceTargetRequired = {
   'target-flees': true,
 };
 
-export function createAlertSystem(bus, alertRules = []) {
+export function createAlertSystem(bus, alertRules = [], tuning = defaultStealth) {
   let level = 'unaware';
   let time = 0;
   let quietDeadline = Infinity;
@@ -58,7 +58,7 @@ export function createAlertSystem(bus, alertRules = []) {
 
   function suspect(cause, position) {
     if (level === 'alarm') return;
-    quietDeadline = time + stealth.suspiciousCooldownSeconds;
+    quietDeadline = time + tuning.suspiciousCooldownSeconds;
     if (level === 'suspicious' && position) {
       bus.emit('alert-cause-updated', { cause, position: { ...position } });
     } else {

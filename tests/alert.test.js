@@ -12,7 +12,7 @@ function setup() {
   const bus = createEventBus();
   const changes = [];
   bus.on('alert-changed', change => changes.push(change));
-  const alert = createAlertSystem(bus, [], () => assert.fail('Alert rules are deterministic'));
+  const alert = createAlertSystem(bus);
   return { bus, alert, changes };
 }
 
