@@ -149,7 +149,7 @@ test('guards never shoot it: their bullets only ever go for the player', () => {
   assert.equal(c.state, 'cower', 'but the gunfire did frighten it');
 });
 
-test('the dev mission places its civilian; restarting brings back a fresh calm one', () => {
+test('restarting restores the graybox civilian and hostage to their starting states', () => {
   const mission = config.missions['graybox-dev'];
   const input = createScriptedInput();
   const g = makeHeadlessGame({ config, input, mission });
@@ -159,5 +159,5 @@ test('the dev mission places its civilian; restarting brings back a fresh calm o
   c.takeDamage(1000);
   g.restart();
   assert.equal(g.civilians.list.length, mission.civilianSpawns.length);
-  assert.ok(g.civilians.list.every((x) => x.alive && x.state === 'calm'));
+  assert.ok(g.civilians.list.every((x) => x.alive && x.state === (x.role === 'hostage' ? 'cower' : 'calm')));
 });

@@ -66,7 +66,7 @@ export function createGame({
     },
   };
   const stats = player.stats;
-  // Bodies a swinging door must not push through: you and every living enemy.
+  // Bodies a swinging door must not push through.
   const doors = createDoors({
     world,
     events,
@@ -75,13 +75,20 @@ export function createGame({
     tuning: config.feel.doors,
     actors: () => [
       { x: player.pos.x, z: player.pos.z, r: player.stats.body.radius, y0: player.pos.y, y1: player.pos.y + player.height() },
+      ...g.civilians.list.filter(c => c.alive && c.role === 'hostage').map(c => ({
+        x: c.position.x, z: c.position.z, r: c.radius, y0: c.position.y, y1: c.position.y + c.height,
+      })),
       ...g.enemies.list.filter((e) => e.alive).map((e) => ({ x: e.position.x, z: e.position.z, r: e.radius, y0: e.position.y, y1: e.position.y + e.height })),
     ],
   });
-  // One grid for everything that paths: guard-sized (civilians don't path).
+  // One guard-sized grid for guards and the escorted hostage.
   const nav = createNavGrid({ world, doors: doors.list, radius: config.enemies.guard.body.radius + config.nav.clearance, cell: config.nav.cell, doorPenalty: config.nav.doorPenalty });
-  const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget, allocateActorId, nav, doors });
-  const civilians = createCivilianManager({ world, events, defs: config.enemies, player: playerTarget, allocateActorId });
+  const civilians = createCivilianManager({
+    world, events, defs: config.enemies, player: playerTarget, allocateActorId, nav, doors, audio: config.audio,
+  });
+  const enemies = createEnemyManager({
+    world, events, rng, defs: config.enemies, player: playerTarget, civilians, allocateActorId, nav, doors,
+  });
   const nextActorIds = new Map();
   createWeaponNoise({
     events,
@@ -203,7 +210,26 @@ export function createGame({
   };
 
   // Update order: move first, then shoot from where you now are, then settle the kick.
-  systems.push(player, footsteps, doors, weapon, recoil, enemies, civilians);
+  systems.push(player, footsteps, { update: interact }, doors, weapon, recoil, enemies, civilians);
+
+  function interact() {
+    const use = input.actionPressed('interact');
+    const kick = input.actionPressed('kick');
+    if (!use && !kick) return;
+
+    const hostage = kick ? null : civilians.recruitTarget(player);
+    if (hostage) {
+      civilians.recruit(hostage);
+      return;
+    }
+
+    const door = doors.target(player);
+    if (!door) return;
+    const from = player.pos;
+    if (kick) doors.kick(door, { from });
+    else if (door.open) doors.close(door);
+    else doors.open(door, { from });
+  }
 
   function allocateActorId(archetype, requested) {
     const taken = (id) => id === 'player' || enemies.list.some((enemy) => enemy.id === id)

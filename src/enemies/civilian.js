@@ -21,7 +21,7 @@ export function createCivilian({ id, def, position, yaw = 0, behavior = 'cower',
     radius: def.body.radius,
     health: def.health,
     alive: true,
-    state: 'calm',              // calm | cower | dead
+    state: role === 'hostage' ? 'cower' : 'calm', // calm | cower | escort | dead
     get height() {
       return c.state === 'cower' ? def.cowerHeight : def.body.height;
     },
@@ -31,7 +31,7 @@ export function createCivilian({ id, def, position, yaw = 0, behavior = 'cower',
 
     // Something frightening happened at `from`: drop down facing away from it.
     scare(from) {
-      if (!c.alive || c.state === 'cower') return false;
+      if (!c.alive || c.state !== 'calm') return false;
       c.state = 'cower';
       c.yaw = yawTo(from, c.position);
       return true;
