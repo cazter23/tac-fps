@@ -13,6 +13,58 @@ Format:
 
 ---
 
+## 2026-11-09 — Graybox integration, Checkpoint C (Codex) — branch `integration`
+
+- Did: Resumed Checkpoint B at `da6f268` on `integration` after verifying and
+  detaching its previous clean worktree. The operations room now plays ambience
+  and deploys Graybox Rescue to the game page with the selected insertion and
+  validated loadout. The game freezes and scores the run. The hub settles it
+  once and shows the saved invoice. The simulation preview is development-only
+  at `/src/ui/index.html?preview` with a separate profile.
+- Did: Mounted the live contract HUD with ammo, alert, objectives, extraction
+  distance and the hostage prompt. The game disposes input, event listeners,
+  views, audio and pointer lock when leaving. Guard state colors remain visible
+  until the awareness work.
+- Did: Nightingale passes the two-entry check and uses named geometry anchors
+  with mission-owned actors, patrol routes and insertion and extraction choices.
+  Lullaby is gated on live capture support. Removed the unused drone and mission
+  loader stubs and the alert RNG parameter. Updated the architecture, design
+  status and gear and perk milestone notes.
+- Reproduced: Aimed interaction with the swung door leaf, restart leaks in tick
+  and time counters, generated IDs, decals and tracers, and unseeded hit mark
+  transforms. Each failed before its fix. Standing still after dying and
+  restarting stayed silent in the baseline reproduction.
+- Verified: All 356 headless tests and the production build passed after merging
+  main into integration. Vite reported its existing chunk-size warning. Chrome
+  completed the production hub, scripted rescue, shared HUD, invoice and debrief
+  reload without a duplicate award. The development preview wrote only to its
+  isolated profile. The gate sight test adds a sentry to the test mission and
+  uses the default guard tuning.
+- Try it: Run `npm run dev` from the integration worktree. Open
+  `http://localhost:5173/src/ui/index.html` and pick **Graybox Rescue**, choose
+  **South gate** and deploy. Go north through the gate and keep east of the
+  yard crate. Enter house B at x 12, z -4, turn left down the hall and right
+  into the west room at x 6, z -6.5. Face the orange hostage and press F when
+  prompted. Retrace the route to the center of the green ring and choose
+  **View debrief**. F3 shows coordinates, F4 toggles god mode and F6 clears
+  guards for a route check. Try the run with guards present to judge warning
+  readability, escort tension and the sound mix.
+- Next: Owner playtest, then the director's phase-one tasks. Nightingale awaits
+  the 3D MapGraph builder.
+- Half-finished / watch out: The browser rescue used scripted input with guards
+  cleared. Native pointer lock and the audible mix need the owner playtest.
+  Recon, gadget use and most authored operations are still future milestones.
+- Decisions I made: Graybox Rescue is a permanent starter offer at 500 credits
+  base pay. The deployment uses tab-scoped storage and settlement receipts live
+  beside the profile in its atomic write. Intel items use a planned
+  `intel-extracted` event so the live arrival event can validate player and
+  hostage targets. The simulated preview uses a query flag in dev builds.
+- Shared files touched: Config for the starter offer, deployment key, mission
+  text, preview namespace, per-mission alert rules and reinforcements,
+  Nightingale anchors, HUD noise decay and hit mark seed. CONTRACTS.md documents
+  deployment and settlement, the extended HudState, known and planned events,
+  mission-owned reinforcements and the MapGraph anchor and entry rules.
+
 ## 2026-11-09 — Task 001: install repo skills (Claude Code / Sonnet 5.5) — branch `skills`
 - Did: 1) moved the five skills from `docs/skills-staging/` to `.claude/skills/`; fixed two
   factual errors (playtest-prep cited a `?insertion=` query string that `src/main.js` doesn't
