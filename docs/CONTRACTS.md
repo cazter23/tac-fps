@@ -498,6 +498,10 @@ read by the mission board + loadout + armory UI.
   consumableStock: { flashbang: 1 }, // units on hand, separate from ownership
   lostExotics: [],                 // ids that cannot be purchased again
   purchasedIntel: {},              // resolved IntelPackage by contract id
+  career: {
+    runs: 0, ghostClears: 0, peakAlert: null, quietRuns: 0, loudRuns: 0,
+    kills: 0, nonLethalTakedowns: 0, civiliansKilled: 0, codename: null,
+  },
   unlockedGear:  ['rifle-basic', 'pistol-basic'],
   unlockedPerks: [],
   completedOps:  [ { missionId, bestScore, cleanClear: bool } ],
@@ -601,10 +605,10 @@ loads also evaluate awards against existing history. Awards grant ownership once
 with no currency charge. Explicit purchases still require the entry's price and
 tier, and an item already owned by either route is never charged or added again.
 
-### Planned debrief fields
+### Optional debrief style fields
 
-**Planned.** Extend the run stats and result with stealth data. Retain the
-existing result fields and their scoring behavior until the stealth scorer lands.
+Career progression accepts the following fields on a result. The operations
+preview supplies them. Live RunStats collection and scoring remain planned.
 
 ```js
 {
@@ -615,10 +619,11 @@ existing result fields and their scoring behavior until the stealth scorer lands
 }
 ```
 
-`peakAlert` is the highest tier reached, even when alert later decays. The scorer
-derives `ghost` for successful runs from the chosen threshold. The approved choices
-are never reaching Alarm or the stricter never reaching Suspicious. Ghost and
-clean non-lethal bonuses use config weights. See [stealth](design/stealth.md).
+`peakAlert` is the highest tier reached, even when alert later decays. Career counters use an explicit `ghost` flag when available and otherwise count
+successful `unaware` runs as ghost clears. Missing alert and action observations
+stay unclassified. Codenames are earned by configured thresholds and promote in
+priority order. The future live scorer can derive `ghost` from alert and apply
+ghost and non-lethal bonuses. See [stealth](design/stealth.md).
 
 ### How the data flows through one mission
 
