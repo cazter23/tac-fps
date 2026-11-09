@@ -2,12 +2,23 @@ import { stealth } from '../config/stealth.js';
 
 export const alertLevels = ['unaware', 'suspicious', 'alarm'];
 
+export const consequenceTargetRequired = {
+  'hostage-execution': true,
+  'intel-wiped': true,
+  reinforcements: false,
+  'extraction-hot': false,
+  'target-flees': true,
+};
+
 export function createAlertSystem(bus, alertRules = [], _rng) {
   let level = 'unaware';
-  let quietSeconds = 0;
+  let time = 0;
+  let quietDeadline = Infinity;
   let disposed = false;
   const activeCalls = new Set();
   const deadGuards = new Set();
+  const enteredLevels = new Set();
+  const pending = [];
   const subscriptions = [];
 
   function on(name, listener) {
@@ -16,17 +27,48 @@ export function createAlertSystem(bus, alertRules = [], _rng) {
     }));
   }
 
+  function scheduleRules() {
+    if (enteredLevels.has(level)) return;
+    enteredLevels.add(level);
+    for (const [order, rule] of alertRules.entries()) {
+      if (rule.level !== level) continue;
+      const { effect: kind, target, delaySeconds = 0 } = rule;
+      const payload = target === undefined ? { kind } : { kind, target };
+      pending.push({ deadline: time + delaySeconds, order, payload });
+    }
+    pending.sort((a, b) => a.deadline - b.deadline || a.order - b.order);
+  }
+
+  function emitDueConsequences() {
+    while (pending.length && pending[0].deadline <= time) {
+      const { payload } = pending.shift();
+      bus.emit('consequence-triggered', payload);
+    }
+  }
+
   function changeLevel(next, cause) {
     if (level === next) return;
     const previous = level;
     level = next;
+    if (level !== 'suspicious') quietDeadline = Infinity;
+    scheduleRules();
     bus.emit('alert-changed', { level, previous, cause });
+    emitDueConsequences();
   }
 
   function suspect(cause) {
     if (level === 'alarm') return;
-    quietSeconds = 0;
+    quietDeadline = time + stealth.suspiciousCooldownSeconds;
     changeLevel('suspicious', cause);
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    for (const unsubscribe of subscriptions) unsubscribe();
+    activeCalls.clear();
+    deadGuards.clear();
+    pending.length = 0;
   }
 
   for (const cause of ['body-found', 'checkin-missed', 'player-sight-lost']) {
@@ -47,24 +89,27 @@ export function createAlertSystem(bus, alertRules = [], _rng) {
     if (activeCalls.delete(entity)) changeLevel('alarm', 'callin-completed');
   });
   on('unsuppressed-shot-reacted', () => changeLevel('alarm', 'unsuppressed-shot-reacted'));
+  on('mission-ended', dispose);
+  scheduleRules();
+  emitDueConsequences();
 
   return {
     get level() { return level; },
 
     update(dt) {
-      if (disposed || level !== 'suspicious' || !Number.isFinite(dt) || dt <= 0) return;
-      quietSeconds += dt;
-      if (quietSeconds >= stealth.suspiciousCooldownSeconds) {
-        changeLevel('unaware', 'quiet-cooldown');
+      if (disposed || !Number.isFinite(dt) || dt <= 0) return;
+      const endTime = time + dt;
+      if (!Number.isFinite(endTime)) return;
+      while (!disposed) {
+        const deadline = Math.min(quietDeadline, pending[0]?.deadline ?? Infinity);
+        if (deadline > endTime) break;
+        time = deadline;
+        if (quietDeadline === deadline) changeLevel('unaware', 'quiet-cooldown');
+        else emitDueConsequences();
       }
+      time = endTime;
     },
 
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      for (const unsubscribe of subscriptions) unsubscribe();
-      activeCalls.clear();
-      deadGuards.clear();
-    },
+    dispose,
   };
 }
