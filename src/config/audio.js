@@ -1,9 +1,8 @@
 // Sound loudness = effective hearing radius in metres, per SoundEvent.type (CONTRACTS.md).
-// Tuning these IS tuning the stealth game. Placeholder values: gunshot from the contract,
-// the rest only keep the intended ordering (kick > shot > suppressed > step > door > reload).
+// Unsuppressed shots carry beyond a guard's sight range. Suppressed shots stay local.
 export const audio = {
   loudness: {
-    'gunshot': 18,
+    'gunshot': 60,
     'suppressed-shot': 5,
     'footstep': 4,
     'door-open': 3,

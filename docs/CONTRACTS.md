@@ -416,7 +416,7 @@ listens for "I heard something at X" and reacts.
 // emitted onto the event bus as a 'sound' event:
 {
   position: { x, y, z },
-  loudness: 18,                  // effective hearing radius in metres
+  loudness: 60,                  // effective hearing radius in metres
   type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload',
   source: 'player' | <actor id>, // (optional) who made it. An enemy never hears its own noise.
   surface?: 'gravel' | 'concrete' | 'wood', // footstep playback

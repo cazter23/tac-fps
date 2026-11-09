@@ -124,7 +124,7 @@ test('kicking a closed door opens it loudly; kicking an open door does nothing; 
   assert.equal(door.open, true);
   const k = sounds.find((s) => s.type === 'door-kick');
   assert.equal(k.loudness, cfg.audio.loudness['door-kick']);
-  assert.ok(k.loudness > cfg.audio.loudness.gunshot, 'a kick is louder than a shot');
+  assert.ok(k.loudness > cfg.audio.loudness['suppressed-shot'], 'a kick carries farther than suppressed fire');
   const before = sounds.length;
   input.tap('kick');
   step(g, 2);
@@ -158,7 +158,7 @@ function listener({ x = 0, z = -12, yaw = 0, tweak } = {}) {
 }
 
 test('a gunshot within range makes an unseen enemy face it, then investigate, then search, then settle', () => {
-  const { g, input, e, cfg } = listener({ z: -12, yaw: 0, tweak: (c) => { c.enemies.guard.vision.range = 0.5; } });   // (blind, so it can only hear) 12 m away (gunshot radius 18), facing north, away from the player
+  const { g, input, e, cfg } = listener({ z: -12, yaw: 0, tweak: (c) => { c.enemies.guard.vision.range = 0.5; } });   // (blind, so it can only hear) 12 m away (inside the gunshot radius), facing north, away from the player
   assert.ok(cfg.audio.loudness.gunshot > 12);
   run(g, 1);
   assert.equal(e.state, 'idle', 'quiet so far');
@@ -183,7 +183,7 @@ test('a gunshot within range makes an unseen enemy face it, then investigate, th
 });
 
 test('out of earshot: no reaction. Slow-walk footsteps are not heard where normal ones are', () => {
-  const far = listener({ z: -25 });             // 25 m: past gunshot radius 18
+  const far = listener({ z: -config.audio.loudness.gunshot - 5 });
   far.input.tap('fire');
   run(far.g, 1);
   assert.equal(far.e.state, 'idle');

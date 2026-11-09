@@ -90,3 +90,19 @@ test('seeing an ally fall triggers a reaction beyond impact and suppressed heari
   assert.deepEqual(witness.heardAt, origin);
   assert.equal(lookingAway.state, 'idle');
 });
+
+test('an unsuppressed shot at 40 m kills the target and a surviving guard beyond sight calls it in', () => {
+  const g = scenario([
+    guard('target', 0, -40), guard('caller', 6, -40), guard('too-far', 0, -65),
+  ], { map: { ...testMap(), size: 160 } });
+  const origin = g.aim().origin;
+  const calls = [];
+  g.events.on('callin-started', ({ entity }) => calls.push(entity));
+  fire(g);
+  assert.equal(g.enemies.list[0].alive, false);
+  assert.deepEqual(g.enemies.list[1].heardAt, origin);
+  assert.deepEqual(calls, ['caller']);
+  assert.equal(g.enemies.list[2].state, 'idle');
+  run(g, config.enemies.guard.hearing.callinSeconds);
+  assert.equal(g.missionRunner.alertLevel, 'alarm');
+});
