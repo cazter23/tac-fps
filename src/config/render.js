@@ -44,8 +44,18 @@ export const render = {
     color: 0x3a3d43,
     kickBack: 0.035,       // metres the gun jumps back per shot
     kickRecover: 18,       // 1/s
-    reloadDip: 0.12,       // metres the gun drops while reloading
-    dipRate: 12,           // 1/s
+    lowerDistance: 1.5,    // metres, clears the frame at maximum FOV
+    reloadTravelSeconds: 0.32, // time to lower or raise, within the reload duration
+    switchTravelSeconds: 0.24, // time per direction of the visual weapon swap
+    hands: {
+      gloveColor: 0x292d32,
+      sleeveColor: 0x41483e,
+      gloveSize: { x: 0.069, y: 0.085, z: 0.057 },
+      cuffRadius: 0.032,
+      sleeveRadius: 0.045,
+      radialSegments: 7,
+      gloveHeightSegments: 5,
+    },
   },
   muzzleFlash: {
     color: 0xffc070,
