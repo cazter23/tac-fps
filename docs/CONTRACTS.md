@@ -500,6 +500,11 @@ complete snapshot.
     state: 'pending' | 'active' | 'complete' | 'failed',
   }],
   phase: 'briefing' | 'recon' | 'insertion' | 'op' | 'extraction' | 'debrief',
+  alertLevel: 'unaware' | 'suspicious' | 'alarm',
+  extraction: 'South gate extraction · 21 m', // optional
+  prompt: 'F · Free hostage',                 // optional, empty when hidden
+  reloading: false,                           // optional
+  weapon: 'Carbine · SEMI · 3 spare',         // optional weapon status
   noiseLevel: 0.35,                  // normalized current player noise, 0 (quiet) to 1 (max)
   compassBearing: 45,                // degrees clockwise from north, in [0, 360)
   tagMarkers: [{

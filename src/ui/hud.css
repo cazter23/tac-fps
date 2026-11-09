@@ -104,6 +104,19 @@
 .tac-hud__status--active { color: var(--hud-warning); }
 .tac-hud__status--complete { color: var(--hud-accent); }
 .tac-hud__status--failed { color: var(--hud-danger); }
+.tac-hud__phase [data-level="suspicious"] { color: var(--hud-warning); }
+.tac-hud__phase [data-level="alarm"] { color: var(--hud-danger); }
+
+.tac-hud__prompt {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 1.4rem);
+  transform: translateX(-50%);
+  padding: 0.25rem 0.5rem;
+  background: #101814ed;
+}
+
+.tac-hud__prompt:empty { display: none; }
 
 .tac-hud__noise {
   bottom: var(--hud-inset);

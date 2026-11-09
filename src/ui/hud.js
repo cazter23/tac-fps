@@ -12,8 +12,12 @@ function setText(node, value) {
 export function mountHud(host) {
   const bearing = element('strong');
   const phase = element('strong');
+  const alert = element('strong');
+  const extraction = element('span');
+  const prompt = element('div', { className: 'tac-hud__prompt' });
   const objectives = element('ul', { className: 'tac-hud__objectives' });
   const ammo = element('strong', { className: 'tac-hud__ammo' });
+  const weapon = element('span');
   const noise = element('meter', { className: 'tac-hud__meter' });
   noise.setAttribute('aria-label', 'Player noise');
   const noiseReading = element('span', { className: 'tac-hud__noise-value' });
@@ -32,7 +36,11 @@ export function mountHud(host) {
       element('div', { className: 'tac-hud__phase' },
         element('span', { className: 'tac-hud__label', text: 'Phase' }), phase,
       ),
+      element('div', { className: 'tac-hud__phase' },
+        element('span', { className: 'tac-hud__label', text: 'Alert' }), alert,
+      ),
       objectives,
+      extraction,
     ),
     element('div', { className: 'tac-hud__panel tac-hud__noise' },
       element('div', {},
@@ -42,7 +50,9 @@ export function mountHud(host) {
     ),
     element('div', { className: 'tac-hud__panel tac-hud__weapon' },
       element('span', { className: 'tac-hud__label', text: 'Ammo' }), ammo,
+      weapon,
     ),
+    prompt,
   );
   host.append(hud);
 
@@ -76,7 +86,12 @@ export function mountHud(host) {
       const direction = directions[Math.round(degrees / degreesPerDirection) % directions.length];
       setText(bearing, `${direction} ${String(degrees).padStart(3, '0')}°`);
       setText(phase, state.phase === 'op' ? 'Operation' : state.phase);
-      setText(ammo, `${state.ammo} / ${state.magazine}`);
+      setText(alert, state.alertLevel ?? 'unaware');
+      alert.dataset.level = state.alertLevel ?? 'unaware';
+      setText(extraction, state.extraction ?? '');
+      setText(prompt, state.prompt ?? '');
+      setText(ammo, state.reloading ? 'Reloading' : `${state.ammo} / ${state.magazine}`);
+      setText(weapon, state.weapon ?? '');
       noise.value = state.noiseLevel;
       setText(noiseReading, `${Math.round(state.noiseLevel * 100)}%`);
 
