@@ -223,13 +223,27 @@ export function createPlayerController({ world, stats, spawn }) {
     }
     if (!to) return;
 
-    p.vault = {
-      t: 0,
-      from: { x: pos.x, y: pos.y, z: pos.z },
-      to,
-      peak: Math.max(top, pos.y, to.y) + v.arc,
-      crouch: crouch || !standOver,
-    };
+    const from = { ...pos };
+    const height = crouch ? b.crouchHeight : b.standHeight;
+    // Lift clear of the sill before crossing. A lintel can force the crossing
+    // down to the obstacle top, even when there is room for the usual clearance.
+    const travel = Math.hypot(to.x - from.x, to.z - from.z);
+    const steps = Math.ceil(travel / (r / 2));
+    function clearsAt(y) {
+      if (!fitsAt(world, from.x, from.y, from.z, r, height + y - from.y)
+        || !fitsAt(world, to.x, to.y, to.z, r, height + y - to.y)) return false;
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        if (!fitsAt(world, lerp(from.x, to.x, t), y, lerp(from.z, to.z, t), r, height)) return false;
+      }
+      return true;
+    }
+    const crossY = clearsAt(top + v.arc) ? top + v.arc : top;
+    if (crossY === top && !clearsAt(top)) return;
+    const lift = crossY - from.y;
+    const drop = crossY - to.y;
+    const distance = lift + travel + drop;
+    p.vault = { t: 0, from, to, crossY, liftEnd: lift / distance, crossEnd: (lift + travel) / distance, crouch };
     if (p.vault.crouch) p.crouched = true;
     vel.x = 0; vel.y = 0; vel.z = 0;
     g.events.emit('player-vault', { from: p.vault.from, to });
@@ -238,13 +252,19 @@ export function createPlayerController({ world, stats, spawn }) {
   function stepVault(dt) {
     const vt = p.vault;
     vt.t = Math.min(1, vt.t + dt / stats.vault.duration);
-    const e = smoothstep(vt.t);
-    pos.x = lerp(vt.from.x, vt.to.x, e);
-    pos.z = lerp(vt.from.z, vt.to.z, e);
-    // Quadratic curve through `peak` at the halfway point.
-    const k = vt.t;
-    const c = 2 * vt.peak - (vt.from.y + vt.to.y) / 2;
-    pos.y = (1 - k) * (1 - k) * vt.from.y + 2 * k * (1 - k) * c + k * k * vt.to.y;
+    const travel = smoothstep(clamp((vt.t - vt.liftEnd) / (vt.crossEnd - vt.liftEnd), 0, 1));
+    const x = lerp(vt.from.x, vt.to.x, travel);
+    const z = lerp(vt.from.z, vt.to.z, travel);
+    let y = vt.crossY;
+    if (vt.t < vt.liftEnd) y = lerp(vt.from.y, y, smoothstep(vt.t / vt.liftEnd));
+    else if (vt.t > vt.crossEnd) y = lerp(y, vt.to.y, smoothstep((vt.t - vt.crossEnd) / (1 - vt.crossEnd)));
+    // A swinging door or other dynamic blocker can enter the prechecked route.
+    if (!fitsAt(world, x, y, z, stats.body.radius, p.height())) {
+      p.vault = null;
+      p.onGround = false;
+      return;
+    }
+    Object.assign(pos, { x, y, z });
     if (vt.t >= 1) {
       pos.y = vt.to.y;
       p.vault = null;

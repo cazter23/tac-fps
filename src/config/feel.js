@@ -32,6 +32,7 @@ export const feel = {
   },
   body: {
     radius: 0.3,
+    headRadius: 0.12,         // hittable volume around the leaned eye
     standHeight: 1.8,
     crouchHeight: 1.15,
     standEye: 1.65,

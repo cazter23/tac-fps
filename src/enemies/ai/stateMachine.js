@@ -13,7 +13,7 @@ import { angleDiff, yawTo } from './perception.js';
 
 // stepEnemy(e, seen, actions, dt)
 //   seen    : { point } if the player is visible this tick, else null
-//   actions : { fire(e), move(e, dx, dz) -> metres actually moved, path(e, goal, snap) -> waypoints | null,
+//   actions : { fire(e, point), move(e, dx, dz) -> metres actually moved, path(e, goal, snap) -> waypoints | null,
 //               doorAhead(e, dirX, dirZ) -> a shut door in the way | null, openDoor(e, door) }  (the manager supplies these)
 export function stepEnemy(e, seen, actions, dt) {
   if (!e.alive) return;
@@ -47,7 +47,7 @@ export function stepEnemy(e, seen, actions, dt) {
       if (seen) {
         const facing = Math.abs(angleDiff(e.yaw, want)) <= def.fire.facingTolerance;
         if (facing && e.fireCooldown <= 1e-6) {
-          actions.fire(e);
+          actions.fire(e, seen.point);
           e.fireCooldown += 60 / def.fire.rpm;
         }
       } else if (e.lostTime > def.loseSightSeconds) {

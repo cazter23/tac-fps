@@ -1,6 +1,7 @@
 // Player movement rules: walls stop you, doorways let you through, vault/crouch/lean
 // respect the geometry. These are outcomes, not feel — speeds and timings aren't tested.
 import { test } from 'node:test';
+import { fitsAt } from '../src/world/collision.js';
 import assert from 'node:assert/strict';
 import { makeHeadlessGame, createScriptedInput, run, testMap } from './helpers/headlessGame.js';
 
@@ -77,4 +78,20 @@ test('leaning into an adjacent wall keeps the eye off it', () => {
   const wallFace = 0.4;
   assert.ok(p.leanReach > 0 && p.leanReach < p.stats.lean.offset, `reach ${p.leanReach}`);
   assert.ok(p.pos.x + p.leanReach <= wallFace - p.stats.lean.wallMargin + 1e-6);
+});
+
+test('the graybox east-window vault clears the sill and lintel on every tick', () => {
+  const input = createScriptedInput();
+  const g = makeHeadlessGame({ input });
+  const p = g.player;
+  p.respawn({ x: -2.5, z: 8, yaw: Math.PI / 2 });
+  input.tap('vault');
+  g.update();
+  assert.ok(p.vault?.crouch);
+  for (let i = 0; i < Math.ceil(p.stats.vault.duration / g.dt) + 1; i++) {
+    g.update();
+    assert.ok(fitsAt(g.world, p.pos.x, p.pos.y, p.pos.z, p.stats.body.radius, p.height()));
+  }
+  assert.equal(p.vault, null);
+  assert.ok(p.pos.x < -3.5);
 });
