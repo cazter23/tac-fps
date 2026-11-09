@@ -72,3 +72,12 @@ test('rejects a repeated exotic even if slots and budget permit it', () => {
   assert.deepEqual(validateLoadout(loadout(['arc-prototype', 'arc-prototype']), equipped, loadMission('hvt-01')).errors,
     ['Carry at most one Arc prototype.']);
 });
+
+test('a loadout can equip either peek perk by itself', () => {
+  const state = { ...equipped, unlockedPerks: ['quick-peek', 'steady-peek'] };
+  for (const perk of state.unlockedPerks) {
+    assert.deepEqual(validateLoadout({ ...loadout(), perks: [perk] }, state, coldSignal).errors, []);
+  }
+  assert.deepEqual(validateLoadout({ ...loadout(), perks: state.unlockedPerks }, state, coldSignal).errors,
+    ['Quick Peek and Steady Peek cannot be equipped together.']);
+});
