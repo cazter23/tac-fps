@@ -13,6 +13,35 @@ Format:
 
 ---
 
+## 2026-11-09 — MapGraph and Nightingale (Codex)
+
+- Done. Merged four MapGraph implementation commits into main. Nightingale
+  validates with no errors or warnings and has two traversable entrances per
+  room, two separate basement stairs, and the preview mission's nine guards,
+  patrols, and entry and extraction coordinates. The graph places the hostage
+  in the main building's holding room at floor −1, Y = −3.2 m.
+- Shared files touched. CONTRACTS.md owns MapGraph, its derived records, and the
+  AmbientEmitter schema. Generators and TVs use a position and radius. Rain
+  and wind use a floor and footprint. Omitted gain defaults to 1. AGENTS.md
+  lists the mapgraph lane. Config sets the corridor warning limit and authors
+  the graph and its preview mission placement data.
+- Builder handoff. Validate the graph, then use `deriveWalls` for wall boxes.
+  Segments give world-space axis, centreline, length bounds, thickness and Y
+  bounds. Place hinged leaves from door portals and keep sills and lintels
+  from the wall output. Use floor outlines and cover footprints for slabs and
+  props. Use stair portal landings and width for the stair run and cutouts.
+  The current builder assembles shells and building-local partitions, with a
+  single ground box, door slabs based at Y = 0, and navigation at one height.
+  The graph builder needs floor-aware slabs with a basement opening,
+  vertically offset door colliders and sound origins, and navigation keyed by
+  floor with stair links. Use `standable` to preserve the authored cover intent
+  when adapting props to collision. Feed the shared emitters to the audio adapter.
+- Verified. All 271 tests passed after integrating the stealth work. The
+  production build passed with the existing Vite chunk-size warning. Both
+  preview floors rendered in Chrome with the expected stairs and markers.
+- Try it. Run `npm run dev` and open `/src/mapgraph/nightingale.html`. Use the
+  floor selector to switch between the compound and the basement.
+
 ## 2026-11-09 — Compound alert and stealth debrief (Codex)
 
 - Done. Added the compound alert dial, interruptible call-ins, scheduled mission
