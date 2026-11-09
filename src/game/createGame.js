@@ -4,7 +4,10 @@
 import { config as defaultConfig } from '../config/index.js';
 import { createEventBus } from './events.js';
 import { nullInput } from '../core/input.js';
-import { createRng, dirFromYawPitch } from '../core/math.js';
+import { createRng, dirFromYawPitch, forwardFromYaw } from '../core/math.js';
+import { fitsAt, raycast, supportHeight } from '../world/collision.js';
+import { hasLineOfSight, yawTo } from '../enemies/ai/perception.js';
+import { createPlayerHealth, wirePlayerHealth } from '../player/health.js';
 import { buildWorld } from '../world/blocks.js';
 import { createPlayerStats } from '../player/stats.js';
 import { createPlayerController } from '../player/controller.js';
@@ -29,7 +32,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
   const recoil = createRecoil(rng);
   // What enemies perceive and shoot at. Head = the (leaned) eye, so peeking a corner shows it.
   const playerTarget = {
-    alive: () => true,
+    alive: () => g.state === 'playing',
     head() {
       const v = g.viewPose(1);
       return { x: v.x, y: v.y, z: v.z };
@@ -60,6 +63,8 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     recoil,
     weapon,
     enemies,
+    health: createPlayerHealth(config.feel.health.max),
+    state: 'playing',   // 'playing' | 'dead' — see player/health.js
     dt: 1 / config.game.tickRate,
     tick: 0,        // fixed ticks run so far
     time: 0,        // simulated seconds
@@ -84,8 +89,50 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
       return { origin: { x: v.x, y: v.y, z: v.z }, dir: dirFromYawPitch(v.yaw, v.pitch) };
     },
 
+    // Back to the start after dying: player, gun, health and enemies. (Debug-spawned enemies go.)
+    restart() {
+      player.respawn(world.map.playerSpawn);
+      recoil.reset();
+      weapon.reset();
+      g.health.hp = g.health.max;
+      enemies.clear();
+      if (devEnemies) spawnDevEnemies();
+      g.state = 'playing';
+      events.emit('player-respawned', {});
+    },
+
+    // Debug hooks for main.js's debug keys and for tests. Never used by gameplay.
+    debug: {
+      toggleGod() {
+        g.health.god = !g.health.god;
+        return g.health.god;
+      },
+      // An enemy on the ground ahead of you, in plain view (nearer if something is in the way).
+      // facing 'away' = back turned, unaware; 'player' = looking right at you.
+      spawnEnemy({ archetype = 'guard', distance = 8, facing = 'away' } = {}) {
+        const body = config.enemies[archetype].body;
+        const f = forwardFromYaw(player.yaw);
+        for (let d = distance; d >= 2; d -= 0.5) {
+          const x = player.pos.x + f.x * d;
+          const z = player.pos.z + f.z * d;
+          const y = supportHeight(world, x, z, body.radius, player.pos.y + 0.5);
+          if (y === -Infinity || !fitsAt(world, x, y, z, body.radius, body.height)) continue;
+          const eye = g.aim().origin;
+          if (!hasLineOfSight((o, dir, max) => raycast(world, o, dir, max), eye, { x, y: y + body.eye, z })) continue;
+          const position = { x, y, z };
+          return enemies.spawn({ archetype, position, yaw: facing === 'player' ? yawTo(position, player.pos) : player.yaw });
+        }
+        return null;
+      },
+      clearEnemies: () => enemies.clear(),
+    },
+
     update(dt = g.dt) {
-      for (const system of systems) system.update(g, dt);
+      if (g.state === 'dead' && g.input.actionPressed('reload')) g.restart();   // R after dying
+      for (const system of systems) {
+        if (g.state === 'dead' && system !== enemies) continue;   // dead: only the world carries on
+        system.update(g, dt);
+      }
       g.input.endTick();
       g.tick += 1;
       g.time += dt;
@@ -95,7 +142,11 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
   // Update order: move first, then shoot from where you now are, then settle the kick.
   systems.push(player, weapon, recoil, enemies);
 
-  if (devEnemies) for (const s of config.game.devSpawns) enemies.spawn(s);
+  function spawnDevEnemies() {
+    for (const s of config.game.devSpawns) enemies.spawn(s);
+  }
+  wirePlayerHealth(g);
+  if (devEnemies) spawnDevEnemies();
 
   return g;
 }
