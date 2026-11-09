@@ -13,6 +13,70 @@ Format:
 
 ---
 
+## 2026-11-09 — Synthesized audio and audition page (Codex)
+
+- Done. Added browser Web Audio playback with 18 tactical cues, seeded variation,
+  HRTF positioning, independent saved mix controls, MapGraph point and floor-area
+  ambience, and the operations-room bed. Merged audio-synth after the alert and
+  MapGraph integrations. Legacy graybox audio can be wired in immediately.
+- Shared files touched. AGENTS.md and CLAUDE.md assign playback to Codex and
+  game wiring to Claude. CONTRACTS.md adds playback hints to SoundEvent,
+  the guard-bark event, and the Effects and Ambience settings. Added audio bank
+  and demo tuning, settings config, and the Vite preview entry. MapGraph's
+  AmbientEmitter records pass directly to playback.
+- Verified. All 283 headless tests passed and the production build succeeded
+  with the existing Vite game chunk-size warning. Chrome verified gesture
+  activation, every cue button, listener movement and heading, door speed,
+  the four map emitter toggles, and the hub toggle. Checked the merged
+  Nightingale emitter against the playback reader.
+- Try it. From the audio-synth worktree, run `npm run dev` and open
+  [the audio audition page](http://localhost:5173/src/audio/demo.html).
+
+### Claude handoff for `src/main.js`
+
+Add these imports.
+
+```js
+import { createAudio } from './audio/audioPlayer.js';
+import { getSettings } from './settings/settings.js';
+```
+
+Add this immediately after `createGame`.
+
+```js
+let listenerPose = game.viewPose();
+const audio = createAudio(game.events, () => listenerPose, { getSettings });
+```
+
+In `render(alpha, frameSeconds)`, add these lines after
+`const pose = game.viewPose(alpha);`.
+
+```js
+listenerPose = pose;
+audio.update();
+```
+
+Add this as the first line of `lockPointer()`, in the click handler's activation
+window before the first `canvas.requestPointerLock()`.
+
+```js
+void audio.unlock();
+```
+
+When the live runner selects a MapGraph, pass its emitters and use the runner's
+active floor index in the pose assignment above.
+
+```js
+audio.setAmbience({ emitters: mapGraph.ambientEmitters });
+// In render(), in place of listenerPose = pose
+listenerPose = { ...pose, floor: activeFloor };
+```
+
+Use `audio.setAmbience({ hub: true })` on entering the operations room and
+`audio.setAmbience()` to clear ambience. The awareness producer can emit
+`guard-bark` with a world position and `mutter`, `question`, or `shout` intensity.
+The door and footstep producers can opt into the documented playback hints.
+
 ## 2026-11-09 — MapGraph and Nightingale (Codex)
 
 - Done. Merged four MapGraph implementation commits into main. Nightingale
