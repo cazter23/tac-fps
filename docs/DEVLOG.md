@@ -35,6 +35,62 @@ Format:
   Committed only my hunk of `src/main.js` — the in-progress door/footstep work in the
   working tree was left uncommitted and untouched.
 
+## 2026-11-08 — M2: something shoots back (Claude Code, Sonnet) — branch `core`
+- Did: merged `ui-logic` into `core` first (e33a1b5; only DEVLOG conflicted, all entries kept) so
+  `soundModel.hearersOf` is Codex's real one. Then three commits:
+  1. **Enemy.** `config/enemies.js` → `guard`. Pure `enemies/ai/perception.js` (cone, line of
+     sight with the raycast passed in, head + torso sight points so peeking a corner counts, reaction
+     timer), `ai/stateMachine.js` (idle → engage; alert → investigate → search → idle), `ai/aim.js`
+     (aim error as a random point in a cone), `enemyManager.js`. Enemy bullets are rays with aim error
+     tested against the player's cylinder (new `rayVsCylinder` in `world/collision.js`) and walls;
+     misses leave hit marks. Player bullets hit enemies via `hitscan` (`actor-hit` event).
+  2. **Lethality.** Player 100 hp, guard hit 50 → two hits. Rifle (100) kills a guard in one, pistol
+     (60) in two. `player/health.js`: every death goes through `onPlayerDown(g)`; `g.state` is
+     `'playing' | 'dead'`; dead freezes player + gun; R (the reload action) → `g.restart()`.
+     Debug (`g.debug`, keys in `main.js`): **F2** spawn unaware guard ahead, **F7** hostile guard,
+     **F4** god mode, **F6** clear guards.
+  3. **Hearing.** `weapons/noise.js` (shots, suppressed, reload, enemy gunfire), `player/footsteps.js`
+     (one per 1.7 m; slow-walk scaled by `slowWalkFootstepScale`), `world/door.js` (+ `doorView.js`):
+     three doors in the gray box; **F** opens/closes (quiet), **X** kicks (loud, provisional key).
+     Enemy manager listens to `sound`, asks `hearersOf`, and `hearSound` turns the enemy toward it,
+     then it walks there, searches, and goes back to idle. Seeing the player beats hearing.
+  Tests: 71 green (perception with fake raycast, reaction delay, aim error bounds, both-way lethality,
+  death/restart, noise sources, door blocking sight, hearing → turn → investigate). Hearing/LOS/reaction
+  tests were mutation-checked (break the code, watch them fail).
+- Try it: `npm run dev`, click to lock. Three guards are placed (`config/game.js` → `devSpawns`): house-a's
+  back room (watching its inner door), the shed (watching its door), and the yard north of the cover
+  crates. Guard colour = state: grey idle, pale while it's spotting you (the reaction delay), amber
+  alerted/investigating, red engaged. F3 lists their states.
+  Pay attention to: does peeking a corner (Q/E) feel scary — can you shoot first in the 0.4 s reaction
+  window? Fire a shot from the yard: do the guards inside turn toward it? Kick a door (X) near house-a:
+  the back-room guard should react from ~8 m. Slow-walk (Shift) vs walk past a guard blind to you:
+  footsteps only reach 4 m (1.6 m slow) so they rarely matter yet. F4 for god mode while tuning.
+  Knobs: `config/enemies.js` (`reactionSeconds`, `fire.aimError`, `fire.rpm`, `vision`),
+  `config/audio.js` (radii, `footstepStride`), `config/feel.js` (`health.max`, `interact`).
+- Next: M3 — patrol routes, pathfinding or at least door-aware investigating, slow/kick door opening
+  with real swing, a cowering civilian.
+- Half-finished / watch out:
+  - Feel not judged by a human yet: I checked it headless and by stepping the sim in the preview pane.
+  - Investigating is a straight-line walk; it gives up when blocked (a guard that hears a kick from
+    the next room just stands at the wall, then searches). Enemies can't open doors.
+  - An open door just disappears (placeholder visual). Closing a door on someone pushes them out.
+  - Engaged enemies stand and shoot; after 1.2 s blind they investigate where they last saw you.
+  - No headshots, no cover use, one hit cylinder per body. Crouch isn't quieter.
+  - Kick key `X` is provisional: DESIGN.md still hasn't decided hold-F vs a dedicated key.
+  - The Browser pane pauses `requestAnimationFrame` while hidden, so HUD text can look stale there.
+  - The working tree was shared with another session (asset loading: `weapons/viewModel.js`,
+    `config/assets.js`, `config/index.js`, `src/assets/`, `public/`, one line in `main.js`). I did not
+    commit any of it.
+- **For Codex (not touched, `src/sound/`):** `hearersOf` is distance only, so a gunshot is "heard" through
+  walls at full strength. Wall/door occlusion (a closed door should dampen loudness) is the obvious next
+  upgrade; the event shape can stay. Also: events carry an optional `source`; objectives can now
+  listen for `entity-died` with `entity: 'player'` or a guard id, and `player-died`.
+- Shared files touched: `config/enemies.js`, `config/audio.js` (+`footstepStride`, `footstepMinSpeed`),
+  `config/feel.js` (+`health`, `interact`), `config/controls.js` (`kick` → X, provisional),
+  `config/game.js` (+`devSpawns`), `config/render.js` (+`colors.door`), `config/maps/graybox.js`
+  (+`doors`), `game/events.js` (new events), `index.html` (HUD styles). CONTRACTS.md: Map gained
+  `doors`; SoundEvent gained optional `source`.
+
 ## 2026-11-08 — M1: fire discipline (Claude Code, Opus) — branch `core`
 - Did: made sustained full-auto a bad idea, per owner feedback ("too easy to spray").
   - Fire selector: rifles start on **semi**; **B** cycles semi ↔ auto (`fire-mode` action,

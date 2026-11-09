@@ -22,6 +22,7 @@ export const render = {
     interior: 0x9c9890,
     roof: 0x5e626a,
     prop: 0x7a6a55,
+    door: 0x6b4f35,
   },
   hitMarks: {
     max: 256,              // oldest marks are recycled

@@ -10,6 +10,7 @@ import { createWorldView } from './world/worldView.js';
 import { createHitMarksView } from './weapons/hitMarksView.js';
 import { createViewModel } from './weapons/viewModel.js';
 import { createEnemyView } from './enemies/enemyView.js';
+import { createDoorView } from './world/doorView.js';
 
 const app = document.getElementById('app');
 const hud = document.getElementById('hud');
@@ -48,13 +49,15 @@ createWorldView(scene, game.world, config.render);
 createHitMarksView(scene, game.events, config.render.hitMarks);
 const viewModel = createViewModel(camera, game, config.render, config.assets);
 const enemyView = createEnemyView(scene, game);
+const doorView = createDoorView(scene, game.doors, config.render);
+game.events.on('door-changed', (e) => doorView.sync(e));
 
 // --- pointer lock --------------------------------------------------------------------
 const overlay = el('div', 'overlay', `
   <div class="title">GRAY BOX</div>
   <div class="hint">Click to play</div>
   <div class="keys">WASD move · Shift slow-walk · C crouch · Q/E lean · Space vault<br>
-  Click fire · B semi/auto · R reload (or restart when dead) · Esc release mouse<br>
+  Click fire · B semi/auto · R reload (or restart when dead) · F open/close door · X kick door (provisional) · Esc release mouse<br>
   Debug: F2 spawn guard ahead (unaware) · F7 spawn guard (hostile) · F4 god mode · F6 clear guards · F3 readout</div>`);
 hud.appendChild(overlay);
 

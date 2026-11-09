@@ -6,6 +6,10 @@ export const feel = {
   health: {
     max: 100,                 // an enemy hit does config/enemies.js → fire.damage (50): two hits
   },
+  interact: {
+    reach: 1.8,               // metres to a door you can open / kick
+    facingDegrees: 70,        // …and it must be within this angle of where you look
+  },
   look: {
     sensitivity: 0.0022,      // radians per mouse pixel
     pitchLimit: 1.5,          // ~86°, up and down
