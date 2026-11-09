@@ -151,9 +151,20 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
         const seen = player.alive()
           ? perceiveTarget({ raycast, eye: e.eye(), yaw: e.yaw, vision: e.def.vision, points })
           : null;
+        const sightLost = e.playerVisible && !seen;
+        e.playerVisible = !!seen;
         if (seen) lastKnownPlayer = { ...seen.point };
         syncOrder(e);
+        const wasInvestigating = e.state === 'investigate' || e.state === 'search';
+        const investigationPosition = e.heardAt;
         stepEnemy(e, seen, actions, dt);
+        if (wasInvestigating && ['idle', 'patrol', 'engage'].includes(e.state)) {
+          events.emit('investigation-ended', {
+            entity: e.id, foundCause: e.state === 'engage',
+            position: { ...(e.state === 'engage' ? e.lastSeen : investigationPosition) },
+          });
+        }
+        if (sightLost) events.emit('player-sight-lost', { entity: e.id, position: { ...e.lastSeen } });
       }
     },
   };

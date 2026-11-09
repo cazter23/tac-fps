@@ -63,8 +63,8 @@ takedown producers still need wiring. Entity references are mission-scoped IDs.
 | `guard-bark` | `{ position, intensity }` | Playback accepts `'mutter' \| 'question' \| 'shout'` for intensity. The awareness producer is planned. |
 | `body-found` | `{ entity, foundBy }` | Guard `foundBy` discovers the dead or unconscious guard `entity`. Emit at discovery. |
 | `checkin-missed` | `{ entity }` | The scheduled radio check-in passes without a response from this guard. |
-| `investigation-ended` | `{ entity, foundCause }` | Guard `entity` finishes investigating. Set `foundCause` to false when the guard failed to find the cause. |
-| `player-sight-lost` | `{ entity }` | This guard glimpsed the player and then lost sight before confirming the sighting. |
+| `investigation-ended` | `{ entity, foundCause, position? }` | Guard `entity` finishes investigating. Set `foundCause` to false when the guard failed to find the cause. |
+| `player-sight-lost` | `{ entity, position? }` | This guard loses sight of the player after a glimpse or confirmed contact. Position is the last seen point. |
 | `unsuppressed-shot-reacted` | `{ entity, position? }` | This guard reacts to an unsuppressed gunshot. Position is the sound origin. Emit on the guard reaction. |
 | `callin-started` | `{ entity }` | This guard starts an interruptible radio call. |
 | `callin-interrupted` | `{ entity }` | This guard's active call is stopped before it finishes. |
