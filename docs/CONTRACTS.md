@@ -249,6 +249,30 @@ first-occurrence order. Multipliers stack on existing finite numeric stats,
 and the last distinct perk to set a flag wins. Missing stats and unknown IDs
 are skipped. The caller supplies the perk IDs to apply.
 
+## Settings
+
+```js
+{
+  mouseSensitivity: 0.0022,        // radians per mouse pixel
+  invertY: false,
+  fov: 75,                         // vertical degrees
+  volume: 1,                       // normalized master volume
+  leanMode: 'hold' | 'toggle',
+  crouchMode: 'hold' | 'toggle',
+  keybindings: { reload: ['KeyT'] } // overrides by action, with ordered code lists
+}
+```
+
+Import `getSettings()` from `settings/settings.js` to read a fresh snapshot.
+`updateSettings(patch)` saves a partial update and returns the validated snapshot.
+A supplied `keybindings` object replaces the stored overrides. Each action's
+list replaces its defaults, and an empty list unbinds the action. Settings
+use a separate storage key from the profile and the same storage adapter.
+For tests, `createSettings(storage)` returns the same pair of methods with
+an injected adapter. Missing or unreadable settings use defaults. Invalid
+fields use their defaults and finite slider values clamp to configured bounds.
+Writes propagate storage failures.
+
 ## ProgressionState (the saved profile)
 
 Pure data, persisted (localStorage to start). Produced + consumed by `progression/*`;
