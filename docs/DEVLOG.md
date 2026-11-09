@@ -13,6 +13,64 @@ Format:
 
 ---
 
+## 2026-11-08 — M3: room-clearing loop (Claude Code, Sonnet) — branch `core`
+- Did: four commits, each with `npm test` + `npm run build` green (108 tests now).
+  1. **Patrols.** `config/missions/graybox-dev.js` is a real Mission-shaped dev mission (replaces
+     `config.game.devSpawns`; `game.devMission` names it). `createGame({ mission })` spawns its
+     `enemySpawns` / `civilianSpawns`, also on restart. A guard with a `patrolRoute` (looped
+     `{x, z, wait?, yaw?}`) walks it, stands at waypoints, is interrupted by noise, and after
+     investigate → search goes back to the waypoint it was heading to. New `patrol` AI state.
+  2. **Navigation.** `world/navGrid.js`: lazy 0.25 m grid inflated by the guard's radius, 8-way A* to
+     any free cell near the target with a clear line to it, string-pulled. Investigate and patrol walk
+     paths, re-route when stuck, give up (search at once) when there is no way there. `g.nav`.
+  3. **Doors.** `world/door.js` is a hinged leaf with an angle. F: slow swing (1.2 s), quiet. X: kick,
+     fast (0.25 s), loud. Swings away from whoever opened it, is 4 collision/sight boxes while it
+     moves, stops at a body in its way. Guards route through shut doors (small cost), stop, pause 0.4 s,
+     open them (their noise, `source` = the guard) and wait for the leaf to clear. `doorView.js` rotates
+     a pivot to the logic's angle.
+  4. **Civilian.** `enemies/civilian.js`, `civilianManager.js`, `civilianView.js`. Cowers (crouched hit
+     cylinder 1.0 m, back turned, stays down) at gunshots (anyone's), kicks, or seeing you within 7 m
+     in its view. Player bullets kill it: `civilian-died` + `entity-died`. Guards' bullets only ever
+     go for the player.
+- Try it: `npm run build`, then `npm run dev`, click to lock, **F3** for guard states, **F4** god mode.
+  Four guards, one civilian:
+  - **guard-yard** loops the yard (z −2…6, x ±1.5) between house-a and house-b. Watch from the south
+    gate: does his turn at the far corners give you a window to cross?
+  - **guard-hall** walks house-b's hallway (z −5, x 5…13.5), passing the doorways of both back rooms.
+  - **guard-house-a** walks between house-a's back and front rooms through the shut inner door:
+    he stops, pauses, opens it and goes through. Stand in the front room, shut (F) the door behind
+    him, wait.
+  - **guard-shed** stands watch (no route). The **civilian** is in house-b's west room (x 4.6, z −10.8):
+    he stays standing until a shot, a kick or he sees you close; then crouches facing away.
+  Things to check: kick (X) house-a's front door from the yard — the house-a guard should come
+  *through* the building (inner door), not round the outside. Open a door with F and watch it swing
+  away from you; walk into the swing (it stops). Shoot into the air near the civilian, then look for
+  his smaller hit cylinder.
+  Knobs: `config/feel.js` → `doors` (`openSeconds`, `kickSeconds`), `config/enemies.js` →
+  `guard.patrol` (`speed`, `waitSeconds`), `guard.nav` (door pause, stuck handling), `civilian`
+  (`vision.range`, `cowerHeight`, `scaredBy`), `config/nav.js` (`doorPenalty`, cell).
+- Next: M4 (drone, objectives wiring) or tune M3 by playing. A closed-door-aware `soundModel` is still
+  the obvious Codex follow-up (a shut door should muffle noise); the stealth/awareness meter is still
+  parked per DESIGN.md.
+- Half-finished / watch out:
+  - Feel not judged by a human: verified headless, plus one preview-pane check of the swing and the
+    cower pose (that pane pauses rendering while hidden, so frames can look stale).
+  - Guards open doors but never close them; patrol lanes through doors leave them open.
+  - Navigation grid is built once; the swinging leaf of an OPEN door is not in it (open leaf hugs the
+    jamb, so it only narrows the doorway by ~0.1 m).
+  - Nav uses one grid sized for guards; civilians don't path. `behavior: 'flee'` acts as `cower`.
+  - Civilian doesn't block bullets or sight for guards; guards ignore it entirely. Cowering is
+    permanent, there is no calming down.
+  - Kick key `X` is still provisional. `investigateTimeoutSeconds` went 15 → 30 because routes round
+    walls can be long.
+  - Changed M2 test assumptions on purpose: the hearing test used to expect a guard to stall at the wall;
+    now a guard walks round it, so that guard is made blind in the test.
+- Shared files touched: `config/game.js` (`devSpawns` → `devMission`), `config/enemies.js` (+`guard.nav`,
+  `guard.patrol`, `civilian`; investigate timeout), `config/feel.js` (+`doors`), new `config/nav.js`
+  (+ `config/index.js`), `config/missions/` (+`graybox-dev.js`), `game/events.js` (+4 civilian events),
+  `docs/CONTRACTS.md` (`patrolRoute`, door `hinge` + leaf boxes, civilianSpawns), `docs/ARCHITECTURE.md`
+  (folder map). Not touched: `src/ui`, `src/mission`, `src/progression`, `src/sound`.
+
 ## 2026-11-08 — Note: first playtest + load-bearing numbers (Claude Code, Sonnet) — branch `core`
 - Did: docs only. Owner played M1/M2 and says movement and gun feel good for now (first human
   judgment; earlier entries were checked headless only). Good enough to move on; no polishing before M3.
