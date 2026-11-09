@@ -19,6 +19,16 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
     reloadLeft: 0,        // seconds of reload remaining (0 = not reloading)
     shotsFired: 0,
 
+    // Fresh start: full mag, full spares, default fire mode (restart after death).
+    reset() {
+      w.mode = def.fireModes[0];
+      w.ammo = def.magazine;
+      w.mags = Array.from({ length: def.spareMags }, () => def.magazine);
+      w.cooldown = 0;
+      w.reloadLeft = 0;
+      w.shotsFired = 0;
+    },
+
     reloading() {
       return w.reloadLeft > 0;
     },

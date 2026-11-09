@@ -42,6 +42,23 @@ export function createPlayerController({ world, stats, spawn }) {
       p.pitch = clamp(p.pitch + dPitch, -stats.look.pitchLimit, stats.look.pitchLimit);
     },
 
+    // Back to a spawn point, standing, nothing in motion (restart after death).
+    respawn(at) {
+      pos.x = at.x; pos.y = at.y ?? 0; pos.z = at.z;
+      vel.x = vel.y = vel.z = 0;
+      prev.x = pos.x; prev.y = pos.y; prev.z = pos.z;
+      p.yaw = at.yaw ?? 0;
+      p.pitch = 0;
+      p.crouched = false;
+      p.wantCrouch = false;
+      p.onGround = true;
+      p.eye = prev.eye = stats.body.standEye;
+      p.lean = prev.lean = 0;
+      p.leanReach = prev.leanReach = 0;
+      p.vault = null;
+      p.speed = 0;
+    },
+
     update(g, dt) {
       const input = g.input;
       prev.x = pos.x; prev.y = pos.y; prev.z = pos.z;

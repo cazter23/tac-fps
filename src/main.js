@@ -54,7 +54,8 @@ const overlay = el('div', 'overlay', `
   <div class="title">GRAY BOX</div>
   <div class="hint">Click to play</div>
   <div class="keys">WASD move · Shift slow-walk · C crouch · Q/E lean · Space vault<br>
-  Click fire · B semi/auto · R reload · F3 debug · Esc release mouse</div>`);
+  Click fire · B semi/auto · R reload (or restart when dead) · Esc release mouse<br>
+  Debug: F2 spawn guard ahead (unaware) · F7 spawn guard (hostile) · F4 god mode · F6 clear guards · F3 readout</div>`);
 hud.appendChild(overlay);
 
 let locked = false;
@@ -79,12 +80,37 @@ window.addEventListener('contextmenu', (e) => e.preventDefault());
 hud.appendChild(el('div', 'crosshair'));
 const ammo = el('div', 'ammo');
 hud.appendChild(ammo);
+const health = el('div', 'health');
+hud.appendChild(health);
+const hurt = el('div', 'hurt');
+hud.appendChild(hurt);
+const deadScreen = el('div', 'dead', '<div class="title">YOU DIED</div><div class="hint">press R</div>');
+hud.appendChild(deadScreen);
+game.events.on('player-damaged', () => {
+  hurt.style.transition = 'none';
+  hurt.style.opacity = '1';
+  void hurt.offsetWidth;                       // restart the fade
+  hurt.style.transition = 'opacity 0.7s ease-out';
+  hurt.style.opacity = '0';
+});
+game.events.on('player-died', () => { deadScreen.style.display = 'flex'; });
+game.events.on('player-respawned', () => { deadScreen.style.display = 'none'; });
 const debug = el('div', 'debug');
 debug.style.display = 'none';
 hud.appendChild(debug);
 
-// Debug keys (raw codes are allowed here, and only here).
+// Debug keys (raw codes are allowed here, and only here). The logic is in game.debug.
 window.addEventListener('keydown', (e) => {
+  const debugKeys = {
+    F2: () => game.debug.spawnEnemy({ facing: 'away' }),      // an unaware guard ahead
+    F7: () => game.debug.spawnEnemy({ facing: 'player' }),    // a guard already looking at you
+    F4: () => game.debug.toggleGod(),
+    F6: () => game.debug.clearEnemies(),
+  };
+  if (debugKeys[e.code]) {
+    e.preventDefault();
+    debugKeys[e.code]();
+  }
   if (e.code === 'F3') {
     e.preventDefault();
     debug.style.display = debug.style.display === 'none' ? 'block' : 'none';
@@ -94,6 +120,8 @@ window.addEventListener('keydown', (e) => {
 function updateHud() {
   const w = game.weapon;
   const mags = `${w.mags.length} mag${w.mags.length === 1 ? '' : 's'}`;
+  health.textContent = `HP ${game.health.hp}${game.health.god ? '  GOD' : ''}`;
+  health.classList.toggle('low', game.health.hp <= game.health.max / 2);
   ammo.textContent = `${w.mode.toUpperCase()}   ${w.reloading() ? 'RELOADING' : `${w.ammo} / ${w.def.magazine}`}   ${mags}`;
   if (debug.style.display !== 'none') {
     const p = game.player;

@@ -121,11 +121,14 @@ test('rayVsCylinder: side, top cap, miss, behind, range, and starting inside', (
 // --- the whole thing, headless --------------------------------------------------------------------------
 
 // Player at the origin facing −Z; the guard 10 m north, facing the player (south = yaw π).
-function arena({ walls = [], guardYaw = Math.PI, guard = { x: 0, z: -10 }, tweak } = {}) {
+// The player is in god mode by default so these tests can watch the guard keep firing; the
+// lethality rules (two hits and you are down) are in lethality.test.js.
+function arena({ walls = [], guardYaw = Math.PI, guard = { x: 0, z: -10 }, tweak, god = true } = {}) {
   const cfg = structuredClone(config);
   tweak?.(cfg.enemies.guard);
   const input = createScriptedInput();
   const g = makeHeadlessGame({ config: cfg, input, map: testMap({ walls }) });
+  g.health.god = god;
   const e = g.enemies.spawn({ archetype: 'guard', position: guard, yaw: guardYaw });
   const shots = [];
   g.events.on('enemy-shot', (s) => shots.push({ ...s, time: g.time }));

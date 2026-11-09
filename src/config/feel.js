@@ -3,6 +3,9 @@
 //   __game.game.player.stats.move.walkSpeed = 3
 // Units: metres, seconds, radians.
 export const feel = {
+  health: {
+    max: 100,                 // an enemy hit does config/enemies.js → fire.damage (50): two hits
+  },
   look: {
     sensitivity: 0.0022,      // radians per mouse pixel
     pitchLimit: 1.5,          // ~86°, up and down

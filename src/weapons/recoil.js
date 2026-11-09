@@ -36,6 +36,12 @@ export function createRecoil(rng) {
       return { pitch: up * (1 - def.recover), yaw: side * (1 - def.recover) };
     },
 
+    reset() {
+      r.pitch = r.yaw = r.prevPitch = r.prevYaw = 0;
+      r.stringShots = 0;
+      sinceShot = Infinity;
+    },
+
     update(_g, dt) {
       r.prevPitch = r.pitch;
       r.prevYaw = r.yaw;
