@@ -7,7 +7,8 @@
 import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.js';
 import { createEnemy } from './enemy.js';
 import { perceiveTarget } from './ai/perception.js';
-import { stepEnemy } from './ai/stateMachine.js';
+import { stepEnemy, hearSound } from './ai/stateMachine.js';
+import { hearersOf } from '../sound/soundModel.js';
 import { applyAimError, dirBetween } from './ai/aim.js';
 import { pushOut } from '../world/collision.js';
 
@@ -84,6 +85,15 @@ export function createEnemyManager({ world, events, rng, defs, player }) {
       }
     },
   };
+
+  // Anything noisy: ask the sound model who hears it, and turn those enemies toward it.
+  // (The emitter never hears its own noise; engaged enemies ignore it — see hearSound.)
+  events.on('sound', (sound) => {
+    const listeners = list.filter((e) => e.alive && e.id !== sound.source);
+    for (const { enemyId, position } of hearersOf(sound, listeners)) {
+      hearSound(list.find((e) => e.id === enemyId), position);
+    }
+  });
 
   // A player bullet found an enemy.
   events.on('actor-hit', ({ actorId, damage }) => {

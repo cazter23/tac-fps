@@ -24,6 +24,7 @@ export function createWorldView(scene, world, render) {
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const group = new THREE.Group();
   for (const b of world.boxes) {
+    if (b.kind === 'door') continue;   // drawn (and hidden when open) by doors/doorView
     const mesh = new THREE.Mesh(unitBox, materials[b.kind] ?? materials.wall);
     mesh.scale.set(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z);
     mesh.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);

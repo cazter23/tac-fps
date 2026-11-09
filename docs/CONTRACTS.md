@@ -56,7 +56,10 @@ Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
     openings: { north: [Opening], south: [...], east: [...], west: [...] },
     interior: [ { x1, z1, x2, z2, openings } ] // building-local, axis-aligned
   } ],
-  boxes: [ { x, z, y?, width, depth, height, kind: 'prop' } ]   // x/z = centre, y = base
+  boxes: [ { x, z, y?, width, depth, height, kind: 'prop' } ],  // x/z = centre, y = base
+  doors: [ { id, x, z, width, height, thickness, axis: 'x' | 'z' } ]   // (added M2) slab sitting in a
+                                               // doorway; x/z = centre, axis = way the width runs.
+                                               // Closed = a 'door' box in the world; open = none.
 }
 // Opening: { at, width, height, sill? }
 //   at = offset of the opening's centre from the wall's midpoint, along +x or +z.
@@ -99,7 +102,9 @@ listens for "I heard something at X" and reacts.
 {
   position: { x, y, z },
   loudness: 18,                  // effective hearing radius in metres
-  type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload'
+  type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload',
+  source: 'player' | <enemy id>  // (added M2, optional) who made it. The enemy manager never lets
+                                 // an enemy hear its own noise. soundModel ignores it.
 }
 
 // soundModel.hearersOf(soundEvent, enemies) -> [{ enemyId, position }]

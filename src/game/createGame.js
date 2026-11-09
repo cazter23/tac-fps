@@ -14,6 +14,9 @@ import { createPlayerController } from '../player/controller.js';
 import { createRecoil } from '../weapons/recoil.js';
 import { createWeapon } from '../weapons/weaponState.js';
 import { createEnemyManager } from '../enemies/enemyManager.js';
+import { createWeaponNoise } from '../weapons/noise.js';
+import { createFootsteps } from '../player/footsteps.js';
+import { createDoors } from '../world/door.js';
 
 // options.input: anything with the input interface (core/input.js); tests pass a scripted one.
 // options.map: Map data to load directly (tests); otherwise config.maps[mapId].
@@ -40,7 +43,16 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     torso: () => ({ x: player.pos.x, y: player.pos.y + player.height() * 0.6, z: player.pos.z }),
     body: () => ({ x: player.pos.x, z: player.pos.z, r: player.stats.body.radius, y0: player.pos.y, y1: player.pos.y + player.height() }),
   };
+  const stats = player.stats;
+  const doors = createDoors({ world, events, audio: config.audio, stats });
   const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget });
+  createWeaponNoise({
+    events,
+    audio: config.audio,
+    weapons: config.weapons,
+    listener: () => ({ x: player.pos.x, y: player.pos.y + 1, z: player.pos.z }),
+  });
+  const footsteps = createFootsteps({ events, audio: config.audio });
   const weapon = createWeapon({
     def: config.weapons[config.defaultWeaponId],
     world,
@@ -63,6 +75,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     recoil,
     weapon,
     enemies,
+    doors,
     health: createPlayerHealth(config.feel.health.max),
     state: 'playing',   // 'playing' | 'dead' — see player/health.js
     dt: 1 / config.game.tickRate,
@@ -140,7 +153,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
   };
 
   // Update order: move first, then shoot from where you now are, then settle the kick.
-  systems.push(player, weapon, recoil, enemies);
+  systems.push(player, footsteps, doors, weapon, recoil, enemies);
 
   function spawnDevEnemies() {
     for (const s of config.game.devSpawns) enemies.spawn(s);
