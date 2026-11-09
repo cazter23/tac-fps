@@ -8,6 +8,7 @@ export const controls = {
   'move-right':   ['KeyD'],
   'fire':         ['Mouse0'],
   'reload':       ['KeyR'],
+  'switch-weapon': ['KeyV'], // Digit1 through Digit4 are reserved for gadget quick-use.
   'fire-mode':    ['KeyB'],  // fire selector: semi ↔ auto
   'slow-walk':    ['ShiftLeft', 'ShiftRight'],
   'lean-left':    ['KeyQ'],

@@ -1,6 +1,7 @@
 // Builds the whole simulation and ticks it. DOM-free and WebGL-free: it runs in Node for
 // tests. main.js calls g.update(g.dt) once per fixed tick. New gameplay systems are created
 // and wired HERE (pushed onto `systems` in the order they should update), never in main.js.
+import { countGadgets } from '../progression/loadoutRules.js';
 import { config as defaultConfig } from '../config/index.js';
 import { createEventBus } from './events.js';
 import { createMissionRunner } from './missionRunner.js';
@@ -24,7 +25,7 @@ import { createNavGrid } from '../world/navGrid.js';
 // options.input: anything with the input interface (core/input.js); tests pass a scripted one.
 // options.map: Map data to load directly (tests); otherwise config.maps[mapId].
 // options.mission: Mission data (CONTRACTS.md). options.insertionId selects a mission entry.
-// options.loadout: Deployed selection. Equipment wiring follows at the loadout checkpoint.
+// options.loadout: Validated gear selection. The sandbox defaults to a single weapon.
 export function createGame({
   config = defaultConfig, input = nullInput, mapId = config.game.startMap, map,
   mission = null, loadout = null, insertionId,
@@ -97,8 +98,8 @@ export function createGame({
     listener: () => ({ x: player.pos.x, y: player.pos.y + 1, z: player.pos.z }),
   });
   const footsteps = createFootsteps({ events, audio: config.audio });
-  const weapon = createWeapon({
-    def: config.weapons[config.defaultWeaponId],
+  const makeWeapon = id => createWeapon({
+    def: config.weapons[id],
     world,
     events,
     recoil,
@@ -107,6 +108,12 @@ export function createGame({
     canFire: () => !player.vault,
     targets: () => [...enemies.hitTargets(), ...civilians.hitTargets()],
   });
+
+  const weapons = {
+    primary: makeWeapon(loadout?.primary ?? config.defaultWeaponId),
+    secondary: loadout?.secondary ? makeWeapon(loadout.secondary) : null,
+  };
+  const carriedGadgets = Object.fromEntries(countGadgets(loadout?.gadgets ?? []));
 
   const g = {
     config,
@@ -119,7 +126,10 @@ export function createGame({
     recoil,
     loadout,
     missionRunner: null,
-    weapon,
+    weapon: weapons.primary,
+    weapons,
+    gadgets: { ...carriedGadgets },
+    consumablesUsed: {},
     enemies,
     civilians,
     doors,
@@ -155,7 +165,11 @@ export function createGame({
       g.missionRunner?.dispose();
       player.respawn(spawn);
       recoil.reset();
-      weapon.reset();
+      weapons.primary.reset();
+      weapons.secondary?.reset();
+      g.weapon = weapons.primary;
+      g.gadgets = { ...carriedGadgets };
+      g.consumablesUsed = {};
       doors.reset();
       g.health.hp = g.health.max;
       enemies.clear();
@@ -211,7 +225,20 @@ export function createGame({
   };
 
   // Update order: move first, then shoot from where you now are, then settle the kick.
-  systems.push(player, footsteps, { update: interact }, doors, weapon, recoil, enemies, civilians);
+  systems.push(player, footsteps, { update: interact }, doors, { update: updateWeapons }, recoil, enemies, civilians);
+
+  function updateWeapons(_g, dt) {
+    const holstered = g.weapon === weapons.primary ? weapons.secondary : weapons.primary;
+    if (holstered) {
+      holstered.cooldown = Math.max(0, holstered.cooldown - dt);
+      if (input.actionPressed('switch-weapon')) {
+        g.weapon.cancelReload();
+        g.weapon = holstered;
+        return;
+      }
+    }
+    g.weapon.update(g, dt);
+  }
 
   function interact() {
     const use = input.actionPressed('interact');

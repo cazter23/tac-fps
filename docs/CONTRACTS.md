@@ -530,8 +530,10 @@ limits live in `config/progression.js`. All selected gear must be owned, fit the
 mission difficulty's equipment budget and slot limit, and satisfy any
 `mission.restrictedGear` exclusions. Each entry uses one slot and its per-unit
 equipment cost. Consumable IDs may repeat up to the profile's stock for that ID.
-Permanent and exotic IDs can appear at most once. The runner should count each
-array entry when granting carried gear.
+Permanent and exotic IDs can appear at most once. The runner counts each array entry when granting carried gear. The game exposes
+those counts as game.gadgets, and game.consumablesUsed starts empty each attempt.
+The primary and secondary retain independent magazines and selector state.
+Switching cancels an active reload before it moves any magazines.
 
 ### Operator equipment and attachments (planned)
 

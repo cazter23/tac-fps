@@ -29,6 +29,10 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
       w.shotsFired = 0;
     },
 
+    cancelReload() {
+      w.reloadLeft = 0;
+    },
+
     reloading() {
       return w.reloadLeft > 0;
     },

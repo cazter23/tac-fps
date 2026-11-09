@@ -18,6 +18,7 @@ export const assets = {
       rotation: { x: 0, y: 0, z: 0 },
       offset: { x: 0, y: 0, z: 0 },
       muzzle: { x: 0, y: 0, z: -0.2 },
+      standInSize: { x: 0.043, y: 0.073, z: 0.16 },
     },
   },
 };

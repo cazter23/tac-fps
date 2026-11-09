@@ -44,6 +44,7 @@ Current defaults from [config/controls.js](../src/config/controls.js).
 | --- | --- |
 | **WASD**, **mouse** | Move and look |
 | **Left click**, **R** | Fire and reload. Partial magazines stay in the rig. |
+| **V** | Switch primary and secondary. Cancels an active reload. |
 | **B** | Cycle available fire modes. The rifle starts on semi. |
 | **Shift** (hold) | Slow-walk quietly |
 | **Q / E**, **C**, **Space** | Lean left/right, crouch, vault |

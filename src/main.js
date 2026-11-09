@@ -2,6 +2,7 @@
 // No gameplay logic here — that lives in src/game/ and is built by createGame().
 // The *View.js modules draw game state; they're created here and never change the game.
 import * as THREE from 'three';
+import { starterLoadout } from './config/loadout.js';
 import { config } from './config/index.js';
 import { createGame } from './game/createGame.js';
 import { loadMission } from './mission/loadMission.js';
@@ -56,7 +57,7 @@ function bindingLabel(action) {
 const mission = loadMission(config.game.devMission);
 const requestedInsertion = new URLSearchParams(window.location.search).get('insertion');
 const insertionId = mission.insertionPoints.find(point => point.id === requestedInsertion)?.id;
-const game = createGame({ config, input, mission, insertionId });
+const game = createGame({ config, input, mission, insertionId, loadout: starterLoadout });
 
 createWorldView(scene, game.world, config.render);
 createHitMarksView(scene, game.events, config.render.hitMarks);
@@ -90,6 +91,7 @@ overlay.querySelector('.movement').textContent = [
 overlay.querySelector('.combat').textContent = [
   `${bindingLabel('fire')} fire`, `${bindingLabel('fire-mode')} semi/auto`,
   `${bindingLabel('reload')} reload or restart`, `${bindingLabel('interact')} recruit hostage or use door`,
+  `${bindingLabel('switch-weapon')} switch weapon`,
   `${bindingLabel('kick')} kick door`, 'Esc pause',
 ].join(' · ');
 hud.appendChild(overlay);
@@ -182,7 +184,7 @@ function updateHud() {
   const mags = `${w.mags.length} mag${w.mags.length === 1 ? '' : 's'}`;
   health.textContent = `HP ${game.health.hp}${game.health.god ? '  GOD' : ''}`;
   health.classList.toggle('low', game.health.hp <= game.health.max / 2);
-  ammo.textContent = `${w.mode.toUpperCase()}   ${w.reloading() ? 'RELOADING' : `${w.ammo} / ${w.def.magazine}`}   ${mags}`;
+  ammo.textContent = w.def.name + '   ' + `${w.mode.toUpperCase()}   ${w.reloading() ? 'RELOADING' : `${w.ammo} / ${w.def.magazine}`}   ${mags}`;
   if (debug.style.display !== 'none') {
     const p = game.player;
     debug.textContent = [

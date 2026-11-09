@@ -16,8 +16,14 @@ export function normalizeBindingOverrides(value) {
 
 export function resolveBindings(overrides) {
   const valid = normalizeBindingOverrides(overrides);
-  return Object.fromEntries(Object.entries(controls)
+  const bindings = Object.fromEntries(Object.entries(controls)
     .map(([action, defaults]) => [action, valid[action] ?? [...defaults]]));
+  // Existing custom bindings take precedence over the newly introduced default.
+  if (!Object.hasOwn(valid, 'switch-weapon')) {
+    const assigned = new Set(Object.values(valid).flat());
+    bindings['switch-weapon'] = bindings['switch-weapon'].filter(code => !assigned.has(code));
+  }
+  return bindings;
 }
 
 export function findBindingConflicts(bindings) {
