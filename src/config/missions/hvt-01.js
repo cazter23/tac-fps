@@ -5,6 +5,14 @@ export default {
   difficulty: 3,
   timeOfDay: 'night',
   objectives: [{
+    id: 'identify-commander',
+    type: 'hvt',
+    target: 'commander',
+    optional: false,
+    state: 'pending',
+    completeOn: { event: 'tag-placed', entity: 'commander', level: 'identified' },
+    failOn: { event: 'entity-died', entity: 'commander' },
+  }, {
     id: 'hvt-target',
     type: 'hvt',
     target: 'commander',

@@ -19,6 +19,7 @@ is self-contained on purpose.
 - `src/mission/objectives.js` — the objective state machine (pending → active → complete
   / failed), driven by events. Pure logic.
 - `src/progression/*` — currency, unlocks, perks, the saved profile. Pure data + logic.
+- `src/recon/tagging.js` — mission-scoped drone tags, acquisition levels, and death cleanup. Pure logic.
 - **Tests** for all of the above. This is logic with right answers — test it hard. Use
   `node:test`; it runs headless with no browser.
 
