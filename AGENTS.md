@@ -50,3 +50,7 @@ the whole project depends on.
 Branches, model choices, fresh-chat habits, and the testing philosophy are all in
 [Workflow](docs/WORKFLOW.md). See [Milestones](docs/MILESTONES.md#lanes-and-handoff)
 for the handoff to Claude around 12 November 2026.
+
+Recurring procedures live in .claude/skills/: follow integrate-branch to merge into main,
+session-handoff to finish a session, fix-bug for any bug or review finding, playtest-prep for
+playtests, and design-review for reviews.

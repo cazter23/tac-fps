@@ -19,6 +19,7 @@ No physics engine — raycasts + simple box/capsule collision.
 | The data shapes between modules | `docs/CONTRACTS.md` |
 | Build order + who builds what | `docs/MILESTONES.md` |
 | How we run the agents / tests / git | `docs/WORKFLOW.md` |
+| Recurring procedures | `.claude/skills/`: integrate-branch to merge into main, session-handoff to finish a session, fix-bug for any bug or review finding, playtest-prep for playtests, design-review for reviews |
 | Models, sounds, licenses ($0 budget) | `docs/ASSETS.md` + `CREDITS.md` |
 | Where we left off | `docs/DEVLOG.md` (read first, update last) |
 
