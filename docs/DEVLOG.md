@@ -13,6 +13,38 @@ Format:
 
 ---
 
+## 2026-11-08 — Settings, bindings, and profile backups (Codex)
+
+- Done. Merged `main` into `ui-logic`, which was already up to date. Added
+  persisted settings with clamped sensitivity, vertical FOV, and master volume,
+  plus invert Y and hold/toggle modes. Built a standalone screen that edits
+  individual bindings, reports conflicts, and restores the default bindings.
+  Profile v2 migrates v1 and unversioned saves, accepts validated JSON backups,
+  and supports a confirmed progress reset. All 93 tests and the production
+  build passed.
+- Next. For the core hookup, import `getSettings()` from
+  `src/settings/settings.js` and read a snapshot at startup and when applying
+  preferences. Pass `resolveBindings(settings.keybindings)` from
+  `src/settings/bindings.js` to the action-mapped input. Apply mouse sensitivity
+  in radians per pixel, invert vertical input when `invertY` is set, set the
+  camera's vertical FOV in degrees, and use `volume` as a 0–1 master gain.
+  Use held input or press edges according to `leanMode` and `crouchMode`.
+- Half-finished / watch out. The game hookup is pending in the core lane.
+  Browser interaction is unverified. The local Chromium smoke check failed
+  twice before the settings page mounted. The diagnostic run reported
+  `net::ERR_ABORTED` on navigation to the local production build.
+- Shared files touched. `docs/CONTRACTS.md` documents Settings, bindings,
+  and the v2 ProgressionState and profile API. `src/config/settings.js` adds
+  preference defaults and slider bounds. `src/config/progression.js` adds the
+  starting profile's version. `vite.config.js` includes the settings entry in
+  the production build. `docs/DEVLOG.md` records the handoff.
+- Try it. Run `npm run dev` and open `/src/ui/settings.html`, or click
+  **Settings** in the operations preview. Change a preference and reload to
+  check persistence. Click **KeyR** in the Reload row, press W to see the
+  conflict, then T to save. Use **Export JSON** to copy a backup before
+  testing **Reset progress**. Paste the backup and use **Import and replace
+  progress** to restore it.
+
 ## 2026-11-08 — Recon tags, mission HUD, and night vision (Codex)
 
 - Done. Merged `main` into `ui-logic`, which was already up to date. Added

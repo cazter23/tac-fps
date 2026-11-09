@@ -289,6 +289,7 @@ read by the mission board + loadout + armory UI.
 
 ```js
 {
+  version: 2,                    // current profile schema
   currency: 0,
   unlockedGear:  ['rifle-basic', 'pistol-basic'],
   unlockedPerks: [],
@@ -297,10 +298,19 @@ read by the mission board + loadout + armory UI.
 }
 ```
 
-`createProfile(storage?)` returns `load()` and `save(state)`. The optional storage
-adapter supplies `getItem(key)` and `setItem(key, value)` with the same semantics as
-localStorage. Reads fall back to starting defaults for missing or unreadable data.
-Writes propagate storage failures so a caller can retry saving the computed state.
+`createProfile(storage?)` returns `load()`, `save(state)`, `exportJson()`,
+`importJson(json)`, and `reset()`. The optional storage adapter supplies
+`getItem(key)` and `setItem(key, value)` with the same semantics as localStorage.
+Profiles without a version are treated as v1. The v1-to-v2 migration adds the
+version field and keeps the existing progress fields. Loads migrate in memory.
+Missing, unreadable or unsupported profiles fall back to starting defaults,
+and a supported partial profile falls back field by field.
+
+`exportJson()` serializes the loaded snapshot. `importJson(json)` validates a
+complete profile, migrates it if needed, and saves and returns the result.
+Malformed, incomplete or unsupported imports throw before writing. `reset()`
+saves and returns a fresh starting profile under the same key. Settings use a
+separate key. Writes propagate storage failures so callers can retry.
 
 ## Mission phases
 

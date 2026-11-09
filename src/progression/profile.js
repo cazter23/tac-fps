@@ -16,32 +16,81 @@ function isOpRecord(op) {
     && typeof op.cleanClear === 'boolean';
 }
 
+const migrations = {
+  1: saved => ({ ...saved, version: 2 }),
+};
+
+function migrateProfile(saved) {
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+    throw new TypeError('Expected a profile object');
+  }
+  const version = Object.hasOwn(saved, 'version') ? saved.version : 1;
+  const current = progression.startingProfile.version;
+  if (!Number.isSafeInteger(version) || version < 1 || version > current) {
+    throw new RangeError('Unsupported profile version');
+  }
+
+  let next = saved;
+  for (let step = version; step < current; step++) next = migrations[step](next);
+  return next;
+}
+
+function normalizeProfile(saved, defaults, { strict = false } = {}) {
+  const { currency, unlockedGear, unlockedPerks, completedOps, tierUnlocked } = saved;
+  const validCurrency = isNonnegativeInteger(currency);
+  const validGear = isIdList(unlockedGear);
+  const validPerks = isIdList(unlockedPerks);
+  const validTier = isNonnegativeInteger(tierUnlocked);
+  const ops = Array.isArray(completedOps) ? completedOps.filter(isOpRecord) : defaults.completedOps;
+  if (strict && !(validCurrency && validGear && validPerks && validTier
+    && Array.isArray(completedOps) && ops.length === completedOps.length)) {
+    throw new TypeError('Incomplete or invalid profile data');
+  }
+
+  return awardOperationUnlocks({
+    version: defaults.version,
+    currency: validCurrency ? currency : defaults.currency,
+    unlockedGear: validGear ? unlockedGear : defaults.unlockedGear,
+    unlockedPerks: validPerks ? unlockedPerks : defaults.unlockedPerks,
+    completedOps: ops,
+    tierUnlocked: validTier ? Math.max(defaults.tierUnlocked, tierUnlocked) : defaults.tierUnlocked,
+  });
+}
+
 export function createProfile(storage) {
   const record = createJsonStorage(progression.storageKey, storage);
-  return {
-    load() {
-      const defaults = structuredClone(progression.startingProfile);
-      try {
-        const saved = record.read();
-        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return defaults;
+  const startingState = () => structuredClone(progression.startingProfile);
 
-        return awardOperationUnlocks({
-          currency: isNonnegativeInteger(saved.currency) ? saved.currency : defaults.currency,
-          unlockedGear: isIdList(saved.unlockedGear) ? saved.unlockedGear : defaults.unlockedGear,
-          unlockedPerks: isIdList(saved.unlockedPerks) ? saved.unlockedPerks : defaults.unlockedPerks,
-          completedOps: Array.isArray(saved.completedOps) ? saved.completedOps.filter(isOpRecord) : defaults.completedOps,
-          tierUnlocked: isNonnegativeInteger(saved.tierUnlocked)
-            ? Math.max(defaults.tierUnlocked, saved.tierUnlocked)
-            : defaults.tierUnlocked,
-        });
-      } catch {
-        return defaults;
-      }
-    },
-    save(state) {
-      record.write(state);
-    },
-  };
+  function load() {
+    const defaults = startingState();
+    try {
+      return normalizeProfile(migrateProfile(record.read()), defaults);
+    } catch {
+      return defaults;
+    }
+  }
+
+  function save(state) {
+    record.write(migrateProfile(state));
+  }
+
+  function exportJson() {
+    return JSON.stringify(load(), null, 2);
+  }
+
+  function importJson(json) {
+    const state = normalizeProfile(migrateProfile(JSON.parse(json)), startingState(), { strict: true });
+    save(state);
+    return state;
+  }
+
+  function reset() {
+    const state = startingState();
+    save(state);
+    return state;
+  }
+
+  return { load, save, exportJson, importJson, reset };
 }
 
 export function awardDebrief(state, result) {
