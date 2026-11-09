@@ -19,16 +19,15 @@ runtime and profile schema continue to use the current fields until each extensi
 ## Events
 
 The bus delivers payloads synchronously via `emit(name, payload)`. Subscribing with
-`on(name, listener)` returns an unsubscribe function. The catalog below covers the
-events declared or emitted in `ui-logic` and the current `core` checkout. Positions
-and directions use plain `{ x, y, z }` objects.
+`on(name, listener)` returns an unsubscribe function. Positions and directions use
+plain `{ x, y, z }` objects.
 
 | Event | Payload | Producer / status |
 | --- | --- | --- |
 | `shot-fired` | `{ weaponId, origin, dir, ammo }` | Player weapon fires a round. `ammo` is rounds left in the magazine. |
 | `actor-hit` | `{ weaponId, actorId, damage, point, distance }` | Player bullet hits an actor, once per round that hits. This is the existing event for the requested `hit`. |
 | `shot-hit` | `{ weaponId, point, normal, distance, kind }` | Player or enemy round hits world geometry. `kind` is the collision box kind. Used for hit marks. |
-| `entity-died` | `{ entity, kind }` | Death of an entity by ID. Add `kind` to existing core emitters as `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Existing emitters currently send `{ entity }`, with `'player'` as the player ID. |
+| `entity-died` | `{ entity, kind }` | Emit when an entity dies. `kind` is `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Core currently sends `{ entity }`, so the live emitters or runner must supply `kind` for run stats and phases. Any death clears a call-in for that ID. |
 | `door-opened` | `{ id }` | Proposed for a door opened normally. The current bus emits `door-changed` and `sound` with type `door-open` on open or close. |
 | `door-kicked` | `{ id }` | Proposed for a closed door kicked open. The current bus emits `door-changed` and `sound` with type `door-kick`. |
 | `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. |
@@ -37,7 +36,7 @@ and directions use plain `{ x, y, z }` objects.
 | `entity-reached` | `{ entity, zone }` | Entity and zone IDs. Declared in the bus and used by objective conditions. The live runner still needs to emit it. |
 | `tag-placed` | `TagState` | Recon registry emits after placement or upgrade. See [TagState](#tagstate). |
 | `phase-changed` | `{ from, to, outcome?, reason? }` | Phase machine emits after a transition. `outcome` is `'success'\| 'failed'` on entry to debrief. `reason` is `'player-dead'\| 'hostage-dead'` on a death transition. |
-| `mission-ended` | `{ outcome }` | Runner emits once, after final objective changes, with `'success'\| 'failed'`. This closes run stats. |
+| `mission-ended` | `{ outcome }` | Runner emits once, after final gameplay events and objective changes, with `'success'\| 'failed'`. This freezes run stats and stops alert processing. |
 | `dry-fire` | `{ weaponId }` | Player pulls the trigger with an empty magazine. |
 | `reload-start` | `{ weaponId, seconds }` | Player reload starts with the reload duration in seconds. |
 | `reload-done` | `{ weaponId }` | Player reload finishes. |
@@ -52,16 +51,35 @@ and directions use plain `{ x, y, z }` objects.
 | `enemy-removed` | `{ enemy }` | Enemy cleared or despawned. |
 | `enemy-died` | `{ enemy }` | Enemy dies. Core also emits `entity-died` for that death. |
 
-### Planned stealth events
+### Stealth events
 
-| Event | Payload | Producer |
+The alert system and run stats consume the 3D inputs below. The live guard and
+takedown producers still need wiring. Entity references are mission-scoped IDs.
+
+| Event | Payload | Producer and timing |
 | --- | --- | --- |
-| `alert-changed` | `{ level, cause }` | **Planned.** Compound alert machine emits after a tier change. `level` is `'unaware' \| 'suspicious' \| 'alarm'`. `cause` identifies the trigger. |
-| `takedown` | `{ entity, lethal }` | **Planned.** A takedown completes on the guard identified by `entity`. `lethal` is a boolean. |
-| `body-found` | `{ entity, foundBy }` | **Planned.** Guard `foundBy` discovers the dead or unconscious guard `entity`. |
-| `checkin-missed` | `{ entity }` | **Planned.** The named guard misses a scheduled radio check-in. |
-| `callin-started` | `{ entity }` | **Planned.** The named guard begins an interruptible call-in. |
-| `callin-interrupted` | `{ entity }` | **Planned.** That guard's call-in is interrupted before completion. |
+| `body-found` | `{ entity, foundBy }` | Guard `foundBy` discovers the dead or unconscious guard `entity`. Emit at discovery. |
+| `checkin-missed` | `{ entity }` | The scheduled radio check-in passes without a response from this guard. |
+| `investigation-ended` | `{ entity, foundCause }` | Guard `entity` finishes investigating. Set `foundCause` to false when the guard failed to find the cause. |
+| `player-sight-lost` | `{ entity }` | This guard glimpsed the player and then lost sight before confirming the sighting. |
+| `unsuppressed-shot-reacted` | `{ entity }` | This guard reacts to an unsuppressed gunshot. Emit on the guard reaction. |
+| `callin-started` | `{ entity }` | This guard starts an interruptible radio call. |
+| `callin-interrupted` | `{ entity }` | This guard's active call is stopped before it finishes. |
+| `callin-completed` | `{ entity }` | This guard finishes its active call alive and uninterrupted. |
+| `takedown` | `{ entity, lethal }` | A player takedown completes on this guard. `lethal` is a boolean. A lethal takedown also produces `entity-died`. |
+| `alert-changed` | `{ level, previous, cause }` | The alert system emits on a tier change. Both tier fields use `AlertLevel`. `cause` is the triggering event name or `quiet-cooldown`. |
+| `consequence-triggered` | `{ kind, target? }` | The alert system emits when a mission rule is due. `kind` and `target` follow the rule's `effect` and `target`. |
+
+Emit a call interruption or the guard's death before evaluating completion on the
+same simulation step. Call completion requires a matching active call.
+
+`createAlertSystem(bus, alertRules = [], rng?)` from `stealth/alert.js` owns one
+mission's alert level. It returns a read-only `level`, `update(dt)` in simulation
+seconds, and `dispose()`. Start the system after attaching consequence listeners,
+since initial Unaware rules can fire during construction. The initial level is
+`unaware`. Suspicious triggers refresh its quiet cooldown, and Alarm is terminal.
+The rules are deterministic. `mission-ended` disposes the system, or the runner can
+call `dispose()` to cancel an abandoned run.
 
 ## Mission
 
@@ -81,6 +99,7 @@ and the briefing/loadout UI.
   enemySpawns:   [ { id, archetype, position, yaw?, patrolRoute? } ],   // patrolRoute: see below
   civilianSpawns:[ { id, archetype?, position, yaw?, behavior: 'cower' | 'flee' } ],   // only 'cower' is built (M3); 'flee' acts as 'cower'
   itemSpawns:    [ { id, position } ], // optional objective items
+  alertRules?: AlertRule[],
   insertionPoints: [ { id, name: 'Front gate', position, exposure: 'high' } ],
   extractionPoint: { position },
   intel: { estimatedEnemies: '6-8', notes: 'Hostage location unknown' }
@@ -93,6 +112,29 @@ there (default `config/enemies.js` → `patrol.waitSeconds`); `yaw` = the way it
 waiting (yaw 0 = −Z). Noise interrupts it; afterwards it resumes at the waypoint it was heading
 to. No route = stands watch where it spawned.
 
+### Alert rules
+
+```js
+// AlertLevel: 'unaware' | 'suspicious' | 'alarm'
+// AlertRule:
+{ level: AlertLevel, effect: ConsequenceKind, target?: string, delaySeconds?: number }
+```
+
+| `ConsequenceKind` | `target` |
+| --- | --- |
+| `hostage-execution` | Required hostage ID |
+| `intel-wiped` | Required intel item ID |
+| `reinforcements` | Optional arrival location ID |
+| `extraction-hot` | Optional extraction location ID |
+| `target-flees` | Required fleeing entity ID |
+
+Each rule schedules once on first entry into its exact tier, including the initial
+Unaware state. The finite, nonnegative `delaySeconds` counts from tier entry and
+defaults to zero. Immediate consequences follow `alert-changed` on transitions.
+Pending consequences survive alert changes and fire in deadline order, with authored
+rule order breaking ties. Ending or disposing the run cancels remaining consequences.
+The runner and objectives consume the consequence events to apply their gameplay effects.
+
 ### Planned mission fields
 
 **Planned.** Extend Mission and its existing enemy spawn entries with optional fields.
@@ -100,20 +142,15 @@ The current `intel`, spawns, objectives, and insertion and extraction fields sti
 
 ```js
 {
-  alertRules?: AlertRule[],
   intelPickups?: [{ id, position, title, text }],
   handlerLines?: [{ when, text }],
   newsItems?: [{ when, headline }],
 }
 // Enemy spawn addition: checkIn?: { intervalSeconds }
-// AlertRule: { level, effect, target?, delaySeconds? }
 ```
 
 The guard's `checkIn.intervalSeconds` is an interval in simulation seconds. Omit
-`checkIn` for guards outside the roster. The alert rules react to `alert-changed`.
-Rules can schedule hostage execution, wipe intel, call reinforcements, or make extraction
-hot. `target` references the affected mission entity or location where applicable.
-Any `delaySeconds` is measured from the alert transition.
+`checkIn` for guards outside the roster.
 
 Pickup entries are positioned readable intel for the hub archive. The existing
 `itemSpawns` still defines objective items. `when` gives authored timing or
@@ -558,10 +595,13 @@ run. Create it before activating objectives or emitting gameplay events. Pass a
 monotonic simulation clock `now()` in seconds, with elapsed time measured from
 construction. `stats.snapshot` returns a copy of the scoring input, including the
 latest objective states. It counts player rounds from `shot-fired`, actor hits from
-`actor-hit`, and distinct civilian IDs from `entity-died`. End the run with
-`mission-ended` after all final objective changes. That event sets the snapshot's
-`outcome`, freezes time and counters, and detaches the listeners. Call
-`stats.dispose()` to detach and freeze an abandoned run.
+`actor-hit`, and distinct civilian IDs from typed `entity-died` events. It counts
+distinct enemy IDs across lethal `takedown` and typed enemy `entity-died` events
+and counts every completed non-lethal `takedown`. `peakAlert` starts at Unaware and
+tracks the highest `alert-changed.level`, even after cooldown. End the run with
+`mission-ended` after all final gameplay events and objective changes. That event
+sets `outcome`, finalizes the ghost flags, freezes the snapshot, and detaches
+listeners. Call `stats.dispose()` to detach and freeze an abandoned run.
 
 ## DebriefResult (what an op produces)
 
@@ -619,23 +659,31 @@ tier, and an item already owned by either route is never charged or added again.
 
 ### Optional debrief style fields
 
-Career progression accepts the following fields on a result. The operations
-preview supplies them. Live RunStats collection and scoring remain planned.
+`scoreRun(stats.snapshot)` includes these fields for a tracked run. Manual
+callers and older results can omit any unavailable observations.
 
 ```js
 {
-  kills?: number,                 // distinct enemy kills credited to the player
+  kills?: number,                 // distinct enemy kills
   nonLethalTakedowns?: number,     // completed non-lethal takedowns
   peakAlert?: 'unaware' | 'suspicious' | 'alarm',
-  ghost?: boolean,
+  ghost?: boolean,                 // success with peak below Alarm
+  strictGhost?: boolean,           // success with peak Unaware
 }
 ```
 
-`peakAlert` is the highest tier reached, even when alert later decays. Career counters use an explicit `ghost` flag when available and otherwise count
-successful `unaware` runs as ghost clears. Missing alert and action observations
-stay unclassified. Codenames are earned by configured thresholds and promote in
-priority order. The future live scorer can derive `ghost` from alert and apply
-ghost and non-lethal bonuses. See [stealth](design/stealth.md).
+Career counters use an explicit `ghost` flag when available and otherwise count
+successful `unaware` runs as ghost clears. Missing observations stay unclassified.
+Codenames are earned by configured thresholds and promote in priority order.
+
+`stealthBonusFraction(result)` in `progression/scoring.js` returns zero on failure.
+A successful strict ghost earns 0.40 of contract base pay in place of the ordinary
+ghost rate of 0.25. Add 0.15 on success with at least one non-lethal takedown and
+zero kills. The rates live in `config/scoring.js`. The settlement integration
+adds `Math.round(contract.pay.base * stealthBonusFraction(result))` once to the
+successful performance award. `scoreRun` calculates its existing award from
+the run stats. Wiring the additional award into settlement remains a follow-up.
+See [stealth](design/stealth.md).
 
 ### How the data flows through one mission
 
