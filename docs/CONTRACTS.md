@@ -103,19 +103,23 @@ and the briefing/loadout UI.
   civilianSpawns:[ { id, archetype?, position, yaw?, role?: 'hostage', behavior: 'cower' | 'flee' } ],   // only 'cower' is built (M3); 'flee' acts as 'cower'
   itemSpawns:    [ { id, position } ], // optional objective items
   alertRules?: AlertRule[],
-  insertionPoints: [ { id, name: 'Front gate', position, exposure: 'high' } ],
+  insertionPoints: [ { id, name: 'Front gate', position, yaw?, exposure: 'high' } ],
   extractionPoint: { position },
   intel: { estimatedEnemies: '6-8', notes: 'Hostage location unknown' }
 }
 ```
 
-`patrolRoute` *(added M3)* is a **looped** list of waypoints `[{ x, z, wait?, yaw? }]`. The guard
+`patrolRoute` *(added M3)* is a **looped** list of waypoints `[{ x, y, z, wait?, yaw? }]`. The guard
 spawns at `position`, walks to waypoint 0, and so on round the loop. `wait` = seconds standing
 there (default `config/enemies.js` → `patrol.waitSeconds`); `yaw` = the way it faces while
 waiting (yaw 0 = −Z). Noise interrupts it; afterwards it resumes at the waypoint it was heading
 to. No route = stands watch where it spawned.
 
 Civilian spawns with `role: 'hostage'` emit the hostage death kind. An omitted role identifies an ordinary civilian.
+
+Mission positions and patrol points require finite x, y, and z. Insertion yaw is
+optional and uses the map's default heading when omitted. The reserved player ID
+is available to objectives and their event conditions.
 
 ### Alert rules
 
@@ -363,7 +367,7 @@ one node with a type, a success condition, and an optional fail condition.
 ```js
 {
   id: 'extract-hostage',
-  type: 'rescue' | 'hvt' | 'intel' | 'sabotage',
+  type: 'rescue' | 'hvt' | 'intel' | 'sabotage' | 'extract',
   target: 'hostage-1',           // entity/item id the objective is about
   optional: false,
   state: 'pending' | 'active' | 'complete' | 'failed',

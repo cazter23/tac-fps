@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { missions } from '../src/config/missions/index.js';
+import { deploymentBlock } from '../src/config/maps/index.js';
 import { loadMission } from '../src/mission/loadMission.js';
 
 test('loads every registered mission and covers all three operation types', () => {
@@ -23,4 +24,14 @@ test('rejects unknown IDs and reports invalid registered data', () => {
   } finally {
     delete missions.invalid;
   }
+});
+
+test('the graybox rescue loads with two insertions and both required objectives', () => {
+  const mission = loadMission('graybox-dev');
+  assert.deepEqual(mission.insertionPoints.map(point => point.id), ['gate', 'east']);
+  assert.deepEqual(mission.objectives.filter(objective => !objective.optional)
+    .map(objective => objective.completeOn.entity), ['hostage-1', 'player']);
+  assert.equal(mission.civilianSpawns.find(spawn => spawn.id === 'hostage-1').role, 'hostage');
+  assert.equal(deploymentBlock(mission), null);
+  assert.match(deploymentBlock(loadMission('nightingale')), /map cannot be built/);
 });
