@@ -124,11 +124,12 @@ test('a mission places its spawns with their routes, and restarting puts them ba
   assert.ok(g.enemies.list.every((e) => e.alive));
 });
 
-test('every patrol leg in the dev mission is a clear walk in the gray box (no door or wall in the way)', () => {
+test('every patrol leg in the dev mission is a clear walk in the gray box (no wall or prop in the way)', () => {
   const mission = config.missions['graybox-dev'];
   const g = makeHeadlessGame({ config, mission });
   const body = config.enemies.guard.body;
-  // Doors are closed boxes at the start; a patrol that needs one opened is not a straight walk.
+  // Doors don't count: guards open them. Walls and props must not be in the way.
+  const solid = { boxes: g.world.boxes.filter((b) => b.kind !== 'door') };
   for (const s of mission.enemySpawns.filter((x) => x.patrolRoute)) {
     const r = s.patrolRoute;
     for (let i = 0; i < r.length; i++) {
@@ -138,7 +139,7 @@ test('every patrol leg in the dev mission is a clear walk in the gray box (no do
       for (let k = 0; k <= n; k++) {
         const x = a.x + ((b.x - a.x) * k) / n;
         const z = a.z + ((b.z - a.z) * k) / n;
-        assert.ok(fitsAt(g.world, x, 0.3, z, body.radius, body.height - 0.3), `${s.id}: blocked near (${x.toFixed(1)}, ${z.toFixed(1)})`);
+        assert.ok(fitsAt(solid, x, 0.3, z, body.radius, body.height - 0.3), `${s.id}: blocked near (${x.toFixed(1)}, ${z.toFixed(1)})`);
       }
     }
   }

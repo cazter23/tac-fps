@@ -34,6 +34,8 @@ export const enemies = {
       goalShift: 0.5,          // a moved target (a new sound) further than this forces a re-route
       stuckSeconds: 0.6,       // not getting anywhere this long -> re-route
       maxRepaths: 3,           // ...this many times, then give up on the goal
+      doorPauseSeconds: 0.4,   // stand at a shut door this long, then open it
+      doorLookahead: 0.9,      // a door this far ahead on the path counts as in the way
     },
     patrol: {
       speed: 1.4,              // m/s along a route (slower than investigating)

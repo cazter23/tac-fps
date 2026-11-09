@@ -63,9 +63,13 @@ Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
     interior: [ { x1, z1, x2, z2, openings } ] // building-local, axis-aligned
   } ],
   boxes: [ { x, z, y?, width, depth, height, kind: 'prop' } ],  // x/z = centre, y = base
-  doors: [ { id, x, z, width, height, thickness, axis: 'x' | 'z' } ]   // (added M2) slab sitting in a
-                                               // doorway; x/z = centre, axis = way the width runs.
-                                               // Closed = a 'door' box in the world; open = none.
+  doors: [ { id, x, z, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' } ]
+                                               // (added M2; hinge + swing added M3) a leaf sitting in a
+                                               // doorway; x/z = centre of the CLOSED slab, axis = way the
+                                               // width runs, hinge = which end it turns on (default min =
+                                               // the −x / −z end). It swings away from whoever opens it.
+                                               // Always 'door' boxes in the world: the closed slab, or
+                                               // 4 small boxes along the leaf while it is open/moving.
 }
 // Opening: { at, width, height, sill? }
 //   at = offset of the opening's centre from the wall's midpoint, along +x or +z.

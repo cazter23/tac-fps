@@ -50,7 +50,6 @@ createHitMarksView(scene, game.events, config.render.hitMarks);
 const viewModel = createViewModel(camera, game, config.render, config.assets);
 const enemyView = createEnemyView(scene, game);
 const doorView = createDoorView(scene, game.doors, config.render);
-game.events.on('door-changed', (e) => doorView.sync(e));
 
 // --- pointer lock --------------------------------------------------------------------
 const overlay = el('div', 'overlay', `
@@ -149,6 +148,7 @@ function render(alpha, frameSeconds) {
   camera.rotation.set(pose.pitch, pose.yaw, pose.roll);
   viewModel.update(frameSeconds);
   enemyView.update(frameSeconds);
+  doorView.update();
   updateHud();
   renderer.render(scene, camera);
 }

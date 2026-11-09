@@ -46,10 +46,21 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     body: () => ({ x: player.pos.x, z: player.pos.z, r: player.stats.body.radius, y0: player.pos.y, y1: player.pos.y + player.height() }),
   };
   const stats = player.stats;
-  const doors = createDoors({ world, events, audio: config.audio, stats });
+  // Bodies a swinging door must not push through: you and every living enemy.
+  const doors = createDoors({
+    world,
+    events,
+    audio: config.audio,
+    stats,
+    tuning: config.feel.doors,
+    actors: () => [
+      { x: player.pos.x, z: player.pos.z, r: player.stats.body.radius, y0: player.pos.y, y1: player.pos.y + player.height() },
+      ...g.enemies.list.filter((e) => e.alive).map((e) => ({ x: e.position.x, z: e.position.z, r: e.radius, y0: e.position.y, y1: e.position.y + e.height })),
+    ],
+  });
   // One grid for everything that paths: guard-sized (civilians don't path).
-  const nav = createNavGrid({ world, doors: doors.list, radius: config.enemies.guard.body.radius + config.nav.clearance, cell: config.nav.cell });
-  const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget, nav });
+  const nav = createNavGrid({ world, doors: doors.list, radius: config.enemies.guard.body.radius + config.nav.clearance, cell: config.nav.cell, doorPenalty: config.nav.doorPenalty });
+  const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget, nav, doors });
   createWeaponNoise({
     events,
     audio: config.audio,
@@ -148,7 +159,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     update(dt = g.dt) {
       if (g.state === 'dead' && g.input.actionPressed('reload')) g.restart();   // R after dying
       for (const system of systems) {
-        if (g.state === 'dead' && system !== enemies) continue;   // dead: only the world carries on
+        if (g.state === 'dead' && system !== enemies && system !== doors) continue;   // dead: only the world carries on
         system.update(g, dt);
       }
       g.input.endTick();
