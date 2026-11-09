@@ -46,20 +46,20 @@ export function createAlertSystem(bus, alertRules = [], _rng) {
     }
   }
 
-  function changeLevel(next, cause) {
+  function changeLevel(next, cause, position) {
     if (level === next) return;
     const previous = level;
     level = next;
     if (level !== 'suspicious') quietDeadline = Infinity;
     scheduleRules();
-    bus.emit('alert-changed', { level, previous, cause });
+    bus.emit('alert-changed', { level, previous, cause, ...(position && { position: { ...position } }) });
     emitDueConsequences();
   }
 
-  function suspect(cause) {
+  function suspect(cause, position) {
     if (level === 'alarm') return;
     quietDeadline = time + stealth.suspiciousCooldownSeconds;
-    changeLevel('suspicious', cause);
+    changeLevel('suspicious', cause, position);
   }
 
   function dispose() {
@@ -72,10 +72,10 @@ export function createAlertSystem(bus, alertRules = [], _rng) {
   }
 
   for (const cause of ['body-found', 'checkin-missed', 'player-sight-lost']) {
-    on(cause, () => suspect(cause));
+    on(cause, ({ position }) => suspect(cause, position));
   }
-  on('investigation-ended', ({ foundCause }) => {
-    if (foundCause === false) suspect('investigation-ended');
+  on('investigation-ended', ({ foundCause, position }) => {
+    if (foundCause === false) suspect('investigation-ended', position);
   });
   on('callin-started', ({ entity }) => {
     if (level !== 'alarm' && !deadGuards.has(entity)) activeCalls.add(entity);
@@ -88,7 +88,7 @@ export function createAlertSystem(bus, alertRules = [], _rng) {
   on('callin-completed', ({ entity }) => {
     if (activeCalls.delete(entity)) changeLevel('alarm', 'callin-completed');
   });
-  on('unsuppressed-shot-reacted', () => changeLevel('alarm', 'unsuppressed-shot-reacted'));
+  on('unsuppressed-shot-reacted', ({ position }) => changeLevel('alarm', 'unsuppressed-shot-reacted', position));
   on('mission-ended', dispose);
   scheduleRules();
   emitDueConsequences();

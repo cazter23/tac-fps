@@ -48,7 +48,9 @@ test('a real player shot raises Alarm through guard hearing and spawns delayed r
   step(g, 3);
   const reinforcements = g.enemies.list.slice(originalCount);
   assert.equal(reinforcements.length, g.world.map.reinforcementSpawns['east-breach'].length);
-  assert.ok(reinforcements.every(enemy => enemy.route.length > 0));
+  const hostage = g.civilians.list.find(c => c.role === 'hostage');
+  assert.ok(reinforcements.every(enemy => enemy.state === 'investigate'));
+  for (const enemy of reinforcements) assert.deepEqual(enemy.heardAt, hostage.position);
   step(g, delayTicks);
   assert.equal(g.enemies.list.length, originalCount + reinforcements.length);
 });
@@ -200,4 +202,36 @@ test('hostage death wins on the same tick as both actors would reach extraction'
   assert.deepEqual(arrivals, []);
   assert.equal(g.missionRunner.outcome, 'failed');
   assert.equal(g.missionRunner.failureReason, 'hostage-dead');
+});
+
+test('Suspicious sends guards to the reported position, then releases their patrols', () => {
+  const { g } = grayboxRescue();
+  const patroller = g.enemies.list.find(enemy => enemy.route);
+  const position = { ...patroller.position };
+  g.events.emit('player-sight-lost', { entity: patroller.id, position });
+  assert.equal(g.missionRunner.alertLevel, 'suspicious');
+  for (const enemy of g.enemies.list) {
+    assert.equal(enemy.state, 'investigate');
+    assert.deepEqual(enemy.heardAt, position);
+  }
+  step(g, 60);
+  assert.equal(patroller.state, 'search');
+  step(g, 1200);
+  assert.equal(g.missionRunner.alertLevel, 'unaware');
+  assert.equal(patroller.state, 'patrol');
+});
+
+test('Alarm uses confirmed position updates for guards and newly spawned reinforcements', () => {
+  const mission = loadMission('graybox-dev');
+  const g = makeHeadlessGame({ mission, insertionId: 'east' });
+  const observer = g.debug.spawnEnemy({ distance: 4, facing: 'player' });
+  assert.ok(observer);
+  step(g);
+  const lastSeen = { ...observer.lastSeen };
+  assert.ok(Number.isFinite(lastSeen.x));
+  g.events.emit('unsuppressed-shot-reacted', { entity: observer.id, position: { x: 0, y: 0, z: 0 } });
+  for (const guard of g.enemies.list) assert.deepEqual(guard.heardAt, lastSeen);
+  const reinforcement = g.enemies.spawn({ position: { x: 25, y: 0, z: -10 } });
+  assert.equal(reinforcement.state, 'investigate');
+  assert.deepEqual(reinforcement.heardAt, lastSeen);
 });

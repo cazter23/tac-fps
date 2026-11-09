@@ -20,6 +20,7 @@ export const enemies = {
     forgetSeconds: 0.6,        // out of sight this long and the reaction progress resets
     loseSightSeconds: 1.2,     // engaged but blind this long → go investigate where you were
     turnRate: 7,               // rad/s
+    compoundAlert: { retargetDistance: 0.75, suspiciousSpeedScale: 1, alarmSpeedScale: 1.25 },
     moveSpeed: 2.2,            // m/s when investigating
     fire: {
       rpm: 300,
