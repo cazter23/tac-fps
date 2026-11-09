@@ -122,9 +122,9 @@ finalized alongside the content that uses it.
 
 See [stealth](design/stealth.md) and [narrative](design/narrative.md).
 
-## Contract (planned)
+## Contract
 
-**Planned.** The board offers a contract for a Mission. The client name is
+The board offers a contract for a Mission. The client name is
 authored per offer. Trust belongs to its faction category.
 
 ```js
@@ -133,18 +133,24 @@ authored per offer. Trust belongs to its faction category.
   client: 'Named client',
   faction: 'government' | 'corporate' | 'underworld',
   missionId: 'nightingale',
-  pay: { base, deposit? },        // currency amounts
-  terms: { summary, payment: 'on-delivery' | 'upfront' | 'deposit' },
+  minimumTrust?: number,
+  pay: { base, deposit? },        // deposit is part of base
+  terms: { summary, payment: 'on-delivery' | 'deposit', payoutRisk },
+  settlement: { deduction, withholdCleanBonus }, // resolved with seeded RNG, disclosed at debrief
   intelQuality: 'reliable' | 'incomplete' | 'unreliable',
-  support: [ { kind, target?, seconds? } ],
+  support: [ { kind, target?, targets?, seconds? } ],
 }
 ```
 
 The board resolves `missionId` for objective, environment, and difficulty details.
 Trust affects offer eligibility, terms, intel quality, and available support.
-Support entries describe mission modifiers such as covering extraction, bypassing a
-lock, or disabling cameras temporarily. Settlement rules for deposits on failure
-remain open. See [progression and economy](design/progression-and-economy.md).
+`generateContractBoard(pool, missions, profile, rng)` filters by existing tier
+and optional minimum client trust and prioritizes eligible high-trust factions.
+A deposit is retained on failure. The preview treats support as data, including
+`extractionSniper`, `unlockedDoorIds` with `targets`, and
+`camerasDisabledSeconds` with `seconds`. Preview missions use authored
+`briefingText` and may supply `environment` for the board.
+See [progression and economy](design/progression-and-economy.md).
 
 ## IntelPackage (planned)
 

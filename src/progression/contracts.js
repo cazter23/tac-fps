@@ -1,0 +1,53 @@
+import { contractRules as rules } from '../config/contracts.js';
+import { factionTrust } from '../config/progression.js';
+import { normalizeFactionTrust } from './factions.js';
+import { canAccessMission } from './unlocks.js';
+
+function takeRandom(offers, rng) {
+  return offers.splice(Math.floor(rng() * offers.length), 1)[0];
+}
+
+function resolveOffer(offer, trust, rng) {
+  const high = trust >= factionTrust.high;
+  const risk = offer.faction === 'underworld' && trust < rules.underworldRiskBelow;
+  const roll = risk ? rng() : 1;
+  const deduction = roll < rules.shortChance ? Math.round(offer.pay.base * rules.shortFraction) : 0;
+  const withholdCleanBonus = risk && roll >= rules.shortChance
+    && roll < rules.shortChance + rules.withholdCleanBonusChance;
+  return {
+    ...offer,
+    pay: high ? { ...offer.pay, deposit: Math.round(offer.pay.base * rules.depositFraction) } : { ...offer.pay },
+    terms: {
+      payment: high ? 'deposit' : 'on-delivery',
+      summary: high ? 'Deposit at deployment. Balance on completion.' : 'Payment on delivery.',
+      payoutRisk: risk,
+    },
+    settlement: { deduction, withholdCleanBonus },
+    intelQuality: rules.intelQuality[offer.faction],
+    support: high ? structuredClone(offer.support ?? []) : [],
+  };
+}
+
+export function generateContractBoard(pool, missions, profile, rng) {
+  const trust = normalizeFactionTrust(profile.factionTrust);
+  const eligible = pool.filter(offer => {
+    const mission = Object.hasOwn(missions, offer.missionId) && missions[offer.missionId];
+    return mission && canAccessMission(profile, mission)
+      && trust[offer.faction] >= (offer.minimumTrust ?? factionTrust.min);
+  });
+
+  const selected = [];
+  const priority = factionTrust.factions.filter(faction => trust[faction] >= factionTrust.high)
+    .sort((a, b) => trust[b] - trust[a]);
+  for (const faction of priority) {
+    const candidates = eligible.filter(offer => offer.faction === faction);
+    if (candidates.length === 0 || selected.length >= rules.boardSize) continue;
+    const offer = takeRandom(candidates, rng);
+    selected.push(offer);
+    eligible.splice(eligible.indexOf(offer), 1);
+  }
+  while (eligible.length && selected.length < rules.boardSize) {
+    selected.push(takeRandom(eligible, rng));
+  }
+  return selected.map(offer => resolveOffer(offer, trust[offer.faction], rng));
+}
