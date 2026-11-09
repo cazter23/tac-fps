@@ -178,3 +178,22 @@ test('malformed maps report errors without throwing', () => {
     assert.ok(errors.some(error => issue.test(error)), String(issue));
   }
 });
+
+for (const [kind, extra] of [['door', { hinge: 'min' }], ['window', { sill: feel.vault.maxHeight }]]) {
+  test('a side ' + kind + ' preserves the long-corridor warning', () => {
+    const map = exampleMap();
+    const length = mapGraph.maxStraightCorridor + 2;
+    map.rooms = [
+      room('a', footprint(0, 0, length, 4), { tags: ['interior', 'corridor'] }),
+      room('b', footprint(4, 4, 8, 8)),
+    ];
+    map.enemySpawns = [];
+    map.civilianSpawns = [];
+    map.connections = [{
+      id: 'side', kind, rooms: ['a', 'b'], at: length / 2, width: 1, top: 2.8, ...extra,
+    }];
+    const { errors, warnings } = validateMap(map);
+    assert.deepEqual(errors, []);
+    assert.ok(warnings.some(warning => warning.includes(`Corridor "a" runs straight for ${length} m`)));
+  });
+}

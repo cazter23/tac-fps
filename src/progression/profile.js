@@ -79,7 +79,7 @@ export function createProfile(storage) {
   }
 
   function save(state) {
-    record.write(migrateProfile(state));
+    record.write(normalizeProfile(migrateProfile(state), startingState()));
   }
 
   function exportJson() {
@@ -88,7 +88,7 @@ export function createProfile(storage) {
 
   function importJson(json) {
     const state = normalizeProfile(migrateProfile(JSON.parse(json)), startingState(), { strict: true });
-    save(state);
+    record.write(state);
     return state;
   }
 

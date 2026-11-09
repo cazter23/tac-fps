@@ -4,6 +4,7 @@ const volumeSlider = { min: 0, max: 1, step: 0.01 };
 
 export const settingsConfig = {
   storageKey: 'tac-fps.settings',
+  visibleBindingSlots: 2,
   sliders: {
     mouseSensitivity: { min: 0.0002, max: 0.01, step: 0.0001 },
     fov: { min: 50, max: 110, step: 1 },

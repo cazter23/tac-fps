@@ -131,3 +131,34 @@ test('failed imports and resets propagate write errors while leaving the saved p
   assert.throws(() => blocked.reset(), /full/);
   assert.deepEqual(blocked.load(), previous);
 });
+
+test('saving a partial profile fills defaults and normalizes fields before writing', () => {
+  const storage = memoryStorage();
+  const profile = createProfile(storage);
+  profile.save({ currency: 42, completedOps: [null], tierUnlocked: -1 });
+  const written = JSON.parse(storage.getItem(storageKey));
+  assert.deepEqual(written, { ...startingProfile, currency: 42 });
+  assert.deepEqual(profile.load(), written);
+});
+
+test('saving v3 data writes migrated valid intel and drops invalid entries', () => {
+  const storage = memoryStorage();
+  const profile = createProfile(storage);
+  const contractId = 'ledger-offer';
+  const legacy = { id: contractId + '-intel', contractId, faction: 'underworld', price: 60 };
+  const saved = {
+    ...startingProfile, version: 3,
+    purchasedIntel: { [contractId]: legacy, invalid: { ...legacy, price: -1 } },
+  };
+  const original = JSON.stringify(saved);
+  storage.setItem(storageKey, original);
+  assert.throws(() => profile.importJson(original), /Invalid inventory data/);
+  assert.equal(storage.getItem(storageKey), original);
+
+  profile.save(saved);
+  const written = JSON.parse(storage.getItem(storageKey));
+  assert.deepEqual(Object.keys(written.purchasedIntel), [contractId]);
+  assert.equal(written.purchasedIntel[contractId].length, 4);
+  assert.equal(written.purchasedIntel[contractId].reduce((sum, receipt) => sum + receipt.price, 0), 60);
+  assert.deepEqual(profile.load(), written);
+});
