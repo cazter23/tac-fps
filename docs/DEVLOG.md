@@ -13,6 +13,22 @@ Format:
 
 ---
 
+## 2026-11-08 — M1/M2 core review (Codex)
+
+- Done. Merged `main` into `ui-logic`, which was already up to date. Reviewed
+  Claude's M1/M2 work at `a512cff` and checked carryover at the committed
+  `core` tip, `b956a08`. Ranked 12 findings in `docs/REVIEW-2026-11.md`.
+  The snapshot suites passed (71 and 88 tests).
+- Next. Core lane can start with the graybox fall and add reproductions for
+  the one-way lean peek and the stock window vault clearance.
+- Half-finished / watch out. Findings are documented for the core lane.
+  The review used committed snapshots and headless checks. Browser behavior
+  was traced from code, and in-progress M3 work was outside scope.
+- Shared files touched. `docs/DEVLOG.md` only. No source, tests, config, or
+  contracts changed.
+- Try it. Open `docs/REVIEW-2026-11.md` for reproduction steps and line
+  references. Run `npm run dev` from a core checkout to try the graybox.
+
 ## 2026-11-08 — Settings, bindings, and profile backups (Codex)
 
 - Done. Merged `main` into `ui-logic`, which was already up to date. Added
