@@ -15,7 +15,7 @@ export const enemies = {
       fovDegrees: 110,         // total horizontal cone
       range: 35,               // metres
     },
-    reactionSeconds: 0.4,      // from first sighting to first shot
+    reactionSeconds: 0.4,      // from first sighting to first shot. PLACEHOLDER for an awareness meter: see DESIGN.md → Detection and stealth
     forgetSeconds: 0.6,        // out of sight this long and the reaction progress resets
     loseSightSeconds: 1.2,     // engaged but blind this long → go investigate where you were
     turnRate: 7,               // rad/s

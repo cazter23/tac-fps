@@ -13,6 +13,17 @@ Format:
 
 ---
 
+## 2026-11-08 — Note: detection / stealth (Claude Code, Sonnet) — branch `core`
+- Did: docs only. Added **Detection and stealth** to DESIGN.md. The fixed 0.4 s `reactionSeconds`
+  (a guard kills you ~0.6 s after first sight, even one that hadn't noticed you before) is a
+  stand-in for an awareness meter. Owner's call: leave it until the full stealth system is
+  designed, so we don't build a partial version and rewrite it. Pointer comment added at
+  `reactionSeconds` in `config/enemies.js` (comment only, no value change).
+- Next: when stealth is designed, replace `createReactionTimer`'s fixed rate with an awareness
+  meter (readiness, exposure, noise, first-shot warm-up); see the DESIGN.md section for the ideas.
+- Half-finished / watch out: for playtesting, bump `reactionSeconds` to ~1.0–1.5 or use F4 god mode.
+- Shared files touched: docs/DESIGN.md, docs/DEVLOG.md, config/enemies.js (comment).
+
 ## 2026-11-08 — Asset pipeline (Claude Code, Opus) — branch `core`
 - Did: set up how outside models/sounds get in. **Budget is $0** (owner): free/CC assets only.
   - `docs/ASSETS.md`: what's code vs asset, free sources, license rules (CC0/CC-BY ok, avoid
