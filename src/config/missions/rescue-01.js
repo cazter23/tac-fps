@@ -4,6 +4,7 @@ export default {
   mapId: 'compound-a',
   difficulty: 1,
   timeOfDay: 'night',
+  restrictedGear: ['breaching-charge'],
   objectives: [{
     id: 'rescue-target',
     type: 'rescue',
