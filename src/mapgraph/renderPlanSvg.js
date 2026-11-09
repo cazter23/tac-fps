@@ -1,8 +1,8 @@
-const colors = {
+export const planColors = Object.freeze({
   exterior: '#25342d', room: '#343e4b', cover: '#8996a5',
   wall: '#e5eaf1', opening: '#667977', door: '#e5b96a', window: '#8ed4eb',
   'stairs-up': '#c7a9f3', 'stairs-down': '#c7a9f3', insertion: '#77e3ae', extraction: '#f49899',
-};
+});
 
 const escaped = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
@@ -20,7 +20,7 @@ export function renderPlanSvg(shapes, title = 'Floor plan') {
     maxZ = Math.max(maxZ, z);
   };
   const elements = shapes.map(shape => {
-    const color = colors[shape.type];
+    const color = planColors[shape.type];
     if (shape.footprint) {
       const bounds = shape.footprint;
       include(bounds.minX, bounds.minZ);
