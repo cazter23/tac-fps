@@ -59,7 +59,7 @@ src/
   game/          simulation wiring and update order, DOM-free and headless-testable:
                    createGame.js  — builds + ticks every system, in order (g.systems)
                    events.js      — the event bus (EVENTS lists every event)
-                   missionRunner.js — drives a mission: recon → op → extraction → debrief
+                   missionRunner.js — wires objectives, alert, run stats, extraction and terminal outcome
   config/        EVERY tunable number. index.js re-exports all as `config`:
                    game.js (tick rate, start map, seed), render.js (fov, lights, colours,
                    view model, hit marks), feel.js (look/move/body/lean/vault), controls.js,
@@ -72,6 +72,7 @@ src/
   weapons/       weaponState.js (ammo/cadence/reload, fires), hitscan.js, recoil.js, noise.js,
                  hitMarksView.js + viewModel.js (browser side)
   enemies/       enemy.js, enemyManager.js, civilian.js, civilianManager.js (+ *View.js), ai/perception.js, ai/stateMachine.js
+                   hostageEscort.js handles recruitment, ground navigation, and escort footsteps
   world/         blocks.js (Map data → boxes), collision.js (rays, cylinder vs boxes), door.js,
                  worldView.js (browser side)
   drone/         drone.js (recon camera), tagging.js

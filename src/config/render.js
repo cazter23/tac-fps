@@ -23,6 +23,13 @@ export const render = {
     roof: 0x5e626a,
     prop: 0x7a6a55,
     door: 0x6b4f35,
+    hostage: 0xe3a45e,
+  },
+  extractionMarker: {
+    color: 0x57d6ad,
+    width: 0.12,
+    height: 0.025,
+    segments: 48,
   },
   hitMarks: {
     max: 256,              // oldest marks are recycled

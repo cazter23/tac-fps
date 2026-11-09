@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { config } from './config/index.js';
 import { createGame } from './game/createGame.js';
+import { loadMission } from './mission/loadMission.js';
 import { createFixedStep } from './core/loop.js';
 import { createInput } from './core/input.js';
 import { createWorldView } from './world/worldView.js';
@@ -52,7 +53,10 @@ function bindingLabel(action) {
     .replace(/^(Shift|Control|Alt|Meta)(Left|Right)$/, '$1'));
   return [...new Set(labels)].join('/') || 'Unbound';
 }
-const game = createGame({ config, input, mission: config.missions[config.game.devMission] });
+const mission = loadMission(config.game.devMission);
+const requestedInsertion = new URLSearchParams(window.location.search).get('insertion');
+const insertionId = mission.insertionPoints.find(point => point.id === requestedInsertion)?.id;
+const game = createGame({ config, input, mission, insertionId });
 
 createWorldView(scene, game.world, config.render);
 createHitMarksView(scene, game.events, config.render.hitMarks);
@@ -61,10 +65,21 @@ const enemyView = createEnemyView(scene, game);
 const doorView = createDoorView(scene, game.doors, config.render);
 const civilianView = createCivilianView(scene, game);
 
+const { radius } = config.game.extraction;
+const marker = config.render.extractionMarker;
+const extraction = mission.extractionPoint.position;
+const extractionRing = new THREE.Mesh(
+  new THREE.RingGeometry(radius - marker.width, radius, marker.segments),
+  new THREE.MeshBasicMaterial({ color: marker.color }),
+);
+extractionRing.rotation.x = -Math.PI / 2;
+extractionRing.position.set(extraction.x, extraction.y + marker.height, extraction.z);
+scene.add(extractionRing);
+
 // --- pointer lock --------------------------------------------------------------------
 const overlay = el('div', 'overlay', `
-  <div class="title">GRAY BOX</div>
-  <div class="hint">Click to play</div>
+  <div class="title">GRAYBOX HOSTAGE RESCUE</div>
+  <div class="hint">Click to play · Find the hostage in house B</div>
   <div class="keys"><div class="movement"></div><div class="combat"></div>
   Debug: F2 spawn guard ahead (unaware) · F7 spawn guard (hostile) · F4 god mode · F6 clear guards · F3 readout</div>`);
 const move = ['move-forward', 'move-left', 'move-back', 'move-right'].map(bindingLabel).join(' ');
@@ -74,7 +89,7 @@ overlay.querySelector('.movement').textContent = [
 ].join(' · ');
 overlay.querySelector('.combat').textContent = [
   `${bindingLabel('fire')} fire`, `${bindingLabel('fire-mode')} semi/auto`,
-  `${bindingLabel('reload')} reload or restart`, `${bindingLabel('interact')} open/close door`,
+  `${bindingLabel('reload')} reload or restart`, `${bindingLabel('interact')} recruit hostage or use door`,
   `${bindingLabel('kick')} kick door`, 'Esc pause',
 ].join(' · ');
 hud.appendChild(overlay);
@@ -107,9 +122,12 @@ const health = el('div', 'health');
 hud.appendChild(health);
 const hurt = el('div', 'hurt');
 hud.appendChild(hurt);
-const deadScreen = el('div', 'dead', '<div class="title">YOU DIED</div><div class="hint"></div>');
-deadScreen.querySelector('.hint').textContent = `Press ${bindingLabel('reload')} to restart`;
-hud.appendChild(deadScreen);
+const missionStatus = el('div', 'mission');
+const interactionPrompt = el('div', 'prompt');
+const resultScreen = el('div', 'dead', '<div class="title"></div><div class="hint"></div>');
+const resultTitle = resultScreen.querySelector('.title');
+resultScreen.querySelector('.hint').textContent = `Press ${bindingLabel('reload')} to restart`;
+hud.append(missionStatus, interactionPrompt, resultScreen);
 game.events.on('player-damaged', () => {
   hurt.style.transition = 'none';
   hurt.style.opacity = '1';
@@ -117,8 +135,14 @@ game.events.on('player-damaged', () => {
   hurt.style.transition = 'opacity 0.7s ease-out';
   hurt.style.opacity = '0';
 });
-game.events.on('player-died', () => { deadScreen.style.display = 'flex'; });
-game.events.on('player-respawned', () => { deadScreen.style.display = 'none'; });
+game.events.on('mission-ended', ({ outcome }) => {
+  const success = outcome === 'success';
+  resultTitle.textContent = success ? 'HOSTAGE EXTRACTED'
+    : game.missionRunner.failureReason === 'hostage-dead' ? 'HOSTAGE LOST' : 'YOU DIED';
+  resultScreen.classList.toggle('success', success);
+  resultScreen.style.display = 'flex';
+});
+game.events.on('player-respawned', () => { resultScreen.style.display = 'none'; });
 const debug = el('div', 'debug');
 debug.style.display = 'none';
 hud.appendChild(debug);
@@ -142,6 +166,18 @@ window.addEventListener('keydown', (e) => {
 });
 
 function updateHud() {
+  const runner = game.missionRunner;
+  const { pos } = game.player;
+  const objectiveLabels = { rescue: 'Rescue hostage', extract: 'Reach extraction together' };
+  const distance = Math.round(Math.hypot(extraction.x - pos.x, extraction.z - pos.z));
+  missionStatus.textContent = [
+    'Alert: ' + runner.alertLevel.toUpperCase(),
+    ...runner.objectives.map(objective => objectiveLabels[objective.type] + ' · ' + objective.state),
+    'South gate extraction · ' + distance + ' m',
+  ].join('\n');
+  const recruit = locked && runner.phase === 'op' && game.civilians.recruitTarget(game.player);
+  interactionPrompt.textContent = recruit ? bindingLabel('interact') + ' · Free hostage' : '';
+
   const w = game.weapon;
   const mags = `${w.mags.length} mag${w.mags.length === 1 ? '' : 's'}`;
   health.textContent = `HP ${game.health.hp}${game.health.god ? '  GOD' : ''}`;

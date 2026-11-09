@@ -13,6 +13,51 @@ Format:
 
 ---
 
+## 2026-11-09 — Graybox integration, Checkpoint A (Codex)
+
+- Playable rescue. From the integration worktree run npm run dev and open the root.
+  Click to play. From the south spawn, head north through the perimeter gap.
+  Keep east of the yard crate, then enter the south doorway of house B at
+  x 12, z -4. Turn left in the hallway, then right into the west room at
+  x 6, z -6.5. Face the orange hostage, approach until prompted, and press F.
+  Retrace the route and walk well into the green ring at x 0, z 34. Both must
+  reach the ring. F3 shows coordinates. F4 enables god mode and F6 clears the
+  guards for a route-only pass. R restarts after success or failure.
+- Alarm. Open /?insertion=east, click to play, walk west to the perimeter
+  breach and fire into the air within earshot of a guard. Watch the HUD change
+  to Alarm. After 30 unpaused simulation seconds two guards arrive from the
+  east edge. F3 shows their IDs. The escort matches walking or slow-walking
+  pace, and the hostage's steps are 1.5 times as loud as the player's at
+  either pace. Audible playback is scheduled for B.
+- Core changes. game/events.js indexes contract events, and player/health.js,
+  enemies/enemyManager.js, and enemies/civilianManager.js emit typed deaths.
+  game/createGame.js resolves insertion and owns the fixed-step run and
+  interaction order. game/missionRunner.js wires phases, objectives, stats,
+  alert, reinforcements, and terminal outcomes. enemies/ai/stateMachine.js
+  reports whether a guard accepted a sound. enemies/civilian.js and
+  enemies/hostageEscort.js handle cowering, escort movement and footsteps.
+  enemies/enemyManager.js also resolves guard bullets that intercept a hostage.
+  world/door.js exposes door targeting while retaining swing and collision.
+  enemies/civilianView.js distinguishes the hostage by color. main.js and
+  index.html expose direct play, mission status, prompts, extraction and outcome.
+- Shared changes. CONTRACTS.md records typed deaths, the hostage role, patrol Y,
+  insertion yaw, the reserved player ID and extract objective, escort sound source,
+  reinforcement spawns and recon skip. Config authors the rescue, extraction
+  dimensions, arrivals, escort movement and sound, and the marker and hostage color.
+- Verified. Headless tests walk both authored insertion routes to extraction,
+  cover player and hostage deaths (including a fatal extraction tick), and
+  verify guard hearing and delayed reinforcement spawning. Headless Chrome loaded the built
+  game at both insertions and showed the success and failure screens. The
+  browser rescue used scripted input with guards cleared. Headless Chrome
+  did not acquire pointer lock, so the browser check enabled the input
+  adapter through the debug hook. Check normal pointer lock manually.
+  npm test and npm run build passed with Vite's existing chunk-size warning.
+- Next. Checkpoint B adds investigation-ended and player-sight-lost, loadout
+  switching, pause settings and audio. Drone tags, awareness barks, takedowns,
+  body discovery, check-ins and call-ins still lack live game producers.
+  Intel wipe, target flight and hot extraction currently log when triggered.
+  Contract settlement and the full operations flow are scheduled for C.
+
 ## 2026-11-09 — Design alignment (Codex)
 
 - Civilian casualties now cost client and Government trust. Contract settlement

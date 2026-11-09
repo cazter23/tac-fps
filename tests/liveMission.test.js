@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { damagePlayer } from '../src/player/health.js';
+import { yawTo } from '../src/enemies/ai/perception.js';
+import { scoreRun } from '../src/progression/scoring.js';
 import { config } from '../src/config/index.js';
 import { loadMission } from '../src/mission/loadMission.js';
 import { createScriptedInput, makeHeadlessGame, step } from './helpers/headlessGame.js';
@@ -65,4 +68,136 @@ test('hostage execution emits a typed death, updates the objective and ends the 
   assert.equal(g.missionRunner.failureReason, 'hostage-dead');
   assert.deepEqual(g.missionRunner.stats.killedEntities, ['hostage-1']);
   assert.equal(g.missionRunner.stats.civiliansKilled, 0);
+});
+
+function walkTo(g, x, z, { stopOnSuccess = false } = {}) {
+  const point = { x, z };
+  g.input.hold('move-forward');
+  for (let tick = 0; tick < 900; tick++) {
+    if (stopOnSuccess && g.missionRunner.outcome === 'success') return;
+    if (Math.hypot(x - g.player.pos.x, z - g.player.pos.z) < 0.16) return;
+    g.player.yaw = yawTo(g.player.pos, point);
+    step(g);
+  }
+  assert.fail('Could not walk to ' + [x, z] + ' from ' + JSON.stringify(g.player.pos));
+}
+
+function grayboxRescue(insertionId = 'gate') {
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.vision.range = 0; // isolate escort and objectives while retaining actual guard navigation and hearing
+  const mission = loadMission('graybox-dev');
+  const input = createScriptedInput();
+  const g = makeHeadlessGame({ config: cfg, mission, input, insertionId });
+  return { g, mission, hostage: g.civilians.list.find(c => c.role === 'hostage') };
+}
+
+// South gate -> yard -> south entrance of house B -> west room.
+const route = [[0, 19], [3, 16], [3, -1.5], [12, -1.5], [12, -5.1], [6, -5.1], [6, -7.75]];
+
+function approachHostage(g, hostage) {
+  for (const [x, z] of route) walkTo(g, x, z);
+  g.input.release('move-forward');
+  g.player.yaw = yawTo(g.player.pos, hostage.position);
+}
+
+test('walk into house B, recruit and escort the hostage to the gate for a real debrief', () => {
+  const { g, mission, hostage } = grayboxRescue();
+  const arrivals = [];
+  const outcomes = [];
+  g.events.on('entity-reached', event => arrivals.push(event));
+  g.events.on('mission-ended', event => outcomes.push(event));
+  assert.deepEqual(g.player.pos, mission.insertionPoints[0].position);
+  step(g);
+  assert.equal(g.missionRunner.phase, 'op');
+  assert.deepEqual(arrivals, [], 'spawning inside extraction cannot bank a player arrival');
+
+  approachHostage(g, hostage);
+  g.input.tap('interact');
+  step(g);
+  assert.equal(hostage.state, 'escort');
+  assert.equal(g.missionRunner.phase, 'extraction');
+  for (const [x, z] of route.slice(0, -1).reverse()) walkTo(g, x, z);
+  walkTo(g, 0, 31);
+  g.input.release('move-forward');
+  step(g, 180);
+  assert.equal(g.missionRunner.phase, 'extraction');
+  assert.deepEqual(arrivals, [], 'the player is in the zone but the hostage is still outside');
+  walkTo(g, 0, 34, { stopOnSuccess: true });
+  g.input.release('move-forward');
+  step(g, 180);
+
+  assert.deepEqual(arrivals, [
+    { entity: hostage.id, zone: 'extraction' },
+    { entity: 'player', zone: 'extraction' },
+  ]);
+  assert.deepEqual(outcomes, [{ outcome: 'success' }]);
+  assert.equal(g.missionRunner.phase, 'debrief');
+  assert.ok(g.missionRunner.objectives.every(objective => objective.state === 'complete'));
+  assert.equal(scoreRun(g.missionRunner.stats).outcome, 'success');
+});
+
+test('a real player shot can fail the graybox run by killing the hostage', () => {
+  const { g, hostage } = grayboxRescue();
+  approachHostage(g, hostage);
+  const eye = g.viewPose();
+  g.player.pitch = Math.atan2(hostage.position.y + hostage.height / 2 - eye.y,
+    Math.hypot(hostage.position.x - eye.x, hostage.position.z - eye.z));
+  g.input.tap('fire');
+  step(g);
+
+  assert.equal(hostage.alive, false);
+  assert.equal(g.missionRunner.failureReason, 'hostage-dead');
+  assert.equal(g.missionRunner.objectives[0].state, 'failed');
+  assert.equal(g.missionRunner.stats.shotsFired, 1);
+  assert.equal(g.missionRunner.stats.hits, 1);
+  assert.equal(scoreRun(g.missionRunner.stats).outcome, 'failed');
+});
+
+test('player death after recruitment ends the run before extraction', () => {
+  const { g, hostage } = grayboxRescue();
+  approachHostage(g, hostage);
+  g.input.tap('interact');
+  step(g);
+  assert.equal(g.missionRunner.phase, 'extraction');
+  damagePlayer(g, g.health.max, 'test');
+  step(g);
+  assert.equal(g.missionRunner.failureReason, 'player-dead');
+  assert.equal(g.missionRunner.objectives.find(o => o.id === 'extract').state, 'failed');
+  assert.equal(g.missionRunner.stats.outcome, 'failed');
+});
+
+test('the east breach insertion gives a second walkable approach and extraction', () => {
+  const { g, hostage } = grayboxRescue('east');
+  const eastRoute = [[18, -10], [18, -1.5], ...route.slice(3)];
+  for (const [x, z] of eastRoute) walkTo(g, x, z);
+  g.input.release('move-forward');
+  g.player.yaw = yawTo(g.player.pos, hostage.position);
+  g.input.tap('interact');
+  step(g);
+  assert.equal(hostage.state, 'escort');
+  for (const [x, z] of route.slice(0, -1).reverse()) walkTo(g, x, z);
+  walkTo(g, 0, 34, { stopOnSuccess: true });
+  assert.equal(g.missionRunner.outcome, 'success');
+});
+
+test('hostage death wins on the same tick as both actors would reach extraction', () => {
+  const mission = loadMission('graybox-dev');
+  const input = createScriptedInput();
+  const spawn = mission.civilianSpawns.find(c => c.role === 'hostage');
+  spawn.position = { ...mission.extractionPoint.position, z: mission.extractionPoint.position.z - 1 };
+  const g = makeHeadlessGame({ mission, input });
+  const arrivals = [];
+  g.events.on('entity-reached', event => arrivals.push(event));
+  g.systems.push({
+    update() {
+      const hostage = g.civilians.list.find(c => c.id === spawn.id);
+      assert.equal(hostage.state, 'escort');
+      g.civilians.damage(hostage, hostage.health, hostage.position);
+    },
+  });
+  input.tap('interact');
+  step(g);
+  assert.deepEqual(arrivals, []);
+  assert.equal(g.missionRunner.outcome, 'failed');
+  assert.equal(g.missionRunner.failureReason, 'hostage-dead');
 });
