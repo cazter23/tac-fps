@@ -128,11 +128,12 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
       return { origin: { x: v.x, y: v.y, z: v.z }, dir: dirFromYawPitch(v.yaw, v.pitch) };
     },
 
-    // Back to the start after dying: player, gun, health and enemies. (Debug-spawned enemies go.)
+    // A fresh attempt restores the player, doors and mission actors.
     restart() {
       player.respawn(world.map.playerSpawn);
       recoil.reset();
       weapon.reset();
+      doors.reset();
       g.health.hp = g.health.max;
       enemies.clear();
       civilians.clear();

@@ -163,3 +163,39 @@ test('a guard prefers an open way to opening a door, when the detour is short', 
   const path = g.nav.findPath({ x: 0, z: -6 }, { x: 0, z: 2 }, { snap: 0.3, openDoors: true });
   assert.ok(path.some((p) => p.x > 0.9), 'routes via the open gap, not through the shut door');
 });
+
+test('a wall between the player and a door blocks opening and kicking', () => {
+  const input = createScriptedInput();
+  const map = testMap({ walls: [{ ...WALL, z1: -1, z2: -1, openings: [] }] });
+  map.doors = [{ ...DOOR, z: -1.7 }];
+  const g = makeHeadlessGame({ input, map });
+  const door = g.doors.byId(DOOR.id);
+  const sounds = [];
+  g.events.on('sound', (sound) => sounds.push(sound));
+  for (const action of ['interact', 'kick']) {
+    input.tap(action);
+    step(g);
+    assert.equal(door.open, false);
+    assert.equal(door.angle, 0);
+  }
+  assert.deepEqual(sounds, []);
+});
+
+test('restarting a run silently restores a moving door and its closed collision slab', () => {
+  const { g, input, door, sounds } = setup();
+  g.doors.open(door, { from: g.player.pos });
+  run(g, 0.3);
+  const movingBoxes = [...door.boxes];
+  assert.ok(door.angle > 0);
+  g.state = 'dead';
+  input.tap('reload');
+  step(g);
+  assert.equal(g.state, 'playing');
+  assert.equal(door.open, false);
+  assert.equal(door.angle, 0);
+  assert.equal(door.speed, 0);
+  assert.ok(!doorwayClear(g));
+  assert.ok(movingBoxes.every((box) => !g.world.boxes.includes(box)));
+  assert.equal(g.world.boxes.filter((box) => box === door.box).length, 1);
+  assert.equal(sounds.length, 1);
+});

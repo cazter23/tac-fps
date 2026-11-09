@@ -8,6 +8,7 @@ export const feel = {
   },
   interact: {
     reach: 1.8,               // metres to a door you can open / kick
+    nearReach: 0.3,           // ignore facing within this distance, still require a clear path
     facingDegrees: 70,        // …and it must be within this angle of where you look
   },
   doors: {
