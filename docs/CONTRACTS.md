@@ -527,7 +527,8 @@ array entry when granting carried gear.
 
 **Planned.** Add optional equipment, attachments, and equipped perks to Loadout.
 Preserve `primary`, `secondary`, and `gadgets` and the current validator's behavior
-until the gear framework is wired.
+until the gear framework is wired. When `perks` is supplied, the validator
+rejects a loadout that equips both `quick-peek` and `steady-peek`.
 
 ```js
 {
@@ -589,7 +590,9 @@ Lives in `config/weapons.js`. Read by weapon state (3D core) and shown by the lo
 Player stats use the nested shape of `config/feel.js`, with an optional top-level
 `flags` record for perk capabilities and modes. Perks in `config/progression.js`
 can define `statMultipliers` with the same section and stat keys as player stats,
-and `flags` with boolean or string values. Gadget entries in the same config have a
+and `flags` with boolean or string values. Quick Peek and Steady Peek set
+`flags.peekStyle` to `'quick'` and `'steady'`, respectively. The `leanMode`
+setting controls hold or toggle input. Gadget entries in the same config have a
 `loadoutCost` in equipment points, separate from their currency purchase price.
 
 `applyPerks(stats, perkIds)` returns a deep copy. Each known perk applies once in

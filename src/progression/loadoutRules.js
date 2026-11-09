@@ -50,6 +50,11 @@ export function validateLoadout(loadout, state, mission) {
     }
   }
 
+  const perks = loadout?.perks;
+  if (Array.isArray(perks) && perks.includes('quick-peek') && perks.includes('steady-peek')) {
+    errors.push('Quick Peek and Steady Peek cannot be equipped together.');
+  }
+
   if (budget === undefined || gadgetSlots === undefined) {
     errors.push('This operation has no loadout limits configured.');
   } else {

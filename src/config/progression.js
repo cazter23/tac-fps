@@ -74,12 +74,12 @@ export const progression = {
     },
     'quick-peek': {
       name: 'Quick peek', description: 'Lean into and out of cover faster.',
-      cost: 225, tier: 1, statMultipliers: { lean: { rate: 1.2 } }, flags: { leanMode: 'quick' },
+      cost: 225, tier: 1, statMultipliers: { lean: { rate: 1.2 } }, flags: { peekStyle: 'quick' },
       operationRequirements: { ops: 1 },
     },
     'steady-peek': {
       name: 'Steady peek', description: 'Lean more slowly with less camera roll.',
-      cost: 275, tier: 2, statMultipliers: { lean: { rate: 0.8, roll: 0.7 } }, flags: { leanMode: 'steady' },
+      cost: 275, tier: 2, statMultipliers: { lean: { rate: 0.8, roll: 0.7 } }, flags: { peekStyle: 'steady' },
       operationRequirements: { ops: 2, cleanClears: 2 },
     },
   },
