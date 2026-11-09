@@ -71,11 +71,13 @@ export const nightingale = {
     window('main-window', 'yard-center', 'main-hall', 4),
     door('main-east-entry', 'yard-center', 'main-east', 7, 'max'),
     door('main-hall-west', 'main-west', 'main-hall', -11),
-    door('main-hall-east', 'main-hall', 'main-east', -14, 'max'),
+    // The east stairwell is 2 m wide, so its flight fills it wall to wall: the hall door sits at
+    // the stairhead and the holding-room door at the foot (validateMap rejects a door onto the run).
+    door('main-hall-east', 'main-hall', 'main-east', -8.9, 'max'),
     door('holding-west', 'basement-west', 'holding-room', -10),
-    door('holding-east', 'holding-room', 'basement-east', -14, 'max'),
+    door('holding-east', 'holding-room', 'basement-east', -15.2, 'max'),
     { id: 'west-stairs', kind: 'stairs', lower: anchor('basement-west', -4, -9, basementY), upper: anchor('main-west', -4, -15), width: 1.2 },
-    { id: 'east-stairs', kind: 'stairs', lower: anchor('basement-east', 7, -15, basementY), upper: anchor('main-east', 7, -9.5), width: 1.2 },
+    { id: 'east-stairs', kind: 'stairs', lower: anchor('basement-east', 7, -14.5, basementY), upper: anchor('main-east', 7, -9.5), width: 1.2 },
 
     door('barracks-north-entry', 'yard-center', 'barracks-north', -6),
     door('barracks-side-entry', 'yard-west', 'barracks-center', -2, 'max'),
