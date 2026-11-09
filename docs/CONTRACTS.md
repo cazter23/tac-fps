@@ -61,6 +61,7 @@ and the briefing/loadout UI.
   mapId: 'compound-a',
   difficulty: 1,                 // drives tier gating + intel vagueness
   timeOfDay: 'night',
+  restrictedGear: ['breaching-charge'], // optional equipment IDs prohibited on this mission
   objectives: [ /* Objective[] — see below */ ],
   enemySpawns:   [ { id, archetype, position, patrolRoute? } ],
   civilianSpawns:[ { id, position, behavior: 'cower' | 'flee' } ],
@@ -129,9 +130,17 @@ Produced by: the loadout UI. Consumed by: the mission runner (what the player sp
 {
   primary: 'rifle-basic',        // weapon id from config/weapons.js
   secondary: 'pistol-basic',
-  gadgets: ['flashbang']         // ids from config; limited by difficulty/unlocks
+  gadgets: ['flashbang']         // ids from config; each gadget may be carried once
 }
 ```
+
+`validateLoadout(loadout, state, mission)` returns
+`{ errors, cost, budget, gadgetsUsed, gadgetSlots }`. An empty `errors` array
+means the loadout is valid. Both weapon slots are required. Weapons use the slot
+assignments and equipment costs in `config/loadout.js`. Gadget costs and slot
+limits live in `config/progression.js`. All selected gear must be owned, fit the
+mission difficulty's equipment budget and slot limit, and satisfy any
+`mission.restrictedGear` exclusions.
 
 ## Weapon def (config)
 
