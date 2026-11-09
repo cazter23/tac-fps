@@ -69,6 +69,15 @@ export function createEnemyView(scene, game) {
     scene.add(line);
     tracers.push({ line, left: TRACER_SECONDS });
   });
+  function removeTracer(index) {
+    const { line } = tracers[index];
+    scene.remove(line);
+    line.geometry.dispose();
+    tracers.splice(index, 1);
+  }
+  events.on('player-respawned', () => {
+    while (tracers.length) removeTracer(tracers.length - 1);
+  });
 
   return {
     update(frameSeconds) {
@@ -90,11 +99,7 @@ export function createEnemyView(scene, game) {
       }
       for (let i = tracers.length - 1; i >= 0; i--) {
         tracers[i].left -= frameSeconds;
-        if (tracers[i].left <= 0) {
-          scene.remove(tracers[i].line);
-          tracers[i].line.geometry.dispose();
-          tracers.splice(i, 1);
-        }
+        if (tracers[i].left <= 0) removeTracer(i);
       }
     },
   };

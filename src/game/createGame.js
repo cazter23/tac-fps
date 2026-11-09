@@ -175,6 +175,9 @@ export function createGame({
       enemies.clear();
       enemies.resetAlert();
       civilians.clear();
+      nextActorIds.clear();
+      g.tick = 0;
+      g.time = 0;
       g.state = 'playing';
       startMission();
       events.emit('player-respawned', {});
