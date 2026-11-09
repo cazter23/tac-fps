@@ -39,7 +39,7 @@ export const render = {
     color: 0x101010,
   },
   viewModel: {
-    offset: { x: 0.15, y: -0.14, z: -0.42 },  // camera-space position of the gun
+    offset: { x: 0.15, y: -0.14, z: -0.38 },  // camera-space position of the gun
     size: { x: 0.045, y: 0.065, z: 0.32 },
     color: 0x3a3d43,
     kickBack: 0.035,       // metres the gun jumps back per shot

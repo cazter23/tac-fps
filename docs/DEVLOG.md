@@ -19,6 +19,8 @@ Format:
   Reload lowers the weapon and raises it by the end of the magazine change.
   Switching lowers the outgoing weapon and raises the selected one. The combined
   branch includes main through `c233b0d`. All 357 tests and the build passed.
+  Moved both gun-and-hands assemblies 4 cm closer at the owner’s request.
+  Both sleeve poses still clear the near plane at full recoil.
 - Try it: Open `http://127.0.0.1:5189/` with Vite running from the task worktree,
   click to play and press F6 to clear guards. At the south gate, fire, tap R
   and let the weapon return. Tap V to watch the swap, then repeat with the
