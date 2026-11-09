@@ -2,6 +2,10 @@
 // No gameplay logic here — that lives in src/game/ and is built by createGame().
 // The *View.js modules draw game state; they're created here and never change the game.
 import * as THREE from 'three';
+import { createAudio } from './audio/audioPlayer.js';
+import { createSettings, getSettings } from './settings/settings.js';
+import { resolveBindings } from './settings/bindings.js';
+import { mountSettings } from './ui/settings.js';
 import { starterLoadout } from './config/loadout.js';
 import { config } from './config/index.js';
 import { createGame } from './game/createGame.js';
@@ -43,13 +47,15 @@ window.addEventListener('resize', () => {
 });
 
 // --- game + views ------------------------------------------------------------------
-const input = createInput(config.controls);
+const settings = createSettings();
+let bindings = resolveBindings(getSettings().keybindings);
+const input = createInput(bindings);
 input.enabled = false;           // until the pointer is locked
 input.attach(window);
 
 const mouseLabels = { Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click' };
 function bindingLabel(action) {
-  const codes = config.controls[action] ?? [];
+  const codes = bindings[action] ?? [];
   const labels = codes.map((code) => mouseLabels[code] ?? code.replace(/^(Key|Digit)/, '')
     .replace(/^(Shift|Control|Alt|Meta)(Left|Right)$/, '$1'));
   return [...new Set(labels)].join('/') || 'Unbound';
@@ -58,6 +64,10 @@ const mission = loadMission(config.game.devMission);
 const requestedInsertion = new URLSearchParams(window.location.search).get('insertion');
 const insertionId = mission.insertionPoints.find(point => point.id === requestedInsertion)?.id;
 const game = createGame({ config, input, mission, insertionId, loadout: starterLoadout });
+
+let listenerPose = { ...game.viewPose(), floor: 0 };
+const audio = createAudio(game.events, () => listenerPose, { getSettings });
+audio.setAmbience({ emitters: game.world.map.ambientEmitters });
 
 createWorldView(scene, game.world, config.render);
 createHitMarksView(scene, game.events, config.render.hitMarks);
@@ -83,22 +93,32 @@ const overlay = el('div', 'overlay', `
   <div class="hint">Click to play · Find the hostage in house B</div>
   <div class="keys"><div class="movement"></div><div class="combat"></div>
   Debug: F2 spawn guard ahead (unaware) · F7 spawn guard (hostile) · F4 god mode · F6 clear guards · F3 readout</div>`);
-const move = ['move-forward', 'move-left', 'move-back', 'move-right'].map(bindingLabel).join(' ');
-overlay.querySelector('.movement').textContent = [
-  `${move} move`, `${bindingLabel('slow-walk')} slow-walk`, `${bindingLabel('crouch')} crouch`,
-  `${bindingLabel('lean-left')} / ${bindingLabel('lean-right')} lean`, `${bindingLabel('vault')} vault`,
-].join(' · ');
-overlay.querySelector('.combat').textContent = [
-  `${bindingLabel('fire')} fire`, `${bindingLabel('fire-mode')} semi/auto`,
-  `${bindingLabel('reload')} reload or restart`, `${bindingLabel('interact')} recruit hostage or use door`,
-  `${bindingLabel('switch-weapon')} switch weapon`,
-  `${bindingLabel('kick')} kick door`, 'Esc pause',
-].join(' · ');
+function refreshHints() {
+  const move = ['move-forward', 'move-left', 'move-back', 'move-right'].map(bindingLabel).join(' ');
+  overlay.querySelector('.movement').textContent = [
+    `${move} move`, `${bindingLabel('slow-walk')} slow-walk`, `${bindingLabel('crouch')} crouch`,
+    `${bindingLabel('lean-left')} / ${bindingLabel('lean-right')} lean`, `${bindingLabel('vault')} vault`,
+  ].join(' · ');
+  overlay.querySelector('.combat').textContent = [
+    `${bindingLabel('fire')} fire`, `${bindingLabel('fire-mode')} semi/auto`,
+    `${bindingLabel('reload')} reload or restart`, `${bindingLabel('interact')} recruit hostage or use door`,
+    `${bindingLabel('switch-weapon')} switch weapon`,
+    `${bindingLabel('kick')} kick door`, 'Esc pause',
+  ].join(' · ');
+  resultScreen.querySelector('.hint').textContent = 'Press ' + bindingLabel('reload') + ' to restart';
+}
+const settingsButton = el('button', 'button', 'Settings');
+settingsButton.type = 'button';
+overlay.append(settingsButton);
 hud.appendChild(overlay);
+const settingsPanel = el('div', 'pause-settings');
+settingsPanel.hidden = true;
 
 let locked = false;
 let last = performance.now();
 async function lockPointer() {
+  void audio.unlock();
+  applySettings(getSettings());
   try {
     await canvas.requestPointerLock({ unadjustedMovement: true });   // raw mouse where supported
   } catch {
@@ -128,8 +148,53 @@ const missionStatus = el('div', 'mission');
 const interactionPrompt = el('div', 'prompt');
 const resultScreen = el('div', 'dead', '<div class="title"></div><div class="hint"></div>');
 const resultTitle = resultScreen.querySelector('.title');
-resultScreen.querySelector('.hint').textContent = `Press ${bindingLabel('reload')} to restart`;
-hud.append(missionStatus, interactionPrompt, resultScreen);
+hud.append(missionStatus, interactionPrompt, resultScreen, settingsPanel);
+
+function applySettings(snapshot) {
+  const nextBindings = resolveBindings(snapshot.keybindings);
+  if (JSON.stringify(nextBindings) !== JSON.stringify(bindings)) {
+    bindings = nextBindings;
+    input.setBindings(bindings);
+  }
+  game.player.applySettings(snapshot);
+  camera.fov = snapshot.fov;
+  camera.updateProjectionMatrix();
+  refreshHints();
+}
+applySettings(getSettings());
+
+const liveSettings = {
+  getSettings,
+  updateSettings(patch) {
+    const snapshot = settings.updateSettings(patch);
+    applySettings(snapshot);
+    return snapshot;
+  },
+  resetBindings() {
+    const snapshot = settings.resetBindings();
+    applySettings(snapshot);
+    return snapshot;
+  },
+};
+
+function closeSettings() {
+  settingsPanel.hidden = true;
+  overlay.style.display = 'flex';
+  settingsButton.focus();
+}
+
+settingsButton.addEventListener('click', event => {
+  event.stopPropagation();
+  mountSettings(settingsPanel, { settings: liveSettings, profile: null });
+  const back = el('button', 'button back-to-game', 'Back to game');
+  back.type = 'button';
+  back.addEventListener('click', closeSettings);
+  settingsPanel.prepend(back);
+  overlay.style.display = 'none';
+  settingsPanel.hidden = false;
+  back.focus();
+});
+
 game.events.on('player-damaged', () => {
   hurt.style.transition = 'none';
   hurt.style.opacity = '1';
@@ -151,6 +216,8 @@ hud.appendChild(debug);
 
 // Debug keys (raw codes are allowed here, and only here). The logic is in game.debug.
 window.addEventListener('keydown', (e) => {
+  if (!settingsPanel.hidden && e.code === 'Escape' && !e.defaultPrevented) closeSettings();
+  if (!locked) return;
   const debugKeys = {
     F2: () => game.debug.spawnEnemy({ facing: 'away' }),      // an unaware guard ahead
     F7: () => game.debug.spawnEnemy({ facing: 'player' }),    // a guard already looking at you
@@ -204,6 +271,8 @@ const stepper = createFixedStep({ step: game.dt, maxFrameSeconds: config.game.ma
 
 function render(alpha, frameSeconds) {
   const pose = game.viewPose(alpha);
+  listenerPose = { ...pose, floor: 0 };
+  audio.update();
   camera.position.set(pose.x, pose.y, pose.z);
   camera.rotation.set(pose.pitch, pose.yaw, pose.roll);
   viewModel.update(frameSeconds);
@@ -228,7 +297,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Test/debug hook: poke the running game from the console or a browser test.
-window.__game = { game, scene, camera, renderer, input };
+window.__game = { game, scene, camera, renderer, input, audio };
 
 function el(tag, className, html = '') {
   const node = document.createElement(tag);

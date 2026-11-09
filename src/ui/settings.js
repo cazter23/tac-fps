@@ -204,6 +204,6 @@ function bindingPanel(settings) {
 export function mountSettings(root, { settings = createSettings(), profile = createProfile() } = {}) {
   root.replaceChildren(screen('Configuration', 'Settings', 'Changes save in this browser.',
     element('div', { className: 'settings-grid' }, preferencesPanel(settings), bindingPanel(settings)),
-    createProfileSettings(profile),
+    profile ? createProfileSettings(profile) : '',
   ));
 }

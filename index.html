@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>tac-fps</title>
+    <link rel="stylesheet" href="/src/ui/operations.css" />
+    <link rel="stylesheet" href="/src/ui/settings.css" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
       #app { position: fixed; inset: 0; }
@@ -32,6 +34,10 @@
       #hud .prompt:empty { display: none; }
       #hud .dead.success { background: rgba(0, 25, 20, 0.55); }
       #hud .dead.success .title { color: #57d6ad; }
+      #hud .pause-settings { position: absolute; inset: 0; overflow: auto; padding: 24px;
+        pointer-events: auto; background: #101513; }
+      #hud .pause-settings .screen { width: min(72rem, 100%); margin-inline: auto; }
+      #hud .pause-settings .back-to-game { display: block; margin: 0 auto 16px; }
       #hud .debug { position: absolute; left: 12px; top: 10px; white-space: pre; background: rgba(0, 0, 0, 0.45); padding: 6px 8px; }
     </style>
   </head>
