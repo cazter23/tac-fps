@@ -72,5 +72,62 @@ export function createSynth(context) {
     };
   }
 
-  return { play };
+  function loop(layers, output, onEnd) {
+    const now = context.currentTime;
+    const sources = [];
+    const nodes = [];
+    for (const layer of layers) {
+      const gain = context.createGain();
+      gain.gain.value = layer.gain;
+      gain.connect(output);
+      nodes.push(gain);
+
+      if (layer.wave) {
+        const tone = context.createOscillator();
+        tone.type = layer.wave;
+        tone.frequency.value = layer.frequency;
+        tone.connect(gain);
+        tone.start(now);
+        sources.push(tone);
+      } else {
+        const source = context.createBufferSource();
+        source.buffer = noise;
+        source.loop = true;
+        const filter = context.createBiquadFilter();
+        filter.type = layer.filter;
+        filter.frequency.value = layer.frequency;
+        filter.Q.value = layer.q;
+        source.connect(filter).connect(gain);
+        source.start(now, noiseRng() * noise.duration);
+        sources.push(source);
+        nodes.push(filter);
+      }
+
+      if (layer.modulation) {
+        const lfo = context.createOscillator();
+        const depth = context.createGain();
+        lfo.frequency.value = layer.modulation.frequency;
+        depth.gain.value = layer.gain * layer.modulation.depth;
+        lfo.connect(depth).connect(gain.gain);
+        lfo.start(now);
+        sources.push(lfo);
+        nodes.push(depth);
+      }
+    }
+
+    function disconnect() {
+      sources[0].onended = null;
+      for (const source of sources) source.disconnect();
+      for (const node of nodes) node.disconnect();
+      onEnd();
+    }
+
+    return (end = context.currentTime) => {
+      sources[0].onended = disconnect;
+      for (const source of sources) source.stop(end);
+      if (end <= context.currentTime) disconnect();
+    };
+  }
+
+  return { play, loop };
 }

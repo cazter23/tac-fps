@@ -2,10 +2,13 @@
 export const audioPlayback = {
   seed: 3379,
   noiseSeed: 6917,
-  noiseSeconds: 2,
+  noiseSeconds: 7,
   gainSmoothingSeconds: 0.035,
   settingsPollSeconds: 0.1,
   panner: { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 2, rolloffFactor: 1 },
+  ambiencePanner: { panningModel: 'HRTF', rolloffFactor: 0 },
+  areaFadeMetres: 2,
+  ambienceReleaseSeconds: 0.21,
   variation: { pitch: 0.07, gain: 0.09, duration: 0.06 },
   creak: { minSpeed: 0.55, defaultSpeed: 1.4, maxSpeed: 3, minPitch: 0.8, maxPitch: 1.25 },
 };
@@ -110,4 +113,44 @@ export const audioBank = {
   'guard-bark-mutter': bark('Guard mutter', 104, 82, 0.23, 0.17),
   'guard-bark-question': bark('Guard question', 113, 185, 0.36, 0.23),
   'guard-bark-shout': bark('Guard shout', 192, 122, 0.45, 0.36),
+};
+
+const loopTone = (wave, frequency, gain, modulation) => ({ wave, frequency, gain, modulation });
+const loopNoise = (filter, frequency, gain, q, modulation) => ({ filter, frequency, gain, q, modulation });
+const wobble = (frequency, depth) => ({ frequency, depth });
+
+export const ambienceBank = {
+  generator: { label: 'Generator', layers: [
+    loopTone('sine', 51, 0.085, wobble(5.1, 0.15)),
+    loopTone('triangle', 102, 0.046, wobble(5.1, 0.11)),
+    loopTone('sine', 153, 0.024),
+    loopNoise('bandpass', 310, 0.045, 1.2, wobble(5.1, 0.28)),
+  ] },
+  tv: { label: 'Distant TV', layers: [
+    loopTone('triangle', 129, 0.022, wobble(4.8, 0.91)),
+    loopTone('triangle', 169, 0.017, wobble(6.1, 0.92)),
+    loopNoise('bandpass', 590, 0.09, 3, wobble(4.8, 0.85)),
+    loopNoise('bandpass', 1340, 0.055, 4, wobble(6.1, 0.9)),
+    loopNoise('bandpass', 1920, 0.027, 2, wobble(0.79, 0.75)),
+  ] },
+  rain: { label: 'Rain', layers: [
+    loopNoise('bandpass', 1450, 0.17, 0.6, wobble(0.23, 0.17)),
+    loopNoise('highpass', 3200, 0.063, 0.7, wobble(0.91, 0.16)),
+  ] },
+  wind: { label: 'Night wind', layers: [
+    loopNoise('lowpass', 240, 0.22, 0.9, wobble(0.16, 0.72)),
+    loopNoise('bandpass', 590, 0.11, 1.3, wobble(0.27, 0.78)),
+  ] },
+  'hub-fan': { layers: [
+    loopTone('sine', 72, 0.018, wobble(6, 0.17)),
+    loopNoise('lowpass', 360, 0.073, 0.7, wobble(6, 0.13)),
+  ] },
+  'hub-traffic': { layers: [
+    loopNoise('bandpass', 112, 0.13, 0.85, wobble(0.13, 0.84)),
+    loopNoise('lowpass', 240, 0.065, 0.7, wobble(0.21, 0.73)),
+  ] },
+  'hub-window-rain': { layers: [
+    loopNoise('bandpass', 870, 0.097, 0.75, wobble(0.37, 0.22)),
+    loopNoise('bandpass', 2200, 0.043, 1.1, wobble(0.49, 0.35)),
+  ] },
 };

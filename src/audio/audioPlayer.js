@@ -2,6 +2,7 @@
 import { audioPlayback } from '../config/audioBank.js';
 import { createRng } from '../core/math.js';
 import { cueForEvent, listenerAxes, isPosition, lookupCue, mixerLevels, playbackEvents, varyCue, varyOpeningSpeed } from './audioLogic.js';
+import { createAmbience, selectAmbience } from './ambience.js';
 import { createSynth } from './synth.js';
 
 export function createAudio(bus, getListener, settings) {
@@ -9,6 +10,8 @@ export function createAudio(bus, getListener, settings) {
   const voices = new Set();
   let context;
   let synth;
+  let ambient;
+  let scene = [];
   let channels;
   let lastLevels;
   let nextSettingsRead = 0;
@@ -32,6 +35,7 @@ export function createAudio(bus, getListener, settings) {
     if (disposed || context?.state !== 'running') return;
     updateLevels(false);
     const pose = getListener();
+    ambient.update(isPosition(pose) ? pose : undefined);
     if (!isPosition(pose) || !Number.isFinite(pose.yaw) || !Number.isFinite(pose.pitch)
       || !Number.isFinite(pose.roll ?? 0)) return;
     const { forward, up } = listenerAxes(pose);
@@ -54,6 +58,9 @@ export function createAudio(bus, getListener, settings) {
         ambience.connect(master);
         channels = { master, effects, ambience };
         synth = createSynth(context);
+        ambient = createAmbience(context, synth, ambience, position =>
+          createPanner(context, position, ambience, audioPlayback.ambiencePanner));
+        ambient.set(scene);
         updateLevels(true);
       }
       if (context.state !== 'running') await context.resume();
@@ -64,10 +71,17 @@ export function createAudio(bus, getListener, settings) {
     }
   }
 
+  function setAmbience(options) {
+    if (disposed) return;
+    scene = selectAmbience(options);
+    ambient?.set(scene);
+    update();
+  }
+
   function play(id, { position, openingSpeed } = {}) {
     if (disposed || context?.state !== 'running') return false;
     const cue = lookupCue(id);
-    if (!cue || (position && !isPosition(position))) return false;
+    if (!cue || (position != null && !isPosition(position))) return false;
     const variation = varyCue(rng);
     const panner = position && createPanner(context, position, channels.effects);
     const end = () => {
@@ -94,10 +108,11 @@ export function createAudio(bus, getListener, settings) {
     disposed = true;
     for (const unsubscribe of subscriptions) unsubscribe();
     for (const stop of voices) stop();
+    ambient?.dispose();
     return context?.close();
   }
 
-  return { unlock, update, play, dispose };
+  return { unlock, update, play, setAmbience, dispose };
 }
 
 function setVector(node, name, { x, y, z }, now) {
