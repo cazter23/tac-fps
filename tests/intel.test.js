@@ -60,6 +60,19 @@ test('corporate omits guards in the count and preserves other packages when boug
   assert.ok(briefing.find(report => report.kind === 'patrols').patrolSchedules.length < truth.patrolSchedules.length);
 });
 
+test('corporate guard omission ends exactly at high trust and all four reports match the truth', () => {
+  const mission = loadMission('proxy');
+  assert.equal(packet(mission, 'guards', 74).estimatedEnemies, mission.enemySpawns.length - 2);
+  const noRng = () => assert.fail('Unexpected RNG draw');
+  const free = quotes(mission.id, 75).map(quote => resolveIntelPackage(mission, quote, 75, noRng));
+  const { briefing, truth } = buildBriefingIntel(mission, free);
+  for (const report of briefing) {
+    const { field } = intelPackages[report.kind];
+    assert.deepEqual(report[field], truth[field]);
+    assert.equal(report.price, 0);
+  }
+});
+
 test('patrols can be bought before guards and preserve routes and radio schedules', () => {
   const mission = loadMission('ledger');
   mission.enemySpawns[0].checkIn = { intervalSeconds: 12 };

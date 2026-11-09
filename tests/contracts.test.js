@@ -44,18 +44,23 @@ test('high-trust factions receive first pick, a deposit, and authored support', 
     assert.equal(offer.pay.deposit, Math.round(offer.pay.base * contractRules.depositFraction));
     assert.ok(offer.support.length > 0);
   }
+  assert.equal(offers[1].intelQuality, 'reliable');
+  assert.equal(board().find(offer => offer.faction === 'corporate').intelQuality, 'incomplete');
   const neutral = offers.find(offer => offer.faction === 'underworld');
   assert.equal(neutral.terms.payment, 'on-delivery');
   assert.equal(neutral.pay.deposit, undefined);
   assert.deepEqual(neutral.support, []);
 });
 
-test('only below 40 can Underworld short pay or withhold the clean bonus', () => {
-  const boundary = ledger(40, () => 0);
-  assert.equal(boundary.terms.payoutRisk, false);
-  assert.deepEqual(boundary.settlement, { deduction: 0, withholdCleanBonus: false });
-  assert.deepEqual(ledger(39, () => 0).settlement, { deduction: 200, withholdCleanBonus: false });
-  assert.equal(ledger(39, () => 0).terms.payoutRisk, true);
-  assert.deepEqual(ledger(39, () => 0.3).settlement, { deduction: 0, withholdCleanBonus: true });
-  assert.deepEqual(ledger(39, () => 0.9).settlement, { deduction: 0, withholdCleanBonus: false });
+test('Underworld can short pay or withhold the clean bonus at 50 and starting trust', () => {
+  for (const trust of [progression.startingProfile.factionTrust.underworld, 50]) {
+    const boundary = ledger(trust, () => 0);
+    assert.equal(boundary.terms.payoutRisk, true);
+    assert.deepEqual(boundary.settlement, { deduction: 200, withholdCleanBonus: false });
+    assert.deepEqual(ledger(trust, () => 0.3).settlement, { deduction: 0, withholdCleanBonus: true });
+    assert.deepEqual(ledger(trust, () => 0.9).settlement, { deduction: 0, withholdCleanBonus: false });
+  }
+  const above = ledger(51, () => 0);
+  assert.equal(above.terms.payoutRisk, false);
+  assert.deepEqual(above.settlement, { deduction: 0, withholdCleanBonus: false });
 });
