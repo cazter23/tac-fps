@@ -73,7 +73,7 @@ src/
   weapons/       weaponState.js (ammo/cadence/reload, fires), hitscan.js, recoil.js, noise.js,
                  hitMarksView.js + viewModel.js (browser side)
   enemies/       enemy.js, enemyManager.js, civilian.js, civilianManager.js (+ *View.js), ai/perception.js, ai/stateMachine.js
-                   hostageEscort.js handles recruitment, ground navigation, and escort footsteps
+                   hostageEscort.js handles recruitment, following across floors and stairs, and escort footsteps
   world/         blocks.js (Map data → boxes; picks the builder by shape), graphWorld.js (MapGraph →
                  boxes: slabs, stairs, railings, walls, roofs, doors), collision.js (rays, cylinder
                  vs boxes), door.js, navGrid.js, worldView.js + doorView.js (browser side)

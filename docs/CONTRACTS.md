@@ -374,6 +374,29 @@ except the head. Interior rooms with nothing above get a roof. The player can va
 railing into the stairwell (`feel.vault.railMaxDrop`), and never climbs onto cover
 authored `standable: false`.
 
+### Navigation across floors
+
+`createNavGrid({ world, doors, radius, cell, doorPenalty })` in `world/navGrid.js` keeps
+one grid layer per entry in `world.floors` and links the layers through `world.stairs`.
+
+- A point is `{ x, y?, z }`. `y` can be anywhere from the feet to head height (a sound, a
+  sighting). The ground under the point decides its floor, and a missing `y` means 0.
+- `findPath(from, to, { snap, openDoors })` returns waypoints `{ x, y, z }`, `[]` when
+  already within `snap` on the same floor, or `null`. A flight is always two waypoints,
+  one landing then the other. A start or goal part-way up a flight routes by a landing.
+- `walkable(a, b)` is true only for two points on one floor with a clear line, or on the
+  same flight. `locate(point)` returns `{ layer, y }` or `{ flight, d, y }`, and
+  `groundBelow(point)` the height of the ground under a point.
+- An open door's leaf blocks the cells it covers outside its own doorway, so routes go
+  round a leaf lying across a walkway or another doorway.
+
+Walkers stay on the ground with `groundFollow(world, pos, radius, stepHeight)` in
+`world/collision.js`: up a step, down a step, never off a drop. Guards and the escorted
+hostage use stairs and doors only. The state machine's `actions.sameLevel(e, point)` says
+whether a point is on the enemy's floor (`enemies.guard.nav.levelTolerance`), so standing
+above or below a goal is not arriving. Door checks ignore doors on another floor. Hearing
+is 3D distance with no occlusion between floors. Sight is a 3D raycast, so floors block it.
+
 ### AmbientEmitter
 
 This is the shared emitter schema for map authoring and the audio and masking systems.

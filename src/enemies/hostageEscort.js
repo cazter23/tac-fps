@@ -1,5 +1,6 @@
-// A freed hostage follows on the existing ground nav grid. All movement and sound are fixed-step.
-import { circleOverlapsBox, pushOut, raycast } from '../world/collision.js';
+// A freed hostage follows on the guards' nav grid, across floors and up and down stairs. All
+// movement and sound are fixed-step.
+import { circleOverlapsBox, groundFollow, pushOut, raycast } from '../world/collision.js';
 import { hasLineOfSight, inCone, yawTo } from './ai/perception.js';
 
 export function createHostageEscort({ world, nav, doors, events, audio, tuning }) {
@@ -29,7 +30,9 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
   function update(hostage, player, slow, dt) {
     const escort = routes.get(hostage);
     const pos = hostage.position;
-    const inDoorway = doors.list.some(door => circleOverlapsBox(pos.x, pos.z, tuning.doorwayClearance, door.box));
+    // Doors on this floor only: one right above or below is not in the way.
+    const nearby = doors.list.filter(door => door.box.min.y < pos.y + hostage.height && door.box.max.y > pos.y);
+    const inDoorway = nearby.some(door => circleOverlapsBox(pos.x, pos.z, tuning.doorwayClearance, door.box));
     const standoff = inDoorway ? tuning.doorwayFollowDistance : tuning.followDistance;
     const direct = nav.walkable(pos, player.pos);
 
@@ -54,7 +57,7 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
     const dz = waypoint.z - pos.z;
     const distance = Math.hypot(dx, dz);
     const { walkSpeed, slowWalkSpeed, crouchSpeedScale } = player.stats.move;
-    const hurrying = Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z) >
+    const hurrying = Math.hypot(pos.x - player.pos.x, pos.y - player.pos.y, pos.z - player.pos.z) >
       tuning.followDistance + tuning.catchUpMargin;
     const basePace = (slow ? slowWalkSpeed : walkSpeed) * (player.crouched ? crouchSpeedScale : 1);
     const pace = hurrying ? Math.min(basePace * tuning.catchUpPaceScale, walkSpeed * tuning.catchUpWalkCap) : basePace;
@@ -66,20 +69,23 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
     const nextX = x + dx / distance * step;
     const nextZ = z + dz / distance * step;
     // Leave room for the leaf to swing toward the escort when opened from the other side.
-    if (doors.list.some(door => {
+    if (nearby.some(door => {
       if (doors.isPassable(door)) return false;
       const across = (x - door.x) * door.normal.x + (z - door.z) * door.normal.z;
       const ahead = (nextX - door.x) * door.normal.x + (nextZ - door.z) * door.normal.z;
       const along = (nextX - door.x) * door.along.x + (nextZ - door.z) * door.along.z;
+      // Only a door being walked AT: passing along its wall (a side door on a narrow landing) is fine.
+      const closing = Math.abs(across) - Math.abs(ahead) > step * tuning.doorApproachFraction;
       return Math.abs(along) <= door.width / 2 + hostage.radius
-        && (Math.abs(ahead) < Math.abs(across) || across * ahead <= 0)
+        && (closing || across * ahead <= 0)
         && Math.hypot(nextX - door.hinge.x, nextZ - door.hinge.z) < door.width + door.thickness / 2 + hostage.radius;
     })) return;
 
     hostage.yaw = yawTo(pos, waypoint);
     pos.x = nextX;
     pos.z = nextZ;
-    pushOut(world, pos, hostage.radius, pos.y, pos.y + hostage.height);
+    pushOut(world, pos, hostage.radius, pos.y + tuning.stepHeight, pos.y + hostage.height);
+    groundFollow(world, pos, hostage.radius, tuning.stepHeight);
 
     const walked = Math.hypot(pos.x - x, pos.z - z);
     if (walked < audio.footstepMinSpeed * dt) return;

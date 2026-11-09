@@ -14,7 +14,8 @@ import { angleDiff, yawTo } from './perception.js';
 // stepEnemy(e, seen, actions, dt)
 //   seen    : { point } if the player is visible this tick, else null
 //   actions : { fire(e, point), move(e, dx, dz) -> metres actually moved, path(e, goal, snap) -> waypoints | null,
-//               doorAhead(e, dirX, dirZ) -> a shut door in the way | null, openDoor(e, door) }  (the manager supplies these)
+//               doorAhead(e, dirX, dirZ) -> a shut door in the way | null, openDoor(e, door),
+//               sameLevel(e, point) -> is the point on the floor the enemy stands on }  (the manager supplies these)
 export function stepEnemy(e, seen, actions, dt) {
   if (!e.alive) return;
   const def = e.def;
@@ -136,16 +137,17 @@ function stepPatrol(e, actions, dt) {
 //   the heading beyond which it turns on the spot before walking)
 function walkTo(e, goal, opts, actions, dt) {
   const nav = e.def.nav;
-  if (Math.hypot(goal.x - e.position.x, goal.z - e.position.z) <= opts.arrive) {
+  const level = (point) => actions.sameLevel?.(e, point) ?? true;
+  if (Math.hypot(goal.x - e.position.x, goal.z - e.position.z) <= opts.arrive && level(goal)) {
     e.path = null;
     return 'arrived';
   }
-  if (!e.path || !e.pathGoal || Math.hypot(e.pathGoal.x - goal.x, e.pathGoal.z - goal.z) > nav.goalShift) {
+  if (!e.path || !e.pathGoal || Math.hypot(e.pathGoal.x - goal.x, (e.pathGoal.y ?? 0) - (goal.y ?? 0), e.pathGoal.z - goal.z) > nav.goalShift) {
     e.path = actions.path ? actions.path(e, goal, opts.snap) : [{ x: goal.x, z: goal.z }];
-    e.pathGoal = { x: goal.x, z: goal.z };
+    e.pathGoal = { x: goal.x, y: goal.y, z: goal.z };
     if (!e.path) return 'blocked';
   }
-  while (e.path.length && Math.hypot(e.path[0].x - e.position.x, e.path[0].z - e.position.z) <= nav.waypointRadius) e.path.shift();
+  while (e.path.length && Math.hypot(e.path[0].x - e.position.x, e.path[0].z - e.position.z) <= nav.waypointRadius && level(e.path[0])) e.path.shift();
   if (!e.path.length) return 'arrived';
   const wp = e.path[0];
   const want = yawTo(e.position, wp);
