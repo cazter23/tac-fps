@@ -1,8 +1,25 @@
+export const factionTrust = {
+  factions: ['government', 'corporate', 'underworld'],
+  min: 0,
+  max: 100,
+  initial: 40,
+  decent: 60,
+  high: 75,
+  cleanGain: 20,
+  messyGain: 6,
+  failureLoss: 5,
+  oppositionLoss: 16,
+  combinedResistance: 136,
+  extreme: 85,
+  corporateLoss: 3,
+};
+
 // Progression tunables. DebriefResult supplies the actual payout per run.
 export const progression = {
   storageKey: 'tac-fps.profile',
   startingProfile: {
-    version: 2,
+    version: 3,
+    factionTrust: Object.fromEntries(factionTrust.factions.map(faction => [faction, factionTrust.initial])),
     currency: 0,
     unlockedGear: ['rifle-basic', 'pistol-basic'],
     unlockedPerks: [],
