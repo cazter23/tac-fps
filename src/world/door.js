@@ -4,9 +4,10 @@
 // AWAY from whoever opened it, can be stopped by a body in its way, and while it moves it is a
 // few small boxes in world.boxes, so it blocks movement and sight exactly where it is.
 //
-// Door data (Map → doors): { id, x, z, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' }
-//   x/z = centre of the CLOSED slab, `axis` = which way its width runs, `hinge` = which end of
-//   the width it turns on (min = the −x / −z end; default min).
+// Door data (world.doors): { id, x, z, y?, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' }
+//   x/z = centre of the CLOSED slab, `y` = its base (default 0; a basement door sits at its
+//   floor's elevation), `axis` = which way its width runs, `hinge` = which end of the width it
+//   turns on (min = the −x / −z end; default min).
 //
 // Door state (what other systems read):
 //   open   : bool, the INTENT. true = someone opened it (it may still be swinging), false = closed
@@ -22,8 +23,8 @@ function closedSlab(d) {
   const hx = (d.axis === 'x' ? d.width : d.thickness) / 2;
   const hz = (d.axis === 'x' ? d.thickness : d.width) / 2;
   return {
-    min: { x: d.x - hx, y: 0, z: d.z - hz },
-    max: { x: d.x + hx, y: d.height, z: d.z + hz },
+    min: { x: d.x - hx, y: d.y ?? 0, z: d.z - hz },
+    max: { x: d.x + hx, y: (d.y ?? 0) + d.height, z: d.z + hz },
     kind: 'door',
   };
 }
@@ -46,7 +47,7 @@ function leafBoxes(door, angle, segments) {
     const cz = door.hinge.z + dir.z * along;
     const hx = (Math.abs(dir.x) * segLen + Math.abs(dir.z) * door.thickness) / 2;
     const hz = (Math.abs(dir.z) * segLen + Math.abs(dir.x) * door.thickness) / 2;
-    out.push({ min: { x: cx - hx, y: 0, z: cz - hz }, max: { x: cx + hx, y: door.height, z: cz + hz }, kind: 'door' });
+    out.push({ min: { x: cx - hx, y: door.y, z: cz - hz }, max: { x: cx + hx, y: door.y + door.height, z: cz + hz }, kind: 'door' });
   }
   return out;
 }
@@ -60,19 +61,19 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
 
   const noise = (door, type, by) => {
     events.emit('sound', {
-      position: { x: door.x, y: door.height / 2, z: door.z },
+      position: { x: door.x, y: door.y + door.height / 2, z: door.z },
       loudness: audio.loudness[type] ?? 0,
       type,
       source: by,
     });
   };
 
-  for (const def of world.map.doors ?? []) {
+  for (const def of world.doors ?? world.map.doors ?? []) {
     const alongX = def.axis === 'x';
     const sign = def.hinge === 'max' ? -1 : 1;
     const half = def.width / 2;
     const door = {
-      id: def.id, x: def.x, z: def.z, width: def.width, height: def.height, thickness: def.thickness, axis: def.axis,
+      id: def.id, x: def.x, z: def.z, y: def.y ?? 0, width: def.width, height: def.height, thickness: def.thickness, axis: def.axis,
       box: closedSlab(def),
       along: alongX ? { x: sign, z: 0 } : { x: 0, z: sign },
       normal: alongX ? { x: 0, z: 1 } : { x: 1, z: 0 },
@@ -144,9 +145,11 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
       const dz = door.z - player.pos.z;
       const dist = Math.hypot(dx, dz);
       if (dist > bestDist) continue;
+      // A door on another floor is out of reach however close it is on the plan.
+      if (player.pos.y >= door.y + door.height || player.pos.y + player.height() <= door.y) continue;
       if (dist > nearReach && (dx * f.x + dz * f.z) / dist < cosLimit) continue;
       // The doorway remains a target while the leaf swings.
-      const dy = door.height / 2 - eye.y;
+      const dy = door.y + door.height / 2 - eye.y;
       const length = Math.hypot(dx, dy, dz);
       if (length > 0) {
         const hit = raycast(world, eye, { x: dx / length, y: dy / length, z: dz / length }, length);

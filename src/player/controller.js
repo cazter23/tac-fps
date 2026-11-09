@@ -7,7 +7,7 @@ import { raycast, supportHeight, fitsAt, pushOut } from '../world/collision.js';
 export function createPlayerController({ world, stats, spawn }) {
   const pos = { x: spawn.x, y: spawn.y ?? 0, z: spawn.z };
   const vel = { x: 0, y: 0, z: 0 };
-  const prev = { x: pos.x, y: pos.y, z: pos.z, eye: stats.body.standEye, lean: 0, leanReach: 0 };
+  const prev = { x: pos.x, y: pos.y, z: pos.z, eye: stats.body.standEye, lean: 0, leanReach: 0, stepLift: 0 };
 
   let invertY = false;
   let leanMode = 'hold';
@@ -26,6 +26,7 @@ export function createPlayerController({ world, stats, spawn }) {
     eye: stats.body.standEye,  // eye height above the feet (smoothed between stances)
     lean: 0,                    // −1 (full left) .. 1 (full right), smoothed
     leanReach: 0,               // actual sideways eye offset in metres after wall clamping
+    stepLift: 0,                // eye offset that hides the snap of a step (see moveVertical, stairSlope)
     vault: null,                // active vault motion, or null
     speed: 0,                   // measured horizontal speed, m/s
 
@@ -70,6 +71,7 @@ export function createPlayerController({ world, stats, spawn }) {
       leanToggle = 0;
       p.lean = prev.lean = 0;
       p.leanReach = prev.leanReach = 0;
+      p.stepLift = prev.stepLift = 0;
       p.vault = null;
       p.speed = 0;
     },
@@ -77,7 +79,7 @@ export function createPlayerController({ world, stats, spawn }) {
     update(g, dt) {
       const input = g.input;
       prev.x = pos.x; prev.y = pos.y; prev.z = pos.z;
-      prev.eye = p.eye; prev.lean = p.lean; prev.leanReach = p.leanReach;
+      prev.eye = p.eye; prev.lean = p.lean; prev.leanReach = p.leanReach; prev.stepLift = p.stepLift;
 
       updateStance(input);
 
@@ -97,6 +99,7 @@ export function createPlayerController({ world, stats, spawn }) {
 
       const b = stats.body;
       p.eye = damp(p.eye, p.crouched ? b.crouchEye : b.standEye, b.eyeRate, dt);
+      p.stepLift = damp(p.stepLift, p.vault ? 0 : stairSlope(), stats.move.stepSmoothRate, dt);
       updateLean(input, dt);
     },
 
@@ -108,7 +111,8 @@ export function createPlayerController({ world, stats, spawn }) {
       const reach = lerp(prev.leanReach, p.leanReach, alpha);
       return {
         x: lerp(prev.x, pos.x, alpha) + right.x * reach,
-        y: lerp(prev.y, pos.y, alpha) + lerp(prev.eye, p.eye, alpha) - Math.abs(lean) * stats.lean.drop,
+        y: lerp(prev.y, pos.y, alpha) + lerp(prev.eye, p.eye, alpha) + lerp(prev.stepLift, p.stepLift, alpha)
+          - Math.abs(lean) * stats.lean.drop,
         z: lerp(prev.z, pos.z, alpha) + right.z * reach,
         yaw: p.yaw,
         pitch: p.pitch,
@@ -162,18 +166,41 @@ export function createPlayerController({ world, stats, spawn }) {
     pushOut(world, pos, stats.body.radius, pos.y + m.stepHeight, pos.y + p.height());
   }
 
+  // Gravity and the ground. A step up to `stepHeight` is walked up; walking off one that low is
+  // followed down without leaving the ground, so stairs are a walk in both directions (footsteps
+  // keep sounding, you can still vault). The feet snap; `stepLift` lets the eye catch up smoothly.
   function moveVertical(dt) {
     const m = stats.move;
+    const from = pos.y;
+    const wasOnGround = p.onGround;
     vel.y -= m.gravity * dt;
     pos.y += vel.y * dt;
     const ground = supportHeight(world, pos.x, pos.z, stats.body.radius, pos.y + m.stepHeight);
-    if (pos.y <= ground) {
+    if (pos.y <= ground || (wasOnGround && ground >= from - m.stepHeight - 1e-6)) {
       pos.y = ground;
       vel.y = 0;
       p.onGround = true;
+      if (wasOnGround) p.stepLift = clamp(p.stepLift - (ground - from), -m.stepHeight * 2, m.stepHeight * 2);
     } else {
       p.onGround = false;
     }
+  }
+
+  // On a flight of stairs the feet climb in risers but the eye should climb the slope. This is
+  // how far the slope (the line through the back of each tread) is from the feet right now, or 0
+  // off the stairs. `stepLift` chases it, so the view rises evenly at any pace.
+  function stairSlope() {
+    if (!p.onGround) return 0;
+    const r = stats.body.radius;
+    for (const s of world.stairs ?? []) {
+      const across = s.axis === 'x' ? 'z' : 'x';
+      if (Math.abs(pos[across] - s.centre) > s.width / 2) continue;
+      const d = (pos[s.axis] - s.lower[s.axis]) * s.up;        // metres up the run from the lower landing
+      if (d < -r || d > s.run + r) continue;
+      const offset = s.lowerY + s.rise * clamp(d / s.run, 0, 1) - pos.y;
+      if (Math.abs(offset) <= stats.move.stepHeight * 2) return offset;
+    }
+    return 0;
   }
 
   function updateLean(input, dt) {
@@ -229,13 +256,19 @@ export function createPlayerController({ world, stats, spawn }) {
 
     let to = null;
     let crouch = false;
+    let airborne = false;   // the vault ends above the ground (a deep drop over a railing)
     if (depth <= v.overMaxDepth) {
       const spot = along(hit.t + depth + r + 0.05);
       const y = supportHeight(world, spot.x, spot.z, r, top);
-      const land = top - y <= v.maxDrop ? tryLand(spot, y) : null;
-      if (land) { to = { x: spot.x, y, z: spot.z }; crouch = land.crouch; }
+      // Over a railing you may go into a drop a storey deep: the vault lowers you `maxDrop` and
+      // you fall the rest. Anything else refuses a drop deeper than `maxDrop`.
+      const deepest = hit.box.kind === 'railing' ? v.railMaxDrop : v.maxDrop;
+      const landY = Math.max(y, top - v.maxDrop);
+      const land = top - y <= deepest ? tryLand(spot, landY) : null;
+      if (land) { to = { x: spot.x, y: landY, z: spot.z }; crouch = land.crouch; airborne = landY > y; }
     }
-    if (!to) {
+    // Climb onto it instead (not onto cover authored as not standable, such as a vehicle).
+    if (!to && hit.box.standable !== false) {
       const spot = along(hit.t + r + 0.05);
       const y = supportHeight(world, spot.x, spot.z, r, top);
       const land = Math.abs(y - top) < 1e-3 ? tryLand(spot, y) : null;
@@ -263,7 +296,7 @@ export function createPlayerController({ world, stats, spawn }) {
     const lift = crossY - from.y;
     const drop = crossY - to.y;
     const distance = lift + travel + drop;
-    p.vault = { t: 0, from, to, crossY, liftEnd: lift / distance, crossEnd: (lift + travel) / distance, crouch };
+    p.vault = { t: 0, from, to, crossY, liftEnd: lift / distance, crossEnd: (lift + travel) / distance, crouch, airborne };
     if (p.vault.crouch) p.crouched = true;
     vel.x = 0; vel.y = 0; vel.z = 0;
     g.events.emit('player-vault', { from: p.vault.from, to });
@@ -288,7 +321,7 @@ export function createPlayerController({ world, stats, spawn }) {
     if (vt.t >= 1) {
       pos.y = vt.to.y;
       p.vault = null;
-      p.onGround = true;
+      p.onGround = !vt.airborne;
       // Crouched only if you were already, or if there's no headroom where you landed.
       if (!p.wantCrouch && fitsAt(world, pos.x, pos.y, pos.z, stats.body.radius, stats.body.standHeight)) p.crouched = false;
     }

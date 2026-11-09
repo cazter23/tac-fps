@@ -275,11 +275,12 @@ Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
   } ],
   boxes: [ { x, z, y?, width, depth, height, kind: 'prop' } ],  // x/z = centre, y = base
   ambientEmitters?: AmbientEmitter[], // flat-world playback uses floor 0
-  doors: [ { id, x, z, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' } ]
+  doors: [ { id, x, z, y?, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' } ]
                                                // (added M2; hinge + swing added M3) a leaf sitting in a
                                                // doorway; x/z = centre of the CLOSED slab, axis = way the
                                                // width runs, hinge = which end it turns on (default min =
                                                // the −x / −z end). It swings away from whoever opens it.
+                                               // y = base elevation (default 0), set by the MapGraph builder.
                                                // Always 'door' boxes in the world: the closed slab, or
                                                // 4 small boxes along the leaf while it is open/moving.
 }
@@ -336,6 +337,42 @@ patrols, insertions and extraction. The holding position can supply a hostage
 role. Every list is present, with empty lists allowed except for floors and rooms.
 Rooms need two traversable entries unless `allowSingleEntry` gives a nonempty
 reason. The graph must still be connected.
+
+A door or opening into a room that holds a stair landing must lead onto a landing
+or a walkway beside the flight. The run's footprint is the open shaft upstairs and
+the side of the steps downstairs, so a gap facing it is an error unless a body's
+width (2 × `feel.body.radius`) of floor separates them, or that much of the gap
+clears the run. Windows are exempt. A flight is cut into the fewest risers no taller
+than `mapGraph.stairs.maxRiser`. A tread narrower than the body radius, or a pitch
+over `mapGraph.stairs.maxPitchDegrees`, gives a warning. `stairGeometry(connection)`
+in `mapgraph/geometry.js` returns the run axis, extent, step count, riser, tread and pitch.
+
+### Built world
+
+`buildWorld(map, tuning?)` in `world/blocks.js` accepts either a Map or a MapGraph and
+picks the builder by shape (`rooms` and `floors` mean MapGraph, built by
+`world/graphWorld.js` with `config/worldBuild.js`). Both return the same world:
+
+```ts
+type World = {
+  map,                      // the source data, unchanged
+  boxes: Box[],             // { min, max, kind } plus `standable` and `id` on cover
+  size: number,             // square extent centred on the origin (navigation grid)
+  floors: { floor: number, y: number }[],   // lowest first; a flat map has one
+  doors: DoorDef[],         // Map doors, or one per MapGraph door connection with base `y`
+  stairs: Stair[],          // stairGeometry fields + id, lower, upper, room and floor ids, shaft
+  spawn: { x, y?, z, yaw }, // start with no mission
+  facing(position): number, // default yaw for an insertion that names none
+}
+```
+
+MapGraph box kinds add `floor`, `stairs` and `railing` to the legacy set. Floors are
+slabs per room, thin where a room below is their ceiling. Floor 0 gets flat terrain out
+to the world edge. Stairs are solid steps. The floor above is cut open where a standing
+body lacks headroom, and the opening has a waist-high railing on every reachable edge
+except the head. Interior rooms with nothing above get a roof. The player can vault a
+railing into the stairwell (`feel.vault.railMaxDrop`), and never climbs onto cover
+authored `standable: false`.
 
 ### AmbientEmitter
 

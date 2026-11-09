@@ -29,7 +29,9 @@ export const feel = {
     accel: 14,                // m/s² toward the wanted velocity
     decel: 18,                // m/s² when stopping
     gravity: 20,
-    stepHeight: 0.3,          // curbs/steps this high are walked up, not collided with
+    stepHeight: 0.3,          // curbs/steps this high are walked up, not collided with (and followed down)
+    stepSmoothRate: 14,       // how fast the eye catches up after the feet snap onto a step, and how closely it
+                              // follows the slope of a flight of stairs (1/s, exponential)
   },
   body: {
     radius: 0.3,
@@ -54,6 +56,7 @@ export const feel = {
     reach: 0.55,              // how far ahead of your body an obstacle can start
     overMaxDepth: 0.8,        // thinner than this: vault OVER it; thicker: climb ONTO it
     maxDrop: 1.6,             // won't vault over into a drop deeper than this
+    railMaxDrop: 4.5,         // ...except over a stair railing: a deliberate drop into the stairwell (one storey + the rail)
     duration: 0.55,           // seconds
     arc: 0.25,                // extra clearance over the top at the peak
   },
