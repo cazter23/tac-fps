@@ -1,0 +1,100 @@
+// BROWSER SIDE: draws enemies (a low-poly body, head and gun) plus their tracers and muzzle
+// flashes. Reads game state and listens to g.events; never changes the game.
+// Body colour shows the AI state while we tune: grey idle, amber alert/investigating,
+// white-hot while it is spotting you, red engaged. Corpses lie down and stay.
+import * as THREE from 'three';
+
+const STATE_COLOURS = {
+  idle: 0x58606a,
+  alert: 0xd6a02a,
+  investigate: 0xd6a02a,
+  search: 0xb08a3a,
+  engage: 0xc8372d,
+  dead: 0x2c2f33,
+};
+const SPOTTING = 0xe8e2c8;
+const TRACER_SECONDS = 0.07;
+const FLASH_SECONDS = 0.05;
+
+export function createEnemyView(scene, game) {
+  const views = new Map();   // enemy.id -> { enemy, group, body, flash, fall }
+  const tracers = [];        // { line, left }
+  const events = game.events;
+
+  const bodyGeo = new THREE.CapsuleGeometry(0.3, 1.2, 4, 10);   // 1.8 m in total
+  const headGeo = new THREE.SphereGeometry(0.17, 10, 8);
+  const gunGeo = new THREE.BoxGeometry(0.07, 0.09, 0.5);
+  const gunMat = new THREE.MeshLambertMaterial({ color: 0x111317 });
+  const headMat = new THREE.MeshLambertMaterial({ color: 0x8a7a66 });
+  const tracerMat = new THREE.LineBasicMaterial({ color: 0xffd27a });
+
+  function add(enemy) {
+    if (views.has(enemy.id)) return;
+    const group = new THREE.Group();
+    const body = new THREE.Mesh(bodyGeo, new THREE.MeshLambertMaterial({ color: STATE_COLOURS.idle }));
+    body.position.y = 0.9;
+    const head = new THREE.Mesh(headGeo, headMat);
+    head.position.y = 1.62;
+    const gun = new THREE.Mesh(gunGeo, gunMat);
+    gun.position.set(0.22, 1.3, -0.4);
+    const flash = new THREE.PointLight(0xffc870, 0, 6);
+    flash.position.set(0.22, 1.3, -0.7);
+    group.add(body, head, gun, flash);
+    scene.add(group);
+    views.set(enemy.id, { enemy, group, body, flash, flashLeft: 0, fall: 0 });
+  }
+
+  function remove(enemy) {
+    const v = views.get(enemy.id);
+    if (!v) return;
+    scene.remove(v.group);
+    v.body.material.dispose();
+    views.delete(enemy.id);
+  }
+
+  for (const e of game.enemies.list) add(e);
+  events.on('enemy-spawned', ({ enemy }) => add(enemy));
+  events.on('enemy-removed', ({ enemy }) => remove(enemy));
+
+  events.on('enemy-shot', ({ enemyId, origin, end }) => {
+    const v = views.get(enemyId);
+    if (v) { v.flash.intensity = 6; v.flashLeft = FLASH_SECONDS; }
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(origin.x, origin.y - 0.2, origin.z),
+      new THREE.Vector3(end.x, end.y, end.z),
+    ]);
+    const line = new THREE.Line(geo, tracerMat);
+    line.frustumCulled = false;
+    scene.add(line);
+    tracers.push({ line, left: TRACER_SECONDS });
+  });
+
+  return {
+    update(frameSeconds) {
+      for (const v of views.values()) {
+        const e = v.enemy;
+        v.group.position.set(e.position.x, e.position.y, e.position.z);
+        v.group.rotation.y = e.yaw;
+        const spotting = e.alive && e.state !== 'engage' && e.reaction.started();
+        v.body.material.color.setHex(spotting ? SPOTTING : (STATE_COLOURS[e.state] ?? STATE_COLOURS.idle));
+        if (!e.alive) {
+          v.fall = Math.min(1, v.fall + frameSeconds * 3);
+          v.group.rotation.x = -v.fall * (Math.PI / 2);          // topple backwards
+          v.group.position.y = e.position.y + 0.3 * v.fall;
+        }
+        if (v.flashLeft > 0) {
+          v.flashLeft -= frameSeconds;
+          if (v.flashLeft <= 0) v.flash.intensity = 0;
+        }
+      }
+      for (let i = tracers.length - 1; i >= 0; i--) {
+        tracers[i].left -= frameSeconds;
+        if (tracers[i].left <= 0) {
+          scene.remove(tracers[i].line);
+          tracers[i].line.geometry.dispose();
+          tracers.splice(i, 1);
+        }
+      }
+    },
+  };
+}

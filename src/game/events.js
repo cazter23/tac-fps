@@ -11,6 +11,12 @@ export const EVENTS = {
   reloadDone: 'reload-done',         // { weaponId }
   fireMode: 'fire-mode',             // { weaponId, mode }  selector switched ('semi' | 'auto')
   playerVault: 'player-vault',       // { from, to }  positions {x,y,z}
+  actorHit: 'actor-hit',             // { weaponId, actorId, damage, point, distance }  a player bullet hit an enemy
+  enemyShot: 'enemy-shot',           // { enemyId, origin, dir, end, hitPlayer }
+  playerHit: 'player-hit',           // { enemyId, damage, point }  an enemy bullet struck the player
+  enemySpawned: 'enemy-spawned',     // { enemy }
+  enemyRemoved: 'enemy-removed',     // { enemy }  cleared / despawned
+  enemyDied: 'enemy-died',           // { enemy }  (entity-died also fires, with the id)
 };
 
 export function createEventBus() {
