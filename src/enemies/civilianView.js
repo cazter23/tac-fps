@@ -36,6 +36,10 @@ export function createCivilianView(scene, game) {
   events.on('civilian-removed', ({ civilian }) => remove(civilian));
 
   return {
+    dispose() {
+      for (const { civilian } of views.values()) remove(civilian);
+      for (const resource of [bodyGeo, headGeo, headMat]) resource.dispose();
+    },
     update(frameSeconds) {
       for (const v of views.values()) {
         const c = v.civilian;

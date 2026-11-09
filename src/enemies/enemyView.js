@@ -80,6 +80,11 @@ export function createEnemyView(scene, game) {
   });
 
   return {
+    dispose() {
+      for (const { enemy } of views.values()) remove(enemy);
+      while (tracers.length) removeTracer(tracers.length - 1);
+      for (const resource of [bodyGeo, headGeo, gunGeo, gunMat, headMat, tracerMat]) resource.dispose();
+    },
     update(frameSeconds) {
       for (const v of views.values()) {
         const e = v.enemy;
