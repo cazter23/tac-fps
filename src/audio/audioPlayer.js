@@ -40,6 +40,11 @@ export function createAudio(bus, getListener, settings) {
       || !Number.isFinite(pose.roll ?? 0)) return;
     const { forward, up } = listenerAxes(pose);
     const { listener, currentTime } = context;
+    if (!listener.positionX || !listener.forwardX || !listener.upX) {
+      listener.setPosition(pose.x, pose.y, pose.z);
+      listener.setOrientation(forward.x, forward.y, forward.z, up.x, up.y, up.z);
+      return;
+    }
     setVector(listener, 'position', pose, currentTime);
     setVector(listener, 'forward', forward, currentTime);
     setVector(listener, 'up', up, currentTime);
