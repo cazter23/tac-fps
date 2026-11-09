@@ -90,3 +90,48 @@ test('a hostage with a sealed route waits silently', () => {
   assert.deepEqual(hostage.position, position);
   assert.deepEqual(footsteps, []);
 });
+
+test('the escort approaches a shut door, waits clear of its leaf, and crosses after it opens', () => {
+  const input = createScriptedInput();
+  const map = testMap({
+    walls: [{ x1: -30, z1: 0, x2: 30, z2: 0, height: 3, thickness: 0.2,
+      openings: [{ at: 0, width: 1.5, height: 2.1 }] }],
+    spawn: { x: 0, z: 4, yaw: 0 },
+  });
+  map.doors = [{ id: 'gate', x: 0, z: 0, width: 1.5, height: 2.1, thickness: 0.2, axis: 'x' }];
+  const g = makeHeadlessGame({ input, map });
+  const hostage = g.civilians.spawn({ role: 'hostage', position: { x: 0, y: 0, z: 3 } });
+  input.tap('interact');
+  step(g);
+  g.player.pos.z = -4; // The player has crossed and shut the door behind them.
+  run(g, 3);
+  assert.ok(hostage.position.z > 0 && hostage.position.z < 2, 'waits on the near side of the door');
+  const waiting = { ...hostage.position };
+  run(g, 1);
+  assert.deepEqual(hostage.position, waiting);
+  g.doors.open(g.doors.byId('gate'), { from: g.player.pos });
+  run(g, 4);
+  assert.ok(hostage.position.z < 0);
+});
+
+test('a lagging escort hurries at the capped pace and emits louder footsteps', () => {
+  for (const slow of [false, true]) {
+    const { g, input, hostage } = setup();
+    const { audio, feel, enemies } = g.config;
+    const tuning = enemies.hostageEscort;
+    input.tap('interact');
+    step(g);
+    g.player.pos.z = 12;
+    if (slow) input.hold('slow-walk');
+    const sounds = [];
+    g.events.on('sound', sound => { if (sound.source === hostage.id) sounds.push(sound); });
+    const start = hostage.position.z;
+    const expected = Math.min((slow ? feel.move.slowWalkSpeed : feel.move.walkSpeed) *
+      tuning.catchUpPaceScale, feel.move.walkSpeed * tuning.catchUpWalkCap);
+    run(g, 1);
+    assert.ok(Math.abs(hostage.position.z - start - expected) < 1e-6);
+    assert.ok(sounds.length > 0);
+    assert.equal(sounds[0].loudness, audio.loudness.footstep * audio.hostageFootstepLoudnessScale *
+      (slow ? audio.slowWalkFootstepScale : 1) * audio.hostageHurryLoudnessScale);
+  }
+});

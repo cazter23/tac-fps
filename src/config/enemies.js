@@ -60,6 +60,9 @@ export const enemies = {
   },
 
   hostageEscort: {
+    catchUpMargin: 1.5,
+    catchUpPaceScale: 1.75,
+    catchUpWalkCap: 1.35,
     followDistance: 1.4,        // standoff on open ground
     doorwayClearance: 0.55,     // move closer while clearing a door's swing area
     doorwayFollowDistance: 0.75,
