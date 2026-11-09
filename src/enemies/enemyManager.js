@@ -1,5 +1,98 @@
-// Spawns enemies from mission data and updates them every tick.
-// Stub — built in M2.
-export function createEnemyManager() {
-  return {};
+// Spawns enemies and updates them every tick: perception → state machine → shooting.
+// PURE LOGIC (no Three.js / DOM); created and wired in game/createGame.js.
+//
+// `player` is a small adapter so the manager never depends on the player controller:
+//   alive() -> bool            head() / torso() -> {x,y,z} points enemies try to see (head is the
+//   leaned eye, so peeking a corner shows it)     body() -> { x, z, r, y0, y1 } the hit cylinder
+import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.js';
+import { createEnemy } from './enemy.js';
+import { perceiveTarget } from './ai/perception.js';
+import { stepEnemy } from './ai/stateMachine.js';
+import { applyAimError, dirBetween } from './ai/aim.js';
+import { pushOut } from '../world/collision.js';
+
+export function createEnemyManager({ world, events, rng, defs, player }) {
+  const list = [];
+  let nextId = 1;
+
+  const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
+
+  const actions = {
+    fire: (e) => shoot(e),
+    // Walk, then get pushed out of walls. Returns how far it really got.
+    move(e, dx, dz) {
+      const bx = e.position.x;
+      const bz = e.position.z;
+      e.position.x += dx;
+      e.position.z += dz;
+      pushOut(world, e.position, e.radius, e.position.y + 0.3, e.position.y + e.height);
+      return Math.hypot(e.position.x - bx, e.position.z - bz);
+    },
+  };
+
+  function shoot(e) {
+    const f = e.def.fire;
+    const origin = e.eye();
+    const dir = applyAimError(dirBetween(origin, player.torso()), f.aimError, rng);
+    const wall = raycast(origin, dir, f.range);
+    const b = player.body();
+    const body = rayVsCylinder(origin, dir, b.x, b.z, b.r, b.y0, b.y1, wall ? wall.t : f.range);
+    let end;
+    if (body) {
+      end = body.point;
+    } else if (wall) {
+      end = wall.point;
+      events.emit('shot-hit', { weaponId: e.def.id, point: wall.point, normal: wall.normal, distance: wall.t, kind: wall.box.kind });
+    } else {
+      end = { x: origin.x + dir.x * f.range, y: origin.y + dir.y * f.range, z: origin.z + dir.z * f.range };
+    }
+    events.emit('enemy-shot', { enemyId: e.id, origin, dir, end, hitPlayer: !!body });
+    if (body) events.emit('player-hit', { enemyId: e.id, damage: f.damage, point: body.point });
+  }
+
+  const manager = {
+    list,
+
+    spawn({ archetype = 'guard', position, yaw = 0, id }) {
+      const def = defs[archetype];
+      if (!def) throw new Error(`unknown enemy archetype: ${archetype}`);
+      const e = createEnemy({ id: id ?? `${archetype}-${nextId++}`, def, position, yaw });
+      list.push(e);
+      events.emit('enemy-spawned', { enemy: e });
+      return e;
+    },
+
+    clear() {
+      for (const e of list) events.emit('enemy-removed', { enemy: e });
+      list.length = 0;
+    },
+
+    alive: () => list.filter((e) => e.alive),
+
+    // Living enemies as hitscan actors (they carry position / radius / height / id).
+    hitTargets: () => list.filter((e) => e.alive),
+
+    update(g, dt) {
+      const playerAlive = player.alive();
+      const points = playerAlive ? [player.head(), player.torso()] : [];
+      for (const e of list) {
+        if (!e.alive) continue;
+        const seen = playerAlive
+          ? perceiveTarget({ raycast, eye: e.eye(), yaw: e.yaw, vision: e.def.vision, points })
+          : null;
+        stepEnemy(e, seen, actions, dt);
+      }
+    },
+  };
+
+  // A player bullet found an enemy.
+  events.on('actor-hit', ({ actorId, damage }) => {
+    const e = list.find((x) => x.id === actorId);
+    if (e && e.takeDamage(damage)) {
+      events.emit('entity-died', { entity: e.id });
+      events.emit('enemy-died', { enemy: e });
+    }
+  });
+
+  return manager;
 }

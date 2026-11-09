@@ -10,10 +10,12 @@ import { createPlayerStats } from '../player/stats.js';
 import { createPlayerController } from '../player/controller.js';
 import { createRecoil } from '../weapons/recoil.js';
 import { createWeapon } from '../weapons/weaponState.js';
+import { createEnemyManager } from '../enemies/enemyManager.js';
 
 // options.input: anything with the input interface (core/input.js); tests pass a scripted one.
 // options.map: Map data to load directly (tests); otherwise config.maps[mapId].
-export function createGame({ config = defaultConfig, input = nullInput, mapId = config.game.startMap, map } = {}) {
+// options.devEnemies: place config.game.devSpawns at start (main.js only; tests spawn their own).
+export function createGame({ config = defaultConfig, input = nullInput, mapId = config.game.startMap, map, devEnemies = false } = {}) {
   const events = createEventBus();
   const systems = [];   // each: { update(g, dt) } — run in order every tick
   const rng = createRng(config.game.seed);
@@ -25,6 +27,17 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     spawn: world.map.playerSpawn,
   });
   const recoil = createRecoil(rng);
+  // What enemies perceive and shoot at. Head = the (leaned) eye, so peeking a corner shows it.
+  const playerTarget = {
+    alive: () => true,
+    head() {
+      const v = g.viewPose(1);
+      return { x: v.x, y: v.y, z: v.z };
+    },
+    torso: () => ({ x: player.pos.x, y: player.pos.y + player.height() * 0.6, z: player.pos.z }),
+    body: () => ({ x: player.pos.x, z: player.pos.z, r: player.stats.body.radius, y0: player.pos.y, y1: player.pos.y + player.height() }),
+  };
+  const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget });
   const weapon = createWeapon({
     def: config.weapons[config.defaultWeaponId],
     world,
@@ -33,6 +46,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     aim: () => g.aim(),
     applyAim: (dPitch, dYaw) => player.addAim(dPitch, dYaw),
     canFire: () => !player.vault,
+    targets: () => enemies.hitTargets(),
   });
 
   const g = {
@@ -45,6 +59,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     player,
     recoil,
     weapon,
+    enemies,
     dt: 1 / config.game.tickRate,
     tick: 0,        // fixed ticks run so far
     time: 0,        // simulated seconds
@@ -78,7 +93,9 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
   };
 
   // Update order: move first, then shoot from where you now are, then settle the kick.
-  systems.push(player, weapon, recoil);
+  systems.push(player, weapon, recoil, enemies);
+
+  if (devEnemies) for (const s of config.game.devSpawns) enemies.spawn(s);
 
   return g;
 }

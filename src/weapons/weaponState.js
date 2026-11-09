@@ -1,13 +1,13 @@
 // The weapon in hand: fire mode (selector), magazines, cadence, reload. Each shot is a
 // hitscan from the eye along the view (including recoil); its permanent recoil is pushed
 // into the player's aim via applyAim. Announces everything on the event bus (shot-fired,
-// shot-hit, dry-fire, reload-start, reload-done, fire-mode).
+// shot-hit / actor-hit, dry-fire, reload-start, reload-done, fire-mode).
 //
 // Magazines: you carry spare mags with whatever rounds they hold. A reload swaps in the
 // fullest spare and keeps the one you took out (if it still has rounds) — no free ammo.
 import { castShot } from './hitscan.js';
 
-export function createWeapon({ def, world, events, recoil, aim, applyAim = () => {}, canFire = () => true }) {
+export function createWeapon({ def, world, events, recoil, aim, applyAim = () => {}, canFire = () => true, targets = () => [] }) {
   const interval = 60 / def.fireRate;
 
   const w = {
@@ -76,8 +76,12 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
     w.cooldown += interval;
     const { origin, dir } = aim();
     events.emit('shot-fired', { weaponId: def.id, origin, dir, ammo: w.ammo });
-    const hit = castShot(world, origin, dir, def.range);
-    if (hit) events.emit('shot-hit', { weaponId: def.id, ...hit });
+    const hit = castShot(world, origin, dir, def.range, targets());
+    if (hit?.kind === 'actor') {
+      events.emit('actor-hit', { weaponId: def.id, actorId: hit.actorId, damage: def.damage, point: hit.point, distance: hit.distance });
+    } else if (hit) {
+      events.emit('shot-hit', { weaponId: def.id, ...hit });
+    }
     const climb = recoil.kick(def.recoil);
     applyAim(climb.pitch, climb.yaw);
   }

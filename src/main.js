@@ -9,6 +9,7 @@ import { createInput } from './core/input.js';
 import { createWorldView } from './world/worldView.js';
 import { createHitMarksView } from './weapons/hitMarksView.js';
 import { createViewModel } from './weapons/viewModel.js';
+import { createEnemyView } from './enemies/enemyView.js';
 
 const app = document.getElementById('app');
 const hud = document.getElementById('hud');
@@ -41,11 +42,12 @@ window.addEventListener('resize', () => {
 const input = createInput(config.controls);
 input.enabled = false;           // until the pointer is locked
 input.attach(window);
-const game = createGame({ config, input });
+const game = createGame({ config, input, devEnemies: true });
 
 createWorldView(scene, game.world, config.render);
 createHitMarksView(scene, game.events, config.render.hitMarks);
 const viewModel = createViewModel(camera, game, config.render);
+const enemyView = createEnemyView(scene, game);
 
 // --- pointer lock --------------------------------------------------------------------
 const overlay = el('div', 'overlay', `
@@ -102,6 +104,7 @@ function updateHud() {
       `lean  ${p.lean.toFixed(2)}  reach ${p.leanReach.toFixed(2)} m`,
       `yaw   ${(p.yaw * 180 / Math.PI).toFixed(0)}°  pitch ${(p.pitch * 180 / Math.PI).toFixed(0)}°`,
       `fps   ${fps.toFixed(0)}`,
+      ...game.enemies.list.map((e) => `${e.id}  ${e.state}  hp ${e.health}`),
     ].join('\n');
   }
 }
@@ -114,6 +117,7 @@ function render(alpha, frameSeconds) {
   camera.position.set(pose.x, pose.y, pose.z);
   camera.rotation.set(pose.pitch, pose.yaw, pose.roll);
   viewModel.update(frameSeconds);
+  enemyView.update(frameSeconds);
   updateHud();
   renderer.render(scene, camera);
 }

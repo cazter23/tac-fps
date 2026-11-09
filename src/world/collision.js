@@ -103,3 +103,41 @@ export function pushOut(world, pos, r, yMin, yMax, passes = 3) {
   }
   return any;
 }
+
+// Ray vs a vertical cylinder (axis through (cx, cz), radius r, spanning y0..y1): how bullets
+// meet bodies. `dir` must be normalised. Returns { t, point, normal } or null. A ray that
+// starts inside the cylinder does not hit it (same rule as rayVsBox).
+export function rayVsCylinder(o, d, cx, cz, r, y0, y1, maxT = Infinity) {
+  const ox = o.x - cx;
+  const oz = o.z - cz;
+  if (ox * ox + oz * oz < r * r && o.y > y0 && o.y < y1) return null;
+  let best = null;
+  const consider = (t, normal) => {
+    if (t >= 0 && t <= maxT && (!best || t < best.t)) best = { t, normal };
+  };
+
+  const a = d.x * d.x + d.z * d.z;
+  if (a > 1e-12) {
+    const b = ox * d.x + oz * d.z;
+    const c = ox * ox + oz * oz - r * r;
+    const disc = b * b - a * c;
+    if (disc >= 0 && c > 0) {
+      const t = (-b - Math.sqrt(disc)) / a;
+      const y = o.y + d.y * t;
+      if (t >= 0 && y >= y0 && y <= y1) {
+        consider(t, { x: (ox + d.x * t) / r, y: 0, z: (oz + d.z * t) / r });
+      }
+    }
+  }
+  if (Math.abs(d.y) > 1e-12) {
+    for (const [yy, ny] of [[y1, 1], [y0, -1]]) {
+      if (ny * d.y >= 0) continue;                 // only the cap the ray comes through
+      const t = (yy - o.y) / d.y;
+      const px = ox + d.x * t;
+      const pz = oz + d.z * t;
+      if (t >= 0 && px * px + pz * pz <= r * r) consider(t, { x: 0, y: ny, z: 0 });
+    }
+  }
+  if (!best) return null;
+  return { ...best, point: { x: o.x + d.x * best.t, y: o.y + d.y * best.t, z: o.z + d.z * best.t } };
+}

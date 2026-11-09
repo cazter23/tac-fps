@@ -1,3 +1,38 @@
-// Enemy archetypes, keyed by id: vision cone, reaction time, accuracy, hearing, health.
-// First archetype arrives in M2.
-export const enemies = {};
+// Enemy archetypes, keyed by id: body, vision cone, reaction time, accuracy, movement,
+// hearing response. Units: metres, seconds, radians (degrees only where the name says so).
+// Mutual lethality: `fire.damage` against the player's health (config/feel.js → health),
+// and weapon damage against `health` here, decide how many hits each side survives.
+export const enemies = {
+  guard: {
+    id: 'guard',
+    health: 100,               // rifle (100) kills in one hit, pistol (60) in two
+    body: {
+      radius: 0.3,
+      height: 1.8,
+      eye: 1.6,                // eye / muzzle height above the feet
+    },
+    vision: {
+      fovDegrees: 110,         // total horizontal cone
+      range: 35,               // metres
+    },
+    reactionSeconds: 0.4,      // from first sighting to first shot
+    forgetSeconds: 0.6,        // out of sight this long and the reaction progress resets
+    loseSightSeconds: 1.2,     // engaged but blind this long → go investigate where you were
+    turnRate: 7,               // rad/s
+    moveSpeed: 2.2,            // m/s when investigating
+    fire: {
+      rpm: 300,
+      damage: 50,              // player health 100 → two hits
+      aimError: 0.03,          // radians: shots land inside a cone this wide (random in the disc)
+      range: 60,               // metres
+      facingTolerance: 0.2,    // must be turned this close (rad) to the target before firing
+    },
+    hearing: {
+      alertSeconds: 0.4,       // pause facing the sound before moving off to investigate
+      arriveRadius: 0.8,       // close enough to the sound's origin
+      investigateTimeoutSeconds: 15,   // give up walking after this long (or when stuck)
+      lookSeconds: 5,          // sweep the area after arriving
+      lookSweep: 0.9,          // radians each side of the arrival facing
+    },
+  },
+};
