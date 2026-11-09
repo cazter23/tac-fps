@@ -42,7 +42,9 @@ export function createBriefingScreen(mission, onBack, onContinue) {
   const objectives = element('ul', { className: 'objective-list' }, ...mission.objectives.map(objective =>
     element('li', {},
       element('div', {},
-        element('strong', { text: `${objective.type} · ${objective.target}` }),
+        element('strong', {
+          text: `${objective.completeOn.event === 'tag-placed' ? 'identify' : objective.type} · ${objective.target}`,
+        }),
         element('p', { className: 'muted', text: objective.optional ? 'Optional objective' : 'Required objective' }),
       ),
       element('span', { className: 'status', text: objective.state }),

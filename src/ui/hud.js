@@ -69,6 +69,9 @@ export function mountHud(host) {
   }
 
   return {
+    setNightVision(enabled) {
+      hud.toggleAttribute('data-night-vision', enabled);
+    },
     update(state) {
       const degrees = Math.round(state.compassBearing) % degreesPerTurn;
       const direction = directions[Math.round(degrees / degreesPerDirection) % directions.length];
@@ -76,7 +79,7 @@ export function mountHud(host) {
       setText(phase, state.phase === 'op' ? 'Operation' : state.phase);
       setText(ammo, `${state.ammo} / ${state.magazine}`);
       noise.value = state.noiseLevel;
-      setText(noiseReading, percent(Math.round(state.noiseLevel * 100) / 100));
+      setText(noiseReading, `${Math.round(state.noiseLevel * 100)}%`);
 
       const objectiveKey = JSON.stringify(state.objectives);
       if (objectiveKey !== lastObjectives) {
