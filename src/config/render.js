@@ -1,5 +1,6 @@
 // Browser-side render settings. Read by main.js and the *View.js files only.
 export const render = {
+  hudNoiseFadeSeconds: 0.5,
   clearColor: 0x070a12,    // night sky (also the fog colour)
   fov: 75,                 // vertical, degrees
   near: 0.05,              // metres

@@ -6,6 +6,7 @@ import { createAudio } from './audio/audioPlayer.js';
 import { createSettings, getSettings } from './settings/settings.js';
 import { resolveBindings } from './settings/bindings.js';
 import { mountSettings } from './ui/settings.js';
+import { mountHud } from './ui/hud.js';
 import { starterLoadout } from './config/loadout.js';
 import { config } from './config/index.js';
 import { createGame } from './game/createGame.js';
@@ -160,20 +161,17 @@ window.addEventListener('contextmenu', (e) => e.preventDefault(), listen);
 
 // --- HUD -----------------------------------------------------------------------------
 hud.appendChild(el('div', 'crosshair'));
-const ammo = el('div', 'ammo');
-hud.appendChild(ammo);
+const missionHud = mountHud(hud);
 const health = el('div', 'health');
 hud.appendChild(health);
 const hurt = el('div', 'hurt');
 hud.appendChild(hurt);
-const missionStatus = el('div', 'mission');
-const interactionPrompt = el('div', 'prompt');
 const resultScreen = el('div', 'dead', '<div class="title"></div><div class="hint"></div>');
 const resultTitle = resultScreen.querySelector('.title');
 const debriefButton = el('button', 'button', 'View debrief');
 debriefButton.type = 'button';
 if (deployment) resultScreen.append(debriefButton);
-hud.append(missionStatus, interactionPrompt, resultScreen, settingsPanel);
+hud.append(resultScreen, settingsPanel);
 
 function applySettings(snapshot) {
   const nextBindings = resolveBindings(snapshot.keybindings);
@@ -256,7 +254,14 @@ game.events.on('mission-ended', ({ outcome }) => {
     debriefButton.focus();
   }
 });
-game.events.on('player-respawned', () => { resultScreen.style.display = 'none'; });
+let lastPlayerNoise;
+game.events.on('sound', sound => {
+  if (sound.source === 'player') lastPlayerNoise = { loudness: sound.loudness, time: game.time };
+});
+game.events.on('player-respawned', () => {
+  resultScreen.style.display = 'none';
+  lastPlayerNoise = undefined;
+});
 const debug = el('div', 'debug');
 debug.style.display = 'none';
 hud.appendChild(debug);
@@ -281,23 +286,32 @@ window.addEventListener('keydown', (e) => {
   }
 }, listen);
 
-function updateHud() {
+function updateHud(pose) {
   const runner = game.missionRunner;
   const { pos } = game.player;
   const distance = Math.round(Math.hypot(extraction.x - pos.x, extraction.z - pos.z));
-  missionStatus.textContent = [
-    'Alert: ' + runner.alertLevel.toUpperCase(),
-    ...runner.objectives.map(objective => (objective.label ?? objective.id) + ' · ' + objective.state),
-    (mission.extractionPoint.name ?? 'Extraction') + ' · ' + distance + ' m',
-  ].join('\n');
   const recruit = locked && runner.phase === 'op' && game.civilians.recruitTarget(game.player);
-  interactionPrompt.textContent = recruit ? bindingLabel('interact') + ' · Free hostage' : '';
-
   const w = game.weapon;
-  const mags = `${w.mags.length} mag${w.mags.length === 1 ? '' : 's'}`;
+  const remainingNoise = lastPlayerNoise
+    ? Math.max(0, 1 - (game.time - lastPlayerNoise.time) / config.render.hudNoiseFadeSeconds)
+      * Math.min(1, lastPlayerNoise.loudness / config.audio.loudness.gunshot)
+    : 0;
+  missionHud.update({
+    phase: runner.phase,
+    alertLevel: runner.alertLevel,
+    objectives: runner.objectives.map(({ id, label, state }) => ({ id, label: label ?? id, state })),
+    extraction: (mission.extractionPoint.name ?? 'Extraction') + ' · ' + distance + ' m',
+    prompt: recruit ? bindingLabel('interact') + ' · Free hostage' : '',
+    ammo: w.ammo,
+    magazine: w.def.magazine,
+    reloading: w.reloading(),
+    weapon: `${w.def.name} · ${w.mode.toUpperCase()} · ${w.mags.length} spare`,
+    compassBearing: ((-pose.yaw * 180 / Math.PI) % 360 + 360) % 360,
+    noiseLevel: remainingNoise,
+    tagMarkers: [],
+  });
   health.textContent = `HP ${game.health.hp}${game.health.god ? '  GOD' : ''}`;
   health.classList.toggle('low', game.health.hp <= game.health.max / 2);
-  ammo.textContent = w.def.name + '   ' + `${w.mode.toUpperCase()}   ${w.reloading() ? 'RELOADING' : `${w.ammo} / ${w.def.magazine}`}   ${mags}`;
   if (debug.style.display !== 'none') {
     const p = game.player;
     debug.textContent = [
@@ -325,7 +339,7 @@ function render(alpha, frameSeconds) {
   enemyView.update(frameSeconds);
   doorView.update();
   civilianView.update(frameSeconds);
-  updateHud();
+  updateHud(pose);
   renderer.render(scene, camera);
 }
 
