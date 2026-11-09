@@ -89,12 +89,13 @@ one node with a type, a success condition, and an optional fail condition.
 }
 ```
 
-`createObjectives(definitions)` creates a tracker with its own copy of the Objective
+`createObjectives(definitions, events?)` creates a tracker with its own copy of the Objective
 array. The mission runner calls `activate()` to start all pending objectives and forwards
 bus events as `handleEvent(name, payload)`. Each condition matches the event name and
 every other field in the condition against the payload. Only active objectives consume
 events, failure wins if both conditions match, and complete and failed states are
-terminal. The runner and UI can read the current Objective snapshot via `tracker.objectives`.
+terminal. When given the bus, the tracker emits `objective-changed` on activation,
+completion, and failure. The runner and UI can read the snapshot via `tracker.objectives`.
 
 ## SoundEvent → hearers
 
@@ -168,6 +169,18 @@ read by the mission board + loadout + armory UI.
 adapter supplies `getItem(key)` and `setItem(key, value)` with the same semantics as
 localStorage. Reads fall back to starting defaults for missing or unreadable data.
 Writes propagate storage failures so a caller can retry saving the computed state.
+
+## Run stats
+
+`createRunStats(events, { missionId, objectives, now })` subscribes for one mission
+run. Create it before activating objectives or emitting gameplay events. Pass a
+monotonic simulation clock `now()` in seconds, with elapsed time measured from
+construction. `stats.snapshot` returns a copy of the scoring input, including the
+latest objective states. It counts player rounds from `shot-fired`, actor hits from
+`actor-hit`, and distinct civilian IDs from `entity-died`. End the run with
+`mission-ended` after all final objective changes. That event sets the snapshot's
+`outcome`, freezes time and counters, and detaches the listeners. Call
+`stats.dispose()` to detach and freeze an abandoned run.
 
 ## DebriefResult (what an op produces)
 

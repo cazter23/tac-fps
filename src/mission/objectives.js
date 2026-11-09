@@ -6,8 +6,13 @@ function matches(condition, event, payload) {
   );
 }
 
-export function createObjectives(definitions) {
+export function createObjectives(definitions, events) {
   const objectives = structuredClone(definitions);
+
+  function setState(objective, state) {
+    objective.state = state;
+    events?.emit('objective-changed', { id: objective.id, state });
+  }
 
   return {
     get objectives() {
@@ -15,7 +20,7 @@ export function createObjectives(definitions) {
     },
     activate() {
       for (const objective of objectives) {
-        if (objective.state === 'pending') objective.state = 'active';
+        if (objective.state === 'pending') setState(objective, 'active');
       }
     },
     handleEvent(event, payload = {}) {
@@ -23,9 +28,9 @@ export function createObjectives(definitions) {
         if (objective.state !== 'active') continue;
 
         if (matches(objective.failOn, event, payload)) {
-          objective.state = 'failed';
+          setState(objective, 'failed');
         } else if (matches(objective.completeOn, event, payload)) {
-          objective.state = 'complete';
+          setState(objective, 'complete');
         }
       }
     },
