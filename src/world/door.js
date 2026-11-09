@@ -14,7 +14,7 @@
 //   angle  : radians the leaf is actually open (0 = shut, tuning.maxAngle = fully open).
 //   box    : the CLOSED slab (kept for footprints: navigation, interaction reach).
 import { forwardFromYaw } from '../core/math.js';
-import { circleOverlapsBox } from './collision.js';
+import { circleOverlapsBox, raycast } from './collision.js';
 
 const DEG = Math.PI / 180;
 
@@ -128,7 +128,7 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
 
   // The nearest door in reach that the player is roughly facing (horizontal).
   function target(player) {
-    const { reach, facingDegrees } = stats.interact;
+    const { reach, nearReach, facingDegrees } = stats.interact;
     const f = forwardFromYaw(player.yaw);
     const cosLimit = Math.cos(facingDegrees * DEG);
     let best = null;
@@ -138,7 +138,15 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
       const dz = door.z - player.pos.z;
       const dist = Math.hypot(dx, dz);
       if (dist > bestDist) continue;
-      if (dist > 0.3 && (dx * f.x + dz * f.z) / dist < cosLimit) continue;
+      if (dist > nearReach && (dx * f.x + dz * f.z) / dist < cosLimit) continue;
+      // Aim at the middle of the doorway so the same check works as the leaf swings.
+      const eye = { x: player.pos.x, y: player.pos.y + player.eye, z: player.pos.z };
+      const dy = door.height / 2 - eye.y;
+      const length = Math.hypot(dx, dy, dz);
+      if (length > 0) {
+        const hit = raycast(world, eye, { x: dx / length, y: dy / length, z: dz / length }, length);
+        if (hit && !door.boxes.includes(hit.box)) continue;
+      }
       best = door;
       bestDist = dist;
     }
@@ -151,6 +159,17 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
     byId: (id) => list.find((d) => d.id === id),
     isPassable,
     maxAngle,
+
+    reset() {
+      for (const door of list) {
+        const wasOpen = door.open;
+        door.dir = 1;
+        door.speed = 0;
+        door.open = false;
+        if (door.angle !== 0) place(door, 0);
+        if (wasOpen) events.emit('door-changed', { id: door.id, open: false, door });
+      }
+    },
 
     open(door, { by = 'player', from } = {}) {
       if (door.open) return;
