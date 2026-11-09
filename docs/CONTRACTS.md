@@ -75,6 +75,7 @@ and the briefing/loadout UI.
   mapId: 'compound-a',
   difficulty: 1,                 // drives tier gating + intel vagueness
   timeOfDay: 'night',
+  briefingText?: string,          // authored client briefing
   restrictedGear: ['breaching-charge'], // optional equipment IDs prohibited on this mission
   objectives: [ /* Objective[] — see below */ ],
   enemySpawns:   [ { id, archetype, position, yaw?, patrolRoute? } ],   // patrolRoute: see below
@@ -100,7 +101,6 @@ The current `intel`, spawns, objectives, and insertion and extraction fields sti
 ```js
 {
   alertRules?: AlertRule[],
-  briefingText?: string,
   intelPickups?: [{ id, position, title, text }],
   handlerLines?: [{ when, text }],
   newsItems?: [{ when, headline }],
@@ -146,7 +146,9 @@ The board resolves `missionId` for objective, environment, and difficulty detail
 Trust affects offer eligibility, terms, intel quality, and available support.
 `generateContractBoard(pool, missions, profile, rng)` filters by existing tier
 and optional minimum client trust and prioritizes eligible high-trust factions.
-A deposit is retained on failure. The preview treats support as data, including
+A deposit is retained on failure. Underworld offers at trust 50 or below can
+resolve a base pay deduction or withhold the clean bonus. At high trust,
+Corporate offers are marked reliable. The preview treats support as data, including
 `extractionSniper`, `unlockedDoorIds` with `targets`, and
 `camerasDisabledSeconds` with `seconds`. Preview missions use authored
 `briefingText` and may supply `environment` for the board.

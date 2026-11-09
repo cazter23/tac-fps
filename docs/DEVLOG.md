@@ -13,6 +13,28 @@ Format:
 
 ---
 
+## 2026-11-08 — Factions and economy fix pass (Codex)
+
+- Done. Consumables can occupy several loadout slots. The preview has quantity
+  controls and records units used. Briefings offer four independent intel purchases.
+  The v4 migration preserves old reports and total cost. Fixed the Underworld
+  risk cutoff and high-trust Corporate accuracy.
+- Next. Have the live runner count each entry in the gadget array, record actual
+  units used, and pass the selected intel packets and support through deployment.
+- Shared contract changes. Loadout.gadgets now represents units. Debrief usage
+  is capped per carried ID. IntelPackage has a kind, and the saved profile stores
+  an array of receipts per contract. Config sets the tier 3 limit to three slots,
+  splits faction intel prices, and sets inclusive Underworld payout risk at 50.
+- Decisions. Keep the equipment point budget per unit. Preserve each former
+  bundle's combined price. When both guards and patrols are present, scope patrols
+  to the reported guards. High-trust Corporate access refreshes the briefing
+  report while retaining any prior purchase cost on the invoice.
+- Verified. Ran tests and the production build before each commit. Chrome
+  verified the fresh-profile risk, independent Ledger purchases across reload,
+  patrol scoping and actual conditions, the Corporate accuracy upgrade, and
+  packing three flashbangs with different success and failure costs. Vite's
+  existing game chunk-size warning remains.
+
 ## 2026-11-08 — Factions and economy preview (Codex)
 
 - Done. Fast-forwarded `ui-logic` to `main`, then added faction trust and profile migration,
