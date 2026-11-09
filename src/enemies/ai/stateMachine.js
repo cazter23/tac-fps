@@ -1,11 +1,14 @@
 // Enemy behaviour, one tick at a time. PURE LOGIC.
 //
-//   idle ──heard──▶ alert (turn to face it) ──▶ investigate (walk there) ──▶ search (look around) ──▶ idle
-//     └──────── sees the player for `reactionSeconds` ──▶ engage (face, shoot) ──blind a while──▶ investigate
+//   idle/patrol ──heard──▶ alert (turn to face it) ──▶ investigate (walk there) ──▶ search (look around)
+//        ▲                                                                              │
+//        └─────────── back to the route (patrol) or standing watch (idle) ◀─────────────┘
+//   any non-engaged state ── sees the player for `reactionSeconds` ──▶ engage (face, shoot)
+//                                                       ──blind a while──▶ investigate
 //
 // Seeing the player beats everything else: the enemy stops and turns to face them while the
-// reaction delay fills, then opens fire. No patrol routes or pathfinding yet (M3): investigating
-// is a straight walk that gives up when it stops making progress.
+// reaction delay fills, then opens fire. A guard with a route (`e.route`, looped waypoints)
+// patrols it; interruptions resume at the waypoint it was heading to.
 import { angleDiff, yawTo } from './perception.js';
 
 // stepEnemy(e, seen, actions, dt)
@@ -79,9 +82,12 @@ export function stepEnemy(e, seen, actions, dt) {
     case 'search': {
       const h = def.hearing;
       e.yaw = e.searchYaw + Math.sin((e.stateTime / h.lookSeconds) * Math.PI * 4) * h.lookSweep;
-      if (e.stateTime >= h.lookSeconds) setState(e, 'idle');
+      if (e.stateTime >= h.lookSeconds) setState(e, e.route ? 'patrol' : 'idle');
       break;
     }
+    case 'patrol':
+      stepPatrol(e, actions, dt);
+      break;
     default:
       break;   // idle: stands and watches
   }
@@ -94,6 +100,40 @@ export function hearSound(e, position) {
   e.heardAt = { x: position.x, y: position.y, z: position.z };
   if (e.state === 'investigate') return;
   setState(e, 'alert');
+}
+
+// Walk the route: face the waypoint, walk to it, stand there for its `wait` (facing its `yaw`
+// if it has one), then head for the next. A waypoint it can't reach is skipped.
+function stepPatrol(e, actions, dt) {
+  const p = e.def.patrol;
+  const point = e.route[e.routeIndex];
+  if (e.patrolWait !== null) {
+    if (point.yaw !== undefined) turnToward(e, point.yaw, dt);
+    e.patrolWait -= dt;
+    if (e.patrolWait <= 0) nextWaypoint(e);
+    return;
+  }
+  const dx = point.x - e.position.x;
+  const dz = point.z - e.position.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist <= p.arriveRadius) {
+    e.patrolWait = point.wait ?? p.waitSeconds;
+    if (e.patrolWait <= 0) nextWaypoint(e);
+    return;
+  }
+  const want = yawTo(e.position, point);
+  turnToward(e, want, dt);
+  if (Math.abs(angleDiff(e.yaw, want)) > p.turnFirstRadians) return;   // turn in place first
+  const step = Math.min(p.speed * dt, dist);
+  const moved = actions.move(e, (dx / dist) * step, (dz / dist) * step);
+  e.stuckTime = moved < step * 0.25 ? e.stuckTime + dt : 0;
+  if (e.stuckTime > p.stuckSeconds) nextWaypoint(e);
+}
+
+function nextWaypoint(e) {
+  e.routeIndex = (e.routeIndex + 1) % e.route.length;
+  e.patrolWait = null;
+  e.stuckTime = 0;
 }
 
 function beginSearch(e) {

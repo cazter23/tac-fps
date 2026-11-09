@@ -1,11 +1,12 @@
 // BROWSER SIDE: draws enemies (a low-poly body, head and gun) plus their tracers and muzzle
 // flashes. Reads game state and listens to g.events; never changes the game.
-// Body colour shows the AI state while we tune: grey idle, amber alert/investigating,
+// Body colour shows the AI state while we tune: grey idle/patrol, amber alert/investigating,
 // white-hot while it is spotting you, red engaged. Corpses lie down and stay.
 import * as THREE from 'three';
 
 const STATE_COLOURS = {
   idle: 0x58606a,
+  patrol: 0x66707a,
   alert: 0xd6a02a,
   investigate: 0xd6a02a,
   search: 0xb08a3a,

@@ -26,13 +26,19 @@ and the briefing/loadout UI.
   difficulty: 1,                 // drives tier gating + intel vagueness
   timeOfDay: 'night',
   objectives: [ /* Objective[] — see below */ ],
-  enemySpawns:   [ { id, archetype, position, patrolRoute? } ],
+  enemySpawns:   [ { id, archetype, position, yaw?, patrolRoute? } ],   // patrolRoute: see below
   civilianSpawns:[ { id, position, behavior: 'cower' | 'flee' } ],
   insertionPoints: [ { id, name: 'Front gate', position, exposure: 'high' } ],
   extractionPoint: { position },
   intel: { estimatedEnemies: '6-8', notes: 'Hostage location unknown' }
 }
 ```
+
+`patrolRoute` *(added M3)* is a **looped** list of waypoints `[{ x, z, wait?, yaw? }]`. The guard
+spawns at `position`, walks to waypoint 0, and so on round the loop. `wait` = seconds standing
+there (default `config/enemies.js` → `patrol.waitSeconds`); `yaw` = the way it faces while
+waiting (yaw 0 = −Z). Noise interrupts it; afterwards it resumes at the waypoint it was heading
+to. No route = stands watch where it spawned.
 
 ## Map *(draft — added in M1, Claude lane; will grow doors/zones/spawn points)*
 

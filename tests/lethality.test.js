@@ -6,11 +6,11 @@ import { config } from '../src/config/index.js';
 import { damagePlayer, onPlayerDown } from '../src/player/health.js';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 
-function setup({ tweak, devEnemies = false, walls = [] } = {}) {
+function setup({ tweak, devMission = false, walls = [] } = {}) {
   const cfg = structuredClone(config);
   tweak?.(cfg);
   const input = createScriptedInput();
-  const g = makeHeadlessGame({ config: cfg, input, map: testMap({ walls }), devEnemies });
+  const g = makeHeadlessGame({ config: cfg, input, map: testMap({ walls }), mission: devMission ? cfg.missions['graybox-dev'] : null });
   const log = { died: [], damaged: [], respawned: 0 };
   g.events.on('player-died', (e) => log.died.push(e));
   g.events.on('player-damaged', (e) => log.damaged.push(e));
@@ -96,7 +96,7 @@ test('while dead the player cannot move or shoot', () => {
 });
 
 test('R (the reload action) after dying restarts: health, position, gun, enemies', () => {
-  const { g, input, log } = setup({ devEnemies: true });
+  const { g, input, log } = setup({ devMission: true });
   const spawn = g.world.map.playerSpawn;
   const startCount = g.enemies.list.length;
   assert.ok(startCount > 0);

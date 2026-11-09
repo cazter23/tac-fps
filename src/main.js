@@ -43,7 +43,7 @@ window.addEventListener('resize', () => {
 const input = createInput(config.controls);
 input.enabled = false;           // until the pointer is locked
 input.attach(window);
-const game = createGame({ config, input, devEnemies: true });
+const game = createGame({ config, input, mission: config.missions[config.game.devMission] });
 
 createWorldView(scene, game.world, config.render);
 createHitMarksView(scene, game.events, config.render.hitMarks);

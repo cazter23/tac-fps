@@ -54,10 +54,10 @@ export function createEnemyManager({ world, events, rng, defs, player }) {
   const manager = {
     list,
 
-    spawn({ archetype = 'guard', position, yaw = 0, id }) {
+    spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }) {
       const def = defs[archetype];
       if (!def) throw new Error(`unknown enemy archetype: ${archetype}`);
-      const e = createEnemy({ id: id ?? `${archetype}-${nextId++}`, def, position, yaw });
+      const e = createEnemy({ id: id ?? `${archetype}-${nextId++}`, def, position, yaw, patrolRoute });
       list.push(e);
       events.emit('enemy-spawned', { enemy: e });
       return e;
