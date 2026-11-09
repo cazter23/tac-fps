@@ -13,6 +13,23 @@ Format:
 
 ---
 
+## 2026-11-09 — Task 001: install repo skills (Claude Code / Sonnet 5.5) — branch `skills`
+- Did: 1) moved the five skills from `docs/skills-staging/` to `.claude/skills/`; fixed two
+  factual errors (playtest-prep cited a `?insertion=` query string that `src/main.js` doesn't
+  read; session-handoff said every design doc has "Current implementation", but `narrative.md`
+  and `setting-and-factions.md` don't). 2) Added the skills pointer to `AGENTS.md` and
+  `CLAUDE.md`. 3) Committed the director files and `docs/tasks/` unchanged. No docs index test
+  exists, so no index entries were needed. 4) Integrated into main by fast-forward.
+- Try it: `ls .claude/skills`; `npm test` (314 pass) and `npm run build`.
+- Next: task 002.
+- Half-finished / watch out: the original untracked `docs/skills-staging/`, `docs/DIRECTION.md`,
+  `docs/PLAYBOOK.md`, `docs/brainstorm-session-2.md` and `docs/tasks/` still sit untracked in the
+  main project folder (`core` branch). Merging main there will refuse until they're removed.
+  I left them because that folder isn't mine to touch.
+- Decisions I made: the two skill wording fixes above; copied the untracked files into my
+  worktree because a new worktree doesn't contain untracked files.
+- Shared files touched: `AGENTS.md`, `CLAUDE.md`.
+
 ## 2026-11-09 — Design alignment (Codex)
 
 - Civilian casualties now cost client and Government trust. Contract settlement
