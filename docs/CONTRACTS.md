@@ -31,7 +31,7 @@ plain `{ x, y, z }` objects.
 | `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. Normal opening and closing emit `sound` with type `door-open`. A kick emits `sound` with type `door-kick`. |
 | `sound` | `SoundEvent` | See [SoundEvent](#soundevent--hearers). Current core emitters can include `source`. |
 | `objective-changed` | `{ id, state }` | Objective tracker publishes the new Objective state after a change. Added in this lane. |
-| `entity-reached` | `{ entity, zone }` | Entity and zone IDs. Declared in the bus and used by objective conditions. The live runner still needs to emit it. |
+| `entity-reached` | `{ entity, zone }` | Entity and zone IDs. The live runner emits arrivals when the player and the escorted hostage are both inside extraction. |
 | `tag-placed` | `TagState` | Recon registry emits after placement or upgrade. See [TagState](#tagstate). |
 | `phase-changed` | `{ from, to, outcome?, reason? }` | Phase machine emits after a transition. `outcome` is `'success'\| 'failed'` on entry to debrief. `reason` is `'player-dead'\| 'hostage-dead'` on a death transition. |
 | `mission-ended` | `{ outcome }` | Runner emits once, after final gameplay events and objective changes, with `'success'\| 'failed'`. This freezes run stats and stops alert processing. |
@@ -256,6 +256,7 @@ Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
     interior: [ { x1, z1, x2, z2, openings } ] // building-local, axis-aligned
   } ],
   boxes: [ { x, z, y?, width, depth, height, kind: 'prop' } ],  // x/z = centre, y = base
+  reinforcementSpawns?: { [locationId]: EnemySpawn[] }, // flat-world arrival routes
   doors: [ { id, x, z, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' } ]
                                                // (added M2; hinge + swing added M3) a leaf sitting in a
                                                // doorway; x/z = centre of the CLOSED slab, axis = way the
@@ -699,7 +700,7 @@ limits, starting trust, and adjustments live in progression config. See
 
 `createPhases(events)` starts at `briefing`. The runner reads `phases.phase` and
 calls `phases.transition(to)` to advance through briefing → recon → insertion → op →
-extraction → debrief. The runner decides when the requirements for advancing are met.
+extraction → debrief. The runner decides when the requirements for advancing are met. It passes { skipRecon: true } to createPhases until live drone recon is available.
 Forward `entity-died` payloads to `phases.handleDeath(payload)`. A player or hostage
 death sends any phase before debrief straight to a failed debrief. Both methods
 return whether they changed the phase and emit `phase-changed` on accepted moves.

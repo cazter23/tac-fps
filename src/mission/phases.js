@@ -6,7 +6,7 @@ const nextPhase = {
   extraction: 'debrief',
 };
 
-export function createPhases(events) {
+export function createPhases(events, { skipRecon = false } = {}) {
   let phase = 'briefing';
 
   function move(to, details) {
@@ -21,7 +21,8 @@ export function createPhases(events) {
       return phase;
     },
     transition(to) {
-      if (phase === 'debrief' || to !== nextPhase[phase]) return false;
+      const next = skipRecon && phase === 'briefing' ? 'insertion' : nextPhase[phase];
+      if (phase === 'debrief' || to !== next) return false;
       return move(to, to === 'debrief' ? { outcome: 'success' } : undefined);
     },
     handleDeath({ kind }) {

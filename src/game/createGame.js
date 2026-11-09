@@ -3,6 +3,7 @@
 // and wired HERE (pushed onto `systems` in the order they should update), never in main.js.
 import { config as defaultConfig } from '../config/index.js';
 import { createEventBus } from './events.js';
+import { createMissionRunner } from './missionRunner.js';
 import { nullInput } from '../core/input.js';
 import { createRng, dirFromYawPitch, forwardFromYaw } from '../core/math.js';
 import { fitsAt, raycast, supportHeight } from '../world/collision.js';
@@ -22,18 +23,29 @@ import { createNavGrid } from '../world/navGrid.js';
 
 // options.input: anything with the input interface (core/input.js); tests pass a scripted one.
 // options.map: Map data to load directly (tests); otherwise config.maps[mapId].
-// options.mission: Mission data (CONTRACTS.md) whose enemySpawns are placed at start and again on
-// restart; main.js passes the dev mission, tests usually spawn their own enemies instead.
-export function createGame({ config = defaultConfig, input = nullInput, mapId = config.game.startMap, map, mission = null } = {}) {
+// options.mission: Mission data (CONTRACTS.md). options.insertionId selects a mission entry.
+// options.loadout: Deployed selection. Equipment wiring follows at the loadout checkpoint.
+export function createGame({
+  config = defaultConfig, input = nullInput, mapId = config.game.startMap, map,
+  mission = null, loadout = null, insertionId,
+} = {}) {
   const events = createEventBus();
   const systems = [];   // each: { update(g, dt) } — run in order every tick
   const rng = createRng(config.game.seed);
 
-  const world = buildWorld(map ?? config.maps[mission?.mapId ?? mapId]);
+  const selectedMap = mission?.mapId ?? mapId;
+  if (!map && !Object.hasOwn(config.maps, selectedMap)) throw new Error('Map cannot be built: ' + selectedMap);
+  const world = buildWorld(map ?? config.maps[selectedMap]);
+  const insertion = insertionId === undefined ? mission?.insertionPoints?.[0]
+    : mission?.insertionPoints?.find(point => point.id === insertionId);
+  if (insertionId !== undefined && !insertion) throw new Error('Unknown insertion: ' + insertionId);
+  const spawn = insertion
+    ? { ...insertion.position, yaw: insertion.yaw ?? world.map.playerSpawn.yaw }
+    : world.map.playerSpawn;
   const player = createPlayerController({
     world,
     stats: createPlayerStats(config.feel),
-    spawn: world.map.playerSpawn,
+    spawn,
   });
   const recoil = createRecoil(rng);
   // What enemies perceive and shoot at. Head = the (leaned) eye, so peeking a corner shows it.
@@ -98,6 +110,8 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     world,
     player,
     recoil,
+    loadout,
+    missionRunner: null,
     weapon,
     enemies,
     civilians,
@@ -131,15 +145,16 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
 
     // A fresh attempt restores the player, doors and mission actors.
     restart() {
-      player.respawn(world.map.playerSpawn);
+      g.missionRunner?.dispose();
+      player.respawn(spawn);
       recoil.reset();
       weapon.reset();
       doors.reset();
       g.health.hp = g.health.max;
       enemies.clear();
       civilians.clear();
-      spawnMissionActors();
       g.state = 'playing';
+      startMission();
       events.emit('player-respawned', {});
     },
 
@@ -170,7 +185,11 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     },
 
     update(dt = g.dt) {
-      if (g.state === 'dead' && g.input.actionPressed('reload')) g.restart();   // R after dying
+      if ((g.missionRunner?.outcome || g.state === 'dead') && g.input.actionPressed('reload')) g.restart();
+      if (g.missionRunner?.outcome) {
+        g.input.endTick();
+        return;
+      }
       for (const system of systems) {
         if (g.state === 'dead' && system !== enemies && system !== doors) continue;   // dead: only the world carries on
         system.update(g, dt);
@@ -179,6 +198,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
       g.input.endTick();
       g.tick += 1;
       g.time += dt;
+      g.missionRunner?.update(dt);
     },
   };
 
@@ -200,12 +220,13 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     return id;
   }
 
-  function spawnMissionActors() {
+  function startMission() {
     for (const s of mission?.enemySpawns ?? []) enemies.spawn(s);
     for (const s of mission?.civilianSpawns ?? []) civilians.spawn(s);
+    g.missionRunner = mission?.objectives?.length ? createMissionRunner(g, mission) : null;
   }
   wirePlayerHealth(g);
-  spawnMissionActors();
+  startMission();
 
   return g;
 }

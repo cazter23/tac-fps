@@ -91,10 +91,10 @@ export function stepEnemy(e, seen, actions, dt) {
 // A sound reached this enemy. Engaged enemies ignore it; one already walking over just
 // updates where to; anyone else stops to face it first.
 export function hearSound(e, position) {
-  if (!e.alive || e.state === 'engage') return;
+  if (!e.alive || e.state === 'engage') return false;
   e.heardAt = { x: position.x, y: position.y, z: position.z };
-  if (e.state === 'investigate') return;
-  setState(e, 'alert');
+  if (e.state !== 'investigate') setState(e, 'alert');
+  return true;
 }
 
 // Walk the route: face the waypoint, walk to it, stand there for its `wait` (facing its `yaw`
