@@ -74,4 +74,4 @@ trust, competing loyalties, and contract rotation are planned.
 
 See [Progression and economy](progression-and-economy.md),
 [narrative and sample missions](narrative.md), and
-[the planned Contract shape](../CONTRACTS.md#contract-planned).
+[the Contract shape](../CONTRACTS.md#contract).

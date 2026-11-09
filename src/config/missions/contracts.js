@@ -1,0 +1,66 @@
+import rescue from './rescue-01.js';
+import intel from './intel-01.js';
+import hvt from './hvt-01.js';
+
+function previewMission(template, { guards, briefingText, ...mission }) {
+  const copy = structuredClone(template);
+  const extraGuards = Array.from({ length: guards - copy.enemySpawns.length }, (_, index) => {
+    const x = (index + 1) * 3;
+    return {
+      id: 'patrol-' + (index + 1), archetype: 'guard', position: { x, y: 0, z: -6 },
+      patrolRoute: [{ x, y: 0, z: -6, wait: 4 }, { x, y: 0, z: 6, wait: 8 }],
+    };
+  });
+  return {
+    ...copy, ...mission, mapId: mission.environment, briefingText,
+    enemySpawns: [...copy.enemySpawns, ...extraGuards],
+    intel: { estimatedEnemies: String(guards), notes: briefingText },
+  };
+}
+
+const lullaby = previewMission(hvt, {
+  id: 'lullaby', name: 'Lullaby', environment: 'residential', difficulty: 2, guards: 4,
+  briefingText: 'Take the crime boss alive. His family is home.',
+  civilianSpawns: [
+    { id: 'family-1', position: { x: -4, y: 0, z: -4 }, behavior: 'cower' },
+    { id: 'family-2', position: { x: -6, y: 0, z: -6 }, behavior: 'cower' },
+  ],
+});
+lullaby.objectives[1].completeOn = { event: 'entity-captured', entity: 'commander' };
+lullaby.objectives[1].failOn = { event: 'entity-died', entity: 'commander' };
+
+export const contractMissions = [
+  previewMission(rescue, {
+    id: 'nightingale', name: 'Nightingale', environment: 'compound', difficulty: 1, guards: 9,
+    briefingText: 'Recover an aid worker held by militia in a mountain compound.',
+  }),
+  previewMission(rescue, {
+    id: 'proxy', name: 'Proxy', environment: 'research-facility', difficulty: 1, guards: 6,
+    briefingText: 'Extract a researcher from a rival lab. The client says she wants to leave.',
+    civilianSpawns: [
+      { id: 'hostage-1', position: { x: 4, y: 0, z: -10 }, behavior: 'flee' },
+      { id: 'lab-tech', position: { x: 4, y: 0, z: -6 }, behavior: 'flee' },
+    ],
+  }),
+  previewMission(intel, {
+    id: 'ledger', name: 'Ledger', environment: 'warehouse', difficulty: 1, guards: 9, timeOfDay: 'dawn',
+    briefingText: 'Recover a laptop from a dockside warehouse before the police raid.',
+  }),
+  lullaby,
+  previewMission(rescue, {
+    id: 'breakwater', name: 'Breakwater', environment: 'warehouse', difficulty: 3, guards: 12,
+    briefingText: 'Extract a port inspector held in a bonded warehouse.',
+  }),
+  previewMission(intel, {
+    id: 'glasshouse', name: 'Glasshouse', environment: 'research-facility', difficulty: 2, guards: 8,
+    briefingText: 'Retrieve prototype test logs from a secured development wing.',
+  }),
+  previewMission(intel, {
+    id: 'switchback', name: 'Switchback', environment: 'compound', difficulty: 2, guards: 10,
+    briefingText: 'Remove a ledger from a hilltop depot before a rival crew takes it.',
+  }),
+  previewMission(intel, {
+    id: 'long-shadow', name: 'Long Shadow', environment: 'residential', difficulty: 3, guards: 9,
+    briefingText: 'Recover a stolen data drive from a security consultant’s estate.',
+  }),
+];
