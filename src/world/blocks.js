@@ -1,6 +1,7 @@
 // Map building blocks: turns Map data (CONTRACTS.md → "Map") into a flat list of
 // axis-aligned boxes. Pure logic — the same boxes drive collision, raycasts and the view.
 // Box: { min: {x,y,z}, max: {x,y,z}, kind: 'ground'|'wall'|'interior'|'roof'|'prop' }
+import { buildGraphWorld, isMapGraph } from './graphWorld.js';
 
 const box = (x0, y0, z0, x1, y1, z1, kind) => ({
   min: { x: x0, y: y0, z: z0 },
@@ -77,7 +78,15 @@ export function buildingBoxes(b) {
 }
 
 // Map data -> world. The ground is a box too, so collision and raycasts need no special case.
-export function buildWorld(map) {
+// A MapGraph (rooms + floors) goes to world/graphWorld.js; the legacy Map shape is built here.
+// Either way the world is:
+//   { map, boxes, size,
+//     floors : [{ floor, y }] lowest first,
+//     doors  : door definitions for world/door.js (base `y` optional, default 0),
+//     stairs : flights between floors (graphWorld.js), empty on a flat map,
+//     spawn  : { x, y?, z, yaw } with no mission,   facing(position) -> a default yaw there }
+export function buildWorld(map, tuning) {
+  if (isMapGraph(map)) return buildGraphWorld(map, tuning);
   const half = map.size / 2;
   const boxes = [box(-half, -1, -half, half, 0, half, 'ground')];
   for (const w of map.walls ?? []) boxes.push(...wallBoxes(w));
@@ -86,5 +95,9 @@ export function buildWorld(map) {
     const y = p.y ?? 0;
     boxes.push(box(p.x - p.width / 2, y, p.z - p.depth / 2, p.x + p.width / 2, y + p.height, p.z + p.depth / 2, p.kind ?? 'prop'));
   }
-  return { map, boxes, size: map.size };
+  return {
+    map, boxes, size: map.size,
+    floors: [{ floor: 0, y: 0 }], doors: map.doors ?? [], stairs: [],
+    spawn: map.playerSpawn, facing: () => map.playerSpawn?.yaw ?? 0,
+  };
 }

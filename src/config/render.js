@@ -21,6 +21,9 @@ export const render = {
     grid: 0x4a4f58,
     wall: 0x8a8e96,
     interior: 0x9c9890,
+    floor: 0x4b4e55,       // indoor floor slabs (MapGraph maps)
+    stairs: 0x70747c,
+    railing: 0x5f636b,
     roof: 0x5e626a,
     prop: 0x7a6a55,
     door: 0x6b4f35,

@@ -10,7 +10,7 @@ export function createDoorView(scene, doors, render) {
   const pivots = [];
   for (const d of doors.list) {
     const pivot = new THREE.Group();
-    pivot.position.set(d.hinge.x, 0, d.hinge.z);
+    pivot.position.set(d.hinge.x, d.y, d.hinge.z);
     const leaf = new THREE.Mesh(geometry, material);
     leaf.scale.set(d.width, d.height, d.thickness);
     leaf.position.set(d.width / 2, d.height / 2, 0);   // local +x runs from the hinge along the leaf

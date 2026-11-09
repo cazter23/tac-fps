@@ -36,13 +36,15 @@ export function createGame({
 
   const selectedMap = mission?.mapId ?? mapId;
   if (!map && !Object.hasOwn(config.maps, selectedMap)) throw new Error('Map cannot be built: ' + selectedMap);
-  const world = buildWorld(map ?? config.maps[selectedMap]);
+  const world = buildWorld(map ?? config.maps[selectedMap], config.worldBuild);
   const insertion = insertionId === undefined ? mission?.insertionPoints?.[0]
     : mission?.insertionPoints?.find(point => point.id === insertionId);
   if (insertionId !== undefined && !insertion) throw new Error('Unknown insertion: ' + insertionId);
   const spawn = insertion
-    ? { ...insertion.position, yaw: insertion.yaw ?? world.map.playerSpawn.yaw }
-    : world.map.playerSpawn;
+    ? { ...insertion.position, yaw: insertion.yaw ?? world.facing(insertion.position) }
+    : world.spawn;
+  // Falling this far below the lowest floor ends the attempt.
+  const killPlaneY = world.floors[0].y + config.game.killPlaneY;
   const player = createPlayerController({
     world,
     stats: createPlayerStats(config.feel),
@@ -207,6 +209,16 @@ export function createGame({
         return null;
       },
       clearEnemies: () => enemies.clear(),
+      // Jump to the next anchor authored in a MapGraph (holding room, posts, approaches...).
+      anchor: null,
+      nextAnchor() {
+        const anchors = world.map.anchors ?? [];
+        if (!anchors.length) return null;
+        const next = anchors[(anchors.findIndex(entry => entry.id === g.debug.anchor) + 1) % anchors.length];
+        player.respawn({ ...next.position, yaw: player.yaw });
+        g.debug.anchor = next.id;
+        return next;
+      },
     },
 
     update(dt = g.dt) {
@@ -218,7 +230,7 @@ export function createGame({
       for (const system of systems) {
         if (g.state === 'dead' && system !== enemies && system !== doors) continue;   // dead: only the world carries on
         system.update(g, dt);
-        if (system === player && player.pos.y < config.game.killPlaneY) onPlayerDown(g, 'out-of-bounds');
+        if (system === player && player.pos.y < killPlaneY) onPlayerDown(g, 'out-of-bounds');
       }
       g.input.endTick();
       g.tick += 1;
