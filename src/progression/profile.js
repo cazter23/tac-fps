@@ -1,11 +1,7 @@
 import { progression } from '../config/progression.js';
 import { currencyFor } from './currency.js';
 import { awardOperationUnlocks, tierAfterClears } from './unlocks.js';
-
-const browserStorage = {
-  getItem: key => globalThis.localStorage.getItem(key),
-  setItem: (key, value) => globalThis.localStorage.setItem(key, value),
-};
+import { createJsonStorage } from './storage.js';
 
 function isNonnegativeInteger(value) {
   return Number.isSafeInteger(value) && value >= 0;
@@ -20,12 +16,13 @@ function isOpRecord(op) {
     && typeof op.cleanClear === 'boolean';
 }
 
-export function createProfile(storage = browserStorage) {
+export function createProfile(storage) {
+  const record = createJsonStorage(progression.storageKey, storage);
   return {
     load() {
       const defaults = structuredClone(progression.startingProfile);
       try {
-        const saved = JSON.parse(storage.getItem(progression.storageKey));
+        const saved = record.read();
         if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return defaults;
 
         return awardOperationUnlocks({
@@ -42,7 +39,7 @@ export function createProfile(storage = browserStorage) {
       }
     },
     save(state) {
-      storage.setItem(progression.storageKey, JSON.stringify(state));
+      record.write(state);
     },
   };
 }
