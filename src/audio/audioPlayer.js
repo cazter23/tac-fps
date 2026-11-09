@@ -1,7 +1,7 @@
 // Browser playback only. Simulation hearing lives in sound/soundModel.js.
 import { audioPlayback } from '../config/audioBank.js';
 import { createRng } from '../core/math.js';
-import { cueForEvent, listenerAxes, lookupCue, mixerLevels, playbackEvents, varyCue } from './audioLogic.js';
+import { cueForEvent, listenerAxes, isPosition, lookupCue, mixerLevels, playbackEvents, varyCue, varyOpeningSpeed } from './audioLogic.js';
 import { createSynth } from './synth.js';
 
 export function createAudio(bus, getListener, settings) {
@@ -32,7 +32,8 @@ export function createAudio(bus, getListener, settings) {
     if (disposed || context?.state !== 'running') return;
     updateLevels(false);
     const pose = getListener();
-    if (!pose) return;
+    if (!isPosition(pose) || !Number.isFinite(pose.yaw) || !Number.isFinite(pose.pitch)
+      || !Number.isFinite(pose.roll ?? 0)) return;
     const { forward, up } = listenerAxes(pose);
     const { listener, currentTime } = context;
     setVector(listener, 'position', pose, currentTime);
@@ -63,16 +64,18 @@ export function createAudio(bus, getListener, settings) {
     }
   }
 
-  function play(id, { position } = {}) {
+  function play(id, { position, openingSpeed } = {}) {
     if (disposed || context?.state !== 'running') return false;
     const cue = lookupCue(id);
-    if (!cue) return false;
+    if (!cue || (position && !isPosition(position))) return false;
+    const variation = varyCue(rng);
     const panner = position && createPanner(context, position, channels.effects);
     const end = () => {
       panner?.disconnect();
       voices.delete(stop);
     };
-    const stopLayers = synth.play(cue.layers, varyCue(rng), panner || channels.effects, end);
+    const tuned = id === 'door-creak' ? varyOpeningSpeed(variation, openingSpeed) : variation;
+    const stopLayers = synth.play(cue.layers, tuned, panner || channels.effects, end);
     const stop = () => {
       stopLayers();
       end();
