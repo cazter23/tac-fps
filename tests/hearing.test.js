@@ -179,7 +179,11 @@ test('a gunshot within range makes an unseen enemy face it, then investigate, th
   assert.equal(e.state, 'search', 'arrived and is looking around');
   assert.ok(dist2d(e.position, e.heardAt) <= 1.5, `arrived near the sound (${dist2d(e.position, e.heardAt).toFixed(1)} m)`);
   run(g, cfg.enemies.guard.hearing.lookSeconds + 1);
+  assert.equal(e.state, 'return', 'heading back to the original post');
+  for (let i = 0; i < 60 * 50 && e.state === 'return'; i++) step(g);
   assert.equal(e.state, 'idle', 'back to standing watch');
+  assert.ok(dist2d(e.position, e.post) <= cfg.enemies.guard.nav.waypointRadius + 0.01);
+  assert.ok(Math.abs(angleDiff(e.yaw, e.post.yaw)) < 1e-6);
 });
 
 test('out of earshot: no reaction. Slow-walk footsteps are not heard where normal ones are', () => {

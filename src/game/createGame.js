@@ -88,7 +88,7 @@ export function createGame({
     world, events, defs: config.enemies, player: playerTarget, allocateActorId, nav, doors, audio: config.audio,
   });
   const enemies = createEnemyManager({
-    world, events, rng, defs: config.enemies, player: playerTarget, civilians, allocateActorId, nav, doors,
+    world, events, rng, defs: config.enemies, player: playerTarget, civilians, allocateActorId, mission, nav, doors,
   });
   const nextActorIds = new Map();
   createWeaponNoise({

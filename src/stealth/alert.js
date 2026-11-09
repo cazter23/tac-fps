@@ -59,7 +59,11 @@ export function createAlertSystem(bus, alertRules = []) {
   function suspect(cause, position) {
     if (level === 'alarm') return;
     quietDeadline = time + stealth.suspiciousCooldownSeconds;
-    changeLevel('suspicious', cause, position);
+    if (level === 'suspicious' && position) {
+      bus.emit('alert-cause-updated', { cause, position: { ...position } });
+    } else {
+      changeLevel('suspicious', cause, position);
+    }
   }
 
   function dispose() {

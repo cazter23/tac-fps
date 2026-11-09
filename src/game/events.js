@@ -41,6 +41,7 @@ export const EVENTS = {
   callinInterrupted: 'callin-interrupted', // { entity }
   callinCompleted: 'callin-completed',    // { entity, position? }
   takedown: 'takedown',                   // { entity, lethal }
+  alertCauseUpdated: 'alert-cause-updated', // { cause, position }  a fresh Suspicious stimulus
   alertChanged: 'alert-changed',          // { level, previous, cause }
   consequenceTriggered: 'consequence-triggered', // { kind, target? }
   civilianDied: 'civilian-died',       // { civilian, point }  a player bullet killed one (entity-died fires too)

@@ -3,6 +3,15 @@
 // Mutual lethality: `fire.damage` against the player's health (config/feel.js → health),
 // and weapon damage against `health` here, decide how many hits each side survives.
 export const enemies = {
+  compoundResponse: {
+    suspiciousRadius: 15,
+    alarmResponders: 2,
+    lastKnownSeconds: 12,
+    searchSpacing: 1.8,
+    spreadSamples: 12,
+    spreadRings: 2,
+    retargetDistance: 0.75,
+  },
   guard: {
     id: 'guard',
     health: 100,               // rifle (100) kills in one hit, pistol (60) in two
@@ -20,7 +29,7 @@ export const enemies = {
     forgetSeconds: 0.6,        // out of sight this long and the reaction progress resets
     loseSightSeconds: 1.2,     // engaged but blind this long → go investigate where you were
     turnRate: 7,               // rad/s
-    compoundAlert: { retargetDistance: 0.75, suspiciousSpeedScale: 1, alarmSpeedScale: 1.25 },
+    compoundAlert: { suspiciousSpeedScale: 1, alarmSpeedScale: 1.25 },
     moveSpeed: 2.2,            // m/s when investigating
     fire: {
       rpm: 300,

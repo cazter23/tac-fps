@@ -14,32 +14,87 @@ import { hearersOf } from '../sound/soundModel.js';
 import { applyAimError, dirBetween } from './ai/aim.js';
 import { pushOut, circleOverlapsBox } from '../world/collision.js';
 
-export function createEnemyManager({ world, events, rng, defs, player, civilians, allocateActorId, nav = null, doors = null }) {
+export function createEnemyManager({ world, events, rng, defs, player, civilians, allocateActorId, mission, nav = null, doors = null }) {
   const list = [];
   let alertLevel = 'unaware';
-  let causePosition;
+  let suspiciousPosition;
   let lastKnownPlayer;
+  let elapsed = 0;
+  let assignedHunt;
+  let assignedObjective;
+  let ordersDirty = true;
+  const tuning = defs.compoundResponse;
+  const objective = mission?.objectives?.find(o => !o.optional && o.target !== 'player' && o.type !== 'extract');
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
-  function syncOrder(e) {
-    if (!e.alive) return;
-    if (alertLevel === 'unaware') {
-      if (e.compoundOrder) setCompoundOrder(e, null);
-      return;
+  function recordSighting(position) {
+    lastKnownPlayer = { position: { ...position }, expires: elapsed + tuning.lastKnownSeconds };
+  }
+
+  function objectivePosition() {
+    const actors = [...civilians.list, ...list];
+    return actors.find(actor => actor.id === objective?.target && actor.alive)?.position
+      ?? mission?.itemSpawns?.find(item => item.id === objective?.target)?.position
+      ?? actors.find(actor => actor.id === objective?.target)?.post
+      ?? civilians.list.find(c => c.role === 'hostage')?.position;
+  }
+
+  function assignGroup(guards, center, kind, claimed) {
+    const samples = Math.max(tuning.spreadSamples, guards.length);
+    for (const [index, e] of guards.entries()) {
+      let goal = e.position;
+      if (center) {
+        const start = Math.floor(index * samples / guards.length);
+        const radius = Math.max(tuning.searchSpacing, guards.length * tuning.searchSpacing / (2 * Math.PI));
+        for (let slot = 0; slot < samples * tuning.spreadRings; slot++) {
+          const angle = (start + slot) * 2 * Math.PI / samples;
+          const spread = radius + Math.floor(slot / samples) * tuning.searchSpacing;
+          const candidate = {
+            x: center.x + spread * Math.cos(angle), y: center.y, z: center.z + spread * Math.sin(angle),
+          };
+          if (claimed.some(point => distance(point, candidate) < tuning.searchSpacing)) continue;
+          if (nav && (!nav.isFree(candidate.x, candidate.z)
+            || !nav.findPath(e.position, candidate, { snap: e.def.nav.patrolSnap, openDoors: !!doors }))) continue;
+          goal = candidate;
+          break;
+        }
+      }
+      claimed.push(goal);
+      const prior = e.compoundOrder;
+      if (prior?.level === alertLevel && prior.kind === kind
+        && distance(prior.position, goal) < tuning.retargetDistance) continue;
+      setCompoundOrder(e, {
+        level: alertLevel, kind, position: { ...goal },
+        speedScale: alertLevel === 'alarm' ? e.def.compoundAlert.alarmSpeedScale : e.def.compoundAlert.suspiciousSpeedScale,
+      });
     }
+  }
 
-    if (e.state === 'engage') return;
-    const position = alertLevel === 'alarm'
-      ? lastKnownPlayer ?? civilians.list.find(c => c.alive && c.role === 'hostage')?.position ?? causePosition
-      : causePosition;
-    if (!position) return;
-    const { compoundAlert } = e.def;
-    const prior = e.compoundOrder;
-    if (prior?.level === alertLevel && Math.hypot(position.x - prior.position.x, position.z - prior.position.z)
-      < compoundAlert.retargetDistance) return;
-    setCompoundOrder(e, {
-      level: alertLevel, position: { ...position },
-      speedScale: alertLevel === 'alarm' ? compoundAlert.alarmSpeedScale : compoundAlert.suspiciousSpeedScale,
-    });
+  function assignSuspicious() {
+    const responding = list.filter(e => e.alive && suspiciousPosition
+      && distance(e.position, suspiciousPosition) <= tuning.suspiciousRadius);
+    for (const e of list) {
+      if (e.alive && e.compoundOrder && !responding.includes(e)) setCompoundOrder(e, null);
+    }
+    assignGroup(responding, suspiciousPosition, 'search', []);
+  }
+
+  function assignAlarm() {
+    const objectivePoint = objectivePosition();
+    const hunt = lastKnownPlayer?.position ?? objectivePoint;
+    const moved = (before, after) => before && after
+      ? distance(before, after) >= tuning.retargetDistance : !!before !== !!after;
+    if (!ordersDirty && !moved(assignedHunt, hunt) && !moved(assignedObjective, objectivePoint)) return;
+    ordersDirty = false;
+    assignedHunt = hunt && { ...hunt };
+    assignedObjective = objectivePoint && { ...objectivePoint };
+    const alive = list.filter(e => e.alive);
+    const regulars = alive.filter(e => !e.reinforcement);
+    if (hunt) regulars.sort((a, b) => distance(a.position, hunt) - distance(b.position, hunt));
+    const hunters = regulars.slice(0, tuning.alarmResponders).concat(alive.filter(e => e.reinforcement));
+    const claimed = [];
+    assignGroup(hunters, hunt, 'hunt', claimed);
+    assignGroup(regulars.slice(tuning.alarmResponders), objectivePoint, 'hold', claimed);
   }
 
   function interruptCall(e) {
@@ -50,11 +105,22 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
 
   events.on('alert-changed', ({ level, position }) => {
     alertLevel = level;
-    causePosition = position;
+    suspiciousPosition = level === 'suspicious' ? position : undefined;
     for (const e of list) {
+      e.compoundAlerted = level !== 'unaware';
       if (level === 'alarm') interruptCall(e);
-      syncOrder(e);
+      if (level === 'unaware' && e.compoundOrder) setCompoundOrder(e, null);
     }
+    if (level === 'suspicious') assignSuspicious();
+    if (level === 'alarm') {
+      if (position && !lastKnownPlayer) recordSighting(position);
+      ordersDirty = true;
+      assignAlarm();
+    }
+  });
+  events.on('alert-cause-updated', ({ position }) => {
+    suspiciousPosition = position;
+    assignSuspicious();
   });
 
   const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
@@ -126,12 +192,18 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
   const manager = {
     list,
 
-    spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }) {
+    spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }, { reinforcement = false } = {}) {
       const def = defs[archetype];
       if (!def) throw new Error(`unknown enemy archetype: ${archetype}`);
       const e = createEnemy({ id: allocateActorId(archetype, id), def, position, yaw, patrolRoute });
+      e.reinforcement = reinforcement;
+      e.compoundAlerted = alertLevel !== 'unaware';
       list.push(e);
-      syncOrder(e);
+      if (alertLevel === 'suspicious') assignSuspicious();
+      if (alertLevel === 'alarm') {
+        ordersDirty = true;
+        assignAlarm();
+      }
       events.emit('enemy-spawned', { enemy: e });
       return e;
     },
@@ -139,12 +211,17 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     clear() {
       for (const e of list) events.emit('enemy-removed', { enemy: e });
       list.length = 0;
+      ordersDirty = true;
     },
 
     resetAlert() {
       alertLevel = 'unaware';
-      causePosition = undefined;
+      suspiciousPosition = undefined;
       lastKnownPlayer = undefined;
+      elapsed = 0;
+      assignedHunt = undefined;
+      assignedObjective = undefined;
+      ordersDirty = true;
     },
 
     alive: () => list.filter((e) => e.alive),
@@ -153,6 +230,8 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     hitTargets: () => list.filter((e) => e.alive),
 
     update(g, dt) {
+      elapsed += dt;
+      if (lastKnownPlayer?.expires <= elapsed + 1e-9) lastKnownPlayer = undefined;
       // Prefer the torso when visible and use the leaned head when it is the only target.
       const points = player.alive() ? [player.torso(), player.head()] : [];
       for (const e of list) {
@@ -162,12 +241,13 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
           : null;
         const sightLost = e.playerVisible && !seen;
         e.playerVisible = !!seen;
-        if (seen) lastKnownPlayer = { ...seen.point };
-        syncOrder(e);
+        if (seen) recordSighting(seen.point);
         const wasInvestigating = e.state === 'investigate' || e.state === 'search';
         const investigationPosition = e.heardAt;
+        const followingOrder = e.followingOrder;
         stepEnemy(e, seen, actions, dt);
-        if (wasInvestigating && ['idle', 'patrol', 'engage'].includes(e.state)) {
+        if (wasInvestigating && (e.state === 'engage' || (!followingOrder
+          && (e.followingOrder || ['idle', 'patrol', 'return'].includes(e.state))))) {
           events.emit('investigation-ended', {
             entity: e.id, foundCause: e.state === 'engage',
             position: { ...(e.state === 'engage' ? e.lastSeen : investigationPosition) },
@@ -183,6 +263,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
           }
         }
       }
+      if (alertLevel === 'alarm') assignAlarm();
     },
   };
 
@@ -190,11 +271,13 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
   // (The emitter never hears its own noise; engaged enemies ignore it — see hearSound.)
   events.on('sound', (sound) => {
     const listeners = list.filter((e) => e.alive && e.id !== sound.source);
-    for (const { enemyId, position } of hearersOf(sound, listeners)) {
+    const hearers = hearersOf(sound, listeners);
+    if (alertLevel === 'alarm' && sound.source === 'player' && sound.type === 'gunshot' && hearers.length) {
+      recordSighting(sound.position);
+    }
+    for (const { enemyId, position } of hearers) {
       const e = list.find(guard => guard.id === enemyId);
-      if (e.compoundOrder && sound.type !== 'gunshot') continue;
-      if (e.compoundOrder?.level === 'alarm') continue;
-      hearSound(e, position);
+      hearSound(e, position, sound.type === 'gunshot' && e.state !== 'alert');
       if (sound.type === 'gunshot' && alertLevel !== 'alarm' && sound.hitActorId !== enemyId && !e.callin) {
         e.callin = { secondsLeft: e.def.hearing.callinSeconds, position: { ...position } };
         events.emit('unsuppressed-shot-reacted', { entity: enemyId, position });
@@ -222,6 +305,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     if (!e?.alive) return;
     if (damage > 0) interruptCall(e);
     if (e.takeDamage(damage)) {
+      ordersDirty = true;
       events.emit('entity-died', { entity: e.id, kind: 'enemy' });
       events.emit('enemy-died', { enemy: e });
     }

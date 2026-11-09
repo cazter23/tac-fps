@@ -52,6 +52,7 @@ export function stepEnemy(e, seen, actions, dt) {
         }
       } else if (e.lostTime > def.loseSightSeconds) {
         e.reaction.reset();
+        e.followingOrder = false;
         e.heardAt = { ...e.lastSeen };
         setState(e, 'investigate');
       }
@@ -70,14 +71,22 @@ export function stepEnemy(e, seen, actions, dt) {
         beginSearch(e);
         break;
       }
-      const result = walkTo(e, e.heardAt, { speed: def.moveSpeed * (e.compoundOrder?.speedScale ?? 1), arrive: def.hearing.arriveRadius, snap: def.nav.investigateSnap }, actions, dt);
+      const result = walkTo(e, e.heardAt, { speed: def.moveSpeed * (e.followingOrder ? e.compoundOrder.speedScale : 1), arrive: def.hearing.arriveRadius, snap: e.followingOrder ? def.nav.patrolSnap : def.nav.investigateSnap }, actions, dt);
       if (result !== 'moving') beginSearch(e);   // got there, or there is no way there
       break;
     }
     case 'search': {
       const h = def.hearing;
       e.yaw = e.searchYaw + Math.sin((e.stateTime / h.lookSeconds) * 2 * Math.PI * h.lookSweeps) * h.lookSweep;
-      if (e.stateTime >= h.lookSeconds && !e.compoundOrder) setState(e, e.route ? 'patrol' : 'idle');
+      if (e.stateTime >= h.lookSeconds && !e.followingOrder) resumeDuty(e);
+      break;
+    }
+    case 'return': {
+      const result = walkTo(e, e.post, { speed: def.patrol.speed, arrive: def.nav.waypointRadius, snap: def.nav.patrolSnap }, actions, dt);
+      if (result !== 'moving') {
+        turnToward(e, e.post.yaw, dt);
+        if (Math.abs(angleDiff(e.yaw, e.post.yaw)) < 1e-6) setState(e, 'idle');
+      }
       break;
     }
     case 'patrol':
@@ -89,14 +98,21 @@ export function stepEnemy(e, seen, actions, dt) {
 }
 
 export function setCompoundOrder(e, order) {
-  const hadOrder = e.compoundOrder;
+  const wasFollowingOrder = e.followingOrder;
+  const newAlarmOrder = order?.level === 'alarm' && e.compoundOrder?.level !== 'alarm';
   e.compoundOrder = order;
+  if (!order) e.followingOrder = false;
   if (e.state === 'engage') return;
-  if (order) {
-    e.heardAt = order.position;
+  if (newAlarmOrder || wasFollowingOrder || !['alert', 'investigate', 'search'].includes(e.state)) resumeDuty(e);
+}
+
+function resumeDuty(e) {
+  e.followingOrder = !!e.compoundOrder;
+  if (e.followingOrder) {
+    e.heardAt = e.compoundOrder.position;
     setState(e, 'investigate');
-  } else if (hadOrder) {
-    setState(e, e.route ? 'patrol' : 'idle');
+  } else {
+    setState(e, e.route ? 'patrol' : 'return');
   }
 }
 
@@ -104,8 +120,10 @@ export function setCompoundOrder(e, order) {
 // updates where to; anyone else stops to face it first.
 export function hearSound(e, position, faceFirst = false) {
   if (!e.alive || e.state === 'engage') return false;
+  const wasFollowingOrder = e.followingOrder;
+  e.followingOrder = false;
   e.heardAt = { x: position.x, y: position.y, z: position.z };
-  if (faceFirst || e.state !== 'investigate') setState(e, 'alert');
+  if (faceFirst || wasFollowingOrder || e.state !== 'investigate') setState(e, 'alert');
   return true;
 }
 

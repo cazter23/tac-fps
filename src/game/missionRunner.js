@@ -32,7 +32,7 @@ export function createMissionRunner(g, mission) {
       case 'reinforcements': {
         const locations = mission.reinforcementSpawns ?? {};
         const spawns = target === undefined ? Object.values(locations)[0] : locations[target];
-        for (const spawn of spawns ?? []) g.enemies.spawn(spawn);
+        for (const spawn of spawns ?? []) g.enemies.spawn(spawn, { reinforcement: true });
         break;
       }
       case 'hostage-execution': {

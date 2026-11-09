@@ -56,9 +56,13 @@ test('a heard player shot raises Alarm after a call-in and spawns delayed reinfo
   step(g, 3);
   const reinforcements = g.enemies.list.slice(originalCount);
   assert.equal(reinforcements.length, g.missionRunner.mission.reinforcementSpawns['east-breach'].length);
-  assert.ok(reinforcements.every(enemy => enemy.state === 'investigate'));
+  assert.ok(reinforcements.every(enemy => enemy.reinforcement && enemy.compoundOrder.kind === 'hunt'));
   const hostage = g.civilians.list.find(c => c.role === 'hostage');
-  for (const enemy of reinforcements) assert.deepEqual(enemy.heardAt, hostage.position);
+  const spread = cfg.enemies.compoundResponse;
+  for (const { compoundOrder: { position } } of reinforcements) {
+    assert.ok(Math.hypot(position.x - hostage.position.x, position.z - hostage.position.z) <= spread.searchSpacing * spread.spreadRings + 0.01);
+  }
+  assert.notDeepEqual(reinforcements[0].compoundOrder.position, reinforcements[1].compoundOrder.position);
   step(g, delayTicks);
   assert.equal(g.enemies.list.length, originalCount + reinforcements.length);
 });
@@ -250,21 +254,25 @@ test('hostage death wins on the same tick as both actors would reach extraction'
   assert.equal(g.missionRunner.failureReason, 'hostage-dead');
 });
 
-test('Suspicious sends guards to the reported position, then releases their patrols', () => {
+test('Suspicious only assigns nearby guards and releases their patrols after cooldown', () => {
   const { g } = grayboxRescue();
   const patroller = g.enemies.list.find(enemy => enemy.route);
   const position = { ...patroller.position };
   g.events.emit('player-sight-lost', { entity: patroller.id, position });
   assert.equal(g.missionRunner.alertLevel, 'suspicious');
+  const { suspiciousRadius } = g.config.enemies.compoundResponse;
   for (const enemy of g.enemies.list) {
-    assert.equal(enemy.state, 'investigate');
-    assert.deepEqual(enemy.heardAt, position);
+    const nearby = Math.hypot(enemy.position.x - position.x, enemy.position.z - position.z) <= suspiciousRadius;
+    assert.equal(enemy.compoundAlerted, true);
+    assert.equal(enemy.state, nearby ? 'investigate' : enemy.route ? 'patrol' : 'idle');
+    assert.equal(!!enemy.compoundOrder, nearby);
   }
-  step(g, 60);
+  step(g, 180);
   assert.equal(patroller.state, 'search');
   step(g, 1200);
   assert.equal(g.missionRunner.alertLevel, 'unaware');
   assert.equal(patroller.state, 'patrol');
+  assert.ok(g.enemies.list.every(enemy => !enemy.compoundAlerted));
 });
 
 test('Alarm uses confirmed position updates for guards and newly spawned reinforcements', () => {
@@ -277,8 +285,14 @@ test('Alarm uses confirmed position updates for guards and newly spawned reinfor
   assert.ok(Number.isFinite(lastSeen.x));
   g.events.emit('callin-started', { entity: observer.id });
   g.events.emit('callin-completed', { entity: observer.id, position: { x: 0, y: 0, z: 0 } });
-  for (const guard of g.enemies.list) assert.deepEqual(guard.heardAt, lastSeen);
-  const reinforcement = g.enemies.spawn({ position: { x: 25, y: 0, z: -10 } });
+  const hunters = g.enemies.list.filter(guard => guard.compoundOrder.kind === 'hunt');
+  assert.equal(hunters.length, g.config.enemies.compoundResponse.alarmResponders);
+  assert.ok(hunters.includes(observer));
+  const reinforcement = g.enemies.spawn({ position: { x: 25, y: 0, z: -10 } }, { reinforcement: true });
   assert.equal(reinforcement.state, 'investigate');
-  assert.deepEqual(reinforcement.heardAt, lastSeen);
+  assert.equal(reinforcement.compoundOrder.kind, 'hunt');
+  for (const guard of [...hunters, reinforcement]) {
+    const { x, z } = guard.compoundOrder.position;
+    assert.ok(Math.hypot(x - lastSeen.x, z - lastSeen.z) <= g.config.enemies.compoundResponse.searchSpacing * 2 + 0.01);
+  }
 });

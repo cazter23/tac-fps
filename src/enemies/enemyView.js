@@ -10,6 +10,7 @@ const STATE_COLOURS = {
   alert: 0xd6a02a,
   investigate: 0xd6a02a,
   search: 0xb08a3a,
+  return: 0x66707a,
   engage: 0xc8372d,
   dead: 0x2c2f33,
 };

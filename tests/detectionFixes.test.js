@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { config } from '../src/config/index.js';
+import { stealth } from '../src/config/stealth.js';
 import { loadMission } from '../src/mission/loadMission.js';
 import { createScriptedInput, makeHeadlessGame, run, step, testMap } from './helpers/headlessGame.js';
 
@@ -105,4 +106,58 @@ test('an unsuppressed shot at 40 m kills the target and a surviving guard beyond
   assert.equal(g.enemies.list[2].state, 'idle');
   run(g, config.enemies.guard.hearing.callinSeconds);
   assert.equal(g.missionRunner.alertLevel, 'alarm');
+});
+
+test('a guard hearing a footstep while under orders returns to his original post and facing', () => {
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.vision.range = 0;
+  const g = scenario([guard('near', 1, -2), guard('far', 21, -2, 1)], { cfg });
+  const [near, far] = g.enemies.list;
+  g.events.emit('checkin-missed', { entity: near.id, position: { ...near.position } });
+  assert.equal(near.followingOrder, true);
+  assert.equal(far.compoundAlerted, true);
+  assert.equal(far.compoundOrder, null);
+  const stepSounds = [];
+  g.events.on('sound', event => { if (event.type === 'footstep') stepSounds.push(event); });
+  g.input.hold('move-forward');
+  for (let tick = 0; tick < 60 && !stepSounds.length; tick++) step(g);
+  g.input.release('move-forward');
+  assert.equal(stepSounds.length, 1);
+  assert.deepEqual(near.heardAt, stepSounds[0].position);
+  assert.equal(near.followingOrder, false);
+  assert.equal(far.state, 'idle');
+  run(g, stealth.suspiciousCooldownSeconds + 15);
+  assert.equal(g.missionRunner.alertLevel, 'unaware');
+  assert.equal(near.state, 'idle');
+  assert.ok(Math.hypot(near.position.x - near.post.x, near.position.z - near.post.z) <= near.def.nav.waypointRadius + 0.01);
+  assert.ok(Math.abs(Math.cos(near.yaw - near.post.yaw) - 1) < 1e-6);
+  assert.deepEqual(far.position, { x: 21, y: 0, z: -2 });
+});
+
+test('Alarm spreads guards across hunt and hold positions, and a stale report expires', () => {
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.vision.range = 0;
+  const hostagePosition = { x: 15, y: 0, z: -20 };
+  const g = scenario([
+    guard('near-1', 2, -4), guard('near-2', -2, -6), guard('far-1', 12, -14), guard('far-2', 19, -18),
+  ], { cfg, configure: mission => {
+    mission.civilianSpawns = [{ id: 'hostage-1', role: 'hostage', position: hostagePosition }];
+  } });
+  fire(g);
+  run(g, cfg.enemies.guard.hearing.callinSeconds);
+  assert.equal(g.missionRunner.alertLevel, 'alarm');
+  const [near1, near2, far1, far2] = g.enemies.list;
+  assert.deepEqual(g.enemies.list.map(e => e.compoundOrder.kind), ['hunt', 'hunt', 'hold', 'hold']);
+  assert.notDeepEqual(near1.compoundOrder.position, near2.compoundOrder.position);
+  assert.notDeepEqual(far1.compoundOrder.position, far2.compoundOrder.position);
+  const planarDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  assert.ok(planarDistance(near1.compoundOrder.position, g.player.pos) < 4);
+  assert.ok(planarDistance(far1.compoundOrder.position, hostagePosition) < 4);
+  const nearbyFootstep = { ...near1.position };
+  g.events.emit('sound', { type: 'footstep', position: nearbyFootstep, loudness: 1, source: 'player' });
+  assert.equal(near1.followingOrder, false);
+  assert.deepEqual(near1.heardAt, nearbyFootstep);
+  run(g, cfg.enemies.compoundResponse.lastKnownSeconds + 1);
+  assert.equal(g.missionRunner.alertLevel, 'alarm');
+  assert.ok(g.enemies.list.every(e => planarDistance(e.compoundOrder.position, hostagePosition) < 4));
 });
