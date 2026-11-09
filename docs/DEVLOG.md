@@ -13,6 +13,23 @@ Format:
 
 ---
 
+## 2026-11-08 — Note: first playtest + load-bearing numbers (Claude Code, Sonnet) — branch `core`
+- Did: docs only. Owner played M1/M2 and says movement and gun feel good for now (first human
+  judgment; earlier entries were checked headless only). Good enough to move on; no polishing before M3.
+- Feel numbers are safe to retune any time (all in `config/`, live-tweakable from the console): mouse
+  `look.sensitivity`, `move.accel` / `decel`, `lean.*`, weapon `recoil`, fire modes, magazine counts.
+- **Load-bearing: change these only deliberately.** Maps, doors and guard tuning are sized against
+  them, so changing one means re-checking every map and the guard numbers:
+  - Body size / eye height: `config/feel.js` → `body.radius`, `standHeight`, `crouchHeight`, `standEye`,
+    `crouchEye` (door widths, corridors, window sills, guard sight points).
+  - Vault limits: `vault.minHeight`, `maxHeight`, `reach` (cover and sill heights).
+  - Walk / slow-walk speed: `move.walkSpeed`, `slowWalkSpeed` (room-clearing tempo; guard
+    `reactionSeconds`, `fire.aimError`, `vision` and the sound radii in `config/audio.js` were set
+    against these).
+- Next: M3 (see the M2 entry and MILESTONES.md). Structural additions like sprint, aim-down-sights,
+  head bob or weapon swap are new features, not retuning: plan them separately.
+- Shared files touched: docs/DEVLOG.md.
+
 ## 2026-11-08 — Note: detection / stealth (Claude Code, Sonnet) — branch `core`
 - Did: docs only. Added **Detection and stealth** to DESIGN.md. The fixed 0.4 s `reactionSeconds`
   (a guard kills you ~0.6 s after first sight, even one that hadn't noticed you before) is a
