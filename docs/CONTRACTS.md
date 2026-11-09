@@ -268,10 +268,19 @@ Import `getSettings()` from `settings/settings.js` to read a fresh snapshot.
 A supplied `keybindings` object replaces the stored overrides. Each action's
 list replaces its defaults, and an empty list unbinds the action. Settings
 use a separate storage key from the profile and the same storage adapter.
-For tests, `createSettings(storage)` returns the same pair of methods with
-an injected adapter. Missing or unreadable settings use defaults. Invalid
-fields use their defaults and finite slider values clamp to configured bounds.
-Writes propagate storage failures.
+For tests, `createSettings(storage)` returns the same methods with an injected
+adapter. Missing or unreadable settings use defaults. Invalid fields use their
+defaults and finite slider values clamp to configured bounds. Writes propagate
+storage failures.
+
+Call `resolveBindings(settings.keybindings)` from `settings/bindings.js` to get
+a fresh action map, including defaults from `config/controls.js`. Codes use
+`KeyboardEvent.code` or `Mouse0` through `Mouse4`. Escape is reserved for cancel.
+`findBindingConflicts(bindings)` reports `[{ code, actions }]` for codes
+assigned to multiple actions. A conflicting update throws before writing.
+A stored override map that conflicts with the current defaults falls back to
+default bindings while keeping the other preferences. Call `resetBindings()`
+on the store to clear only the overrides.
 
 ## ProgressionState (the saved profile)
 
