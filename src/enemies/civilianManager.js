@@ -1,0 +1,61 @@
+// Spawns civilians and ticks them: sight of the player, hearing of gunfire and kicks, taking
+// bullets. PURE LOGIC; created and wired in game/createGame.js. Mirrors enemyManager.js.
+import { raycast as raycastWorld } from '../world/collision.js';
+import { hearersOf } from '../sound/soundModel.js';
+import { createCivilian, stepCivilian } from './civilian.js';
+
+// `player` is the same adapter enemyManager gets (alive() / head() / torso()).
+export function createCivilianManager({ world, events, defs, player, allocateActorId }) {
+  const list = [];
+  const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
+
+  const manager = {
+    list,
+
+    spawn({ archetype = 'civilian', position, yaw = 0, id, behavior }) {
+      const def = defs[archetype];
+      if (!def) throw new Error(`unknown civilian archetype: ${archetype}`);
+      const c = createCivilian({ id: allocateActorId(archetype, id), def, position, yaw, behavior });
+      list.push(c);
+      events.emit('civilian-spawned', { civilian: c });
+      return c;
+    },
+
+    clear() {
+      for (const c of list) events.emit('civilian-removed', { civilian: c });
+      list.length = 0;
+    },
+
+    alive: () => list.filter((c) => c.alive),
+
+    // Living civilians as hitscan actors (the weapon asks for these alongside the enemies).
+    hitTargets: () => list.filter((c) => c.alive),
+
+    update() {
+      const points = player.alive() ? [player.head(), player.torso()] : [];
+      for (const c of list) stepCivilian(c, { raycast, points });
+    },
+  };
+
+  // Loud, frightening noises (shots from anyone, a kicked door) within earshot make them cower.
+  events.on('sound', (sound) => {
+    const listeners = list.filter((c) => c.alive && c.state === 'calm' && c.def.scaredBy.includes(sound.type));
+    for (const { enemyId, position } of hearersOf(sound, listeners)) {
+      const c = list.find((x) => x.id === enemyId);
+      if (c.scare(position)) events.emit('civilian-scared', { civilian: c, cause: sound.type });
+    }
+  });
+
+  // A player bullet found one.
+  events.on('actor-hit', ({ actorId, damage, point }) => {
+    const c = list.find((x) => x.id === actorId);
+    if (!c) return;
+    const from = player.head();
+    if (c.takeDamage(damage, from)) {
+      events.emit('entity-died', { entity: c.id });
+      events.emit('civilian-died', { civilian: c, point });
+    }
+  });
+
+  return manager;
+}

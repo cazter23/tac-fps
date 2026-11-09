@@ -63,13 +63,55 @@ and the briefing/loadout UI.
   timeOfDay: 'night',
   restrictedGear: ['breaching-charge'], // optional equipment IDs prohibited on this mission
   objectives: [ /* Objective[] — see below */ ],
-  enemySpawns:   [ { id, archetype, position, patrolRoute? } ],
-  civilianSpawns:[ { id, position, behavior: 'cower' | 'flee' } ],
+  enemySpawns:   [ { id, archetype, position, yaw?, patrolRoute? } ],   // patrolRoute: see below
+  civilianSpawns:[ { id, archetype?, position, yaw?, behavior: 'cower' | 'flee' } ],   // only 'cower' is built (M3); 'flee' acts as 'cower'
   itemSpawns:    [ { id, position } ], // optional objective items
   insertionPoints: [ { id, name: 'Front gate', position, exposure: 'high' } ],
   extractionPoint: { position },
   intel: { estimatedEnemies: '6-8', notes: 'Hostage location unknown' }
 }
+```
+
+`patrolRoute` *(added M3)* is a **looped** list of waypoints `[{ x, z, wait?, yaw? }]`. The guard
+spawns at `position`, walks to waypoint 0, and so on round the loop. `wait` = seconds standing
+there (default `config/enemies.js` → `patrol.waitSeconds`); `yaw` = the way it faces while
+waiting (yaw 0 = −Z). Noise interrupts it; afterwards it resumes at the waypoint it was heading
+to. No route = stands watch where it spawned.
+
+## Map *(draft — added in M1, Claude lane; will grow doors/zones/spawn points)*
+
+Produced by: `config/maps/<id>.js` (data). Consumed by: `world/blocks.js` (builds the box
+world) and, later, the briefing UI (top-down view). A Mission names it by `mapId`.
+Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
+
+```js
+{
+  id: 'graybox',
+  name: 'Gray Box',
+  size: 120,                                   // ground is size × size, centred on origin
+  playerSpawn: { x, z, yaw },
+  walls: [ {                                   // freestanding, axis-aligned
+    x1, z1, x2, z2, height, thickness,
+    openings: [ Opening ]                      // optional
+  } ],
+  buildings: [ {
+    id, x, z, width, depth, height,            // x/z = footprint centre
+    wall: 0.2, roof: true,
+    openings: { north: [Opening], south: [...], east: [...], west: [...] },
+    interior: [ { x1, z1, x2, z2, openings } ] // building-local, axis-aligned
+  } ],
+  boxes: [ { x, z, y?, width, depth, height, kind: 'prop' } ],  // x/z = centre, y = base
+  doors: [ { id, x, z, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' } ]
+                                               // (added M2; hinge + swing added M3) a leaf sitting in a
+                                               // doorway; x/z = centre of the CLOSED slab, axis = way the
+                                               // width runs, hinge = which end it turns on (default min =
+                                               // the −x / −z end). It swings away from whoever opens it.
+                                               // Always 'door' boxes in the world: the closed slab, or
+                                               // 4 small boxes along the leaf while it is open/moving.
+}
+// Opening: { at, width, height, sill? }
+//   at = offset of the opening's centre from the wall's midpoint, along +x or +z.
+//   sill = 0 / absent → doorway; sill > 0 → window (top at `height`).
 ```
 
 ## Objective (a state machine)
@@ -110,7 +152,9 @@ listens for "I heard something at X" and reacts.
   position: { x, y, z },
   source: 'player',              // optional emitter entity ID
   loudness: 18,                  // effective hearing radius in metres
-  type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload'
+  type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload',
+  source: 'player' | <enemy id>  // (added M2, optional) who made it. The enemy manager never lets
+                                 // an enemy hear its own noise. soundModel ignores it.
 }
 
 // soundModel.hearersOf(soundEvent, enemies) -> [{ enemyId, position }]
@@ -121,6 +165,15 @@ listens for "I heard something at X" and reacts.
 
 Loudness values live in `config/audio.js` (gunshot loud, suppressed quiet, slow-walk
 quieter than walk, door-kick very loud). Tuning these *is* tuning the stealth game.
+The `door-open` sound is the quiet latch/swing sound for both opening and closing. For the
+direction of the transition, listen to `door-changed` and read its `open` flag.
+
+## ShotHit
+
+`shot-hit` describes a bullet striking world geometry. Both emitters send
+`{ point, normal, distance, kind }` with plain vectors, distance in metres and the box's
+`kind`. A player hit also carries `weaponId` from `config/weapons.js`. An enemy hit
+instead carries the shooter's `enemyId`.
 
 ## TagState
 
@@ -229,10 +282,17 @@ Lives in `config/weapons.js`. Read by weapon state (3D core) and shown by the lo
   name: 'Carbine',
   damage: 100,                   // mutual lethality: ≈ one or two hits kills
   fireRate: 600,                 // rpm
+  fireModes: ['semi', 'auto'],   // selector order; first = default       (added M1)
   magazine: 30,
+  spareMags: 4,                  // full spare magazines carried           (added M1)
+  reloadSeconds: 2.4,            //                                       (added M1)
+  range: 200,                    // metres                                (added M1)
   suppressed: false,
   noise: 'gunshot',              // which SoundEvent.type a shot emits
-  recoil: { /* feel numbers */ }
+  recoil: {                      // feel numbers, see config/weapons.js   (filled in M1)
+    pitch, ramp, maxScale, yawJitter, yawDrift,
+    recover, recoverDelay, recoverRate, stringReset
+  }
 }
 ```
 

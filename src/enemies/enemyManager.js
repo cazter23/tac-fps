@@ -1,5 +1,127 @@
-// Spawns enemies from mission data and updates them every tick.
-// Stub — built in M2.
-export function createEnemyManager() {
-  return {};
+// Spawns enemies and updates them every tick: perception → state machine → shooting.
+// PURE LOGIC (no Three.js / DOM); created and wired in game/createGame.js.
+//
+// `nav` (optional, world/navGrid.js) lets enemies route around walls; without it they walk straight.
+// `doors` (optional, world/door.js) lets them open shut doors on their way.
+// `player` is a small adapter so the manager never depends on the player controller:
+//   alive() -> bool            head() / torso() -> {x,y,z} points enemies try to see (head is the
+//   leaned eye, so peeking a corner shows it)     hitVolumes() -> { x, z, r, y0, y1 }[]
+import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.js';
+import { createEnemy } from './enemy.js';
+import { perceiveTarget } from './ai/perception.js';
+import { stepEnemy, hearSound } from './ai/stateMachine.js';
+import { hearersOf } from '../sound/soundModel.js';
+import { applyAimError, dirBetween } from './ai/aim.js';
+import { pushOut, circleOverlapsBox } from '../world/collision.js';
+
+export function createEnemyManager({ world, events, rng, defs, player, allocateActorId, nav = null, doors = null }) {
+  const list = [];
+
+  const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
+
+  const actions = {
+    fire: shoot,
+    // A route (waypoints) from where the enemy stands to `goal`, or null if there is none.
+    path: (e, goal, snap) => (nav ? nav.findPath(e.position, goal, { snap, openDoors: !!doors }) : [{ x: goal.x, z: goal.z }]),
+    // A door not yet open enough to walk through, close ahead along (dirX, dirZ).
+    doorAhead(e, dirX, dirZ) {
+      if (!doors) return null;
+      const { doorLookahead, doorProbeRadius, doorNearRadius } = e.def.nav;
+      for (const d of doors.list) {
+        if (doors.isPassable(d)) continue;
+        if (circleOverlapsBox(e.position.x + dirX * doorLookahead, e.position.z + dirZ * doorLookahead, doorProbeRadius, d.box)
+          || circleOverlapsBox(e.position.x, e.position.z, doorNearRadius, d.box)) return d;
+      }
+      return null;
+    },
+    // Open it (no-op if it is already opening); it swings away from the guard.
+    openDoor: (e, door) => doors.open(door, { by: e.id, from: e.position }),
+    // Walk, then get pushed out of walls. Returns how far it really got.
+    move(e, dx, dz) {
+      const bx = e.position.x;
+      const bz = e.position.z;
+      e.position.x += dx;
+      e.position.z += dz;
+      pushOut(world, e.position, e.radius, e.position.y + e.def.body.stepHeight, e.position.y + e.height);
+      return Math.hypot(e.position.x - bx, e.position.z - bz);
+    },
+  };
+
+  function shoot(e, point) {
+    const f = e.def.fire;
+    const origin = e.eye();
+    const dir = applyAimError(dirBetween(origin, point), f.aimError, rng);
+    const wall = raycast(origin, dir, f.range);
+    let body = null;
+    for (const b of player.hitVolumes()) {
+      const hit = rayVsCylinder(origin, dir, b.x, b.z, b.r, b.y0, b.y1, body?.t ?? wall?.t ?? f.range);
+      if (hit) body = hit;
+    }
+    let end;
+    if (body) {
+      end = body.point;
+    } else if (wall) {
+      end = wall.point;
+      events.emit('shot-hit', { enemyId: e.id, point: wall.point, normal: wall.normal, distance: wall.t, kind: wall.box.kind });
+    } else {
+      end = { x: origin.x + dir.x * f.range, y: origin.y + dir.y * f.range, z: origin.z + dir.z * f.range };
+    }
+    events.emit('enemy-shot', { enemyId: e.id, origin, dir, end, hitPlayer: !!body });
+    if (body) events.emit('player-hit', { enemyId: e.id, damage: f.damage, point: body.point });
+  }
+
+  const manager = {
+    list,
+
+    spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }) {
+      const def = defs[archetype];
+      if (!def) throw new Error(`unknown enemy archetype: ${archetype}`);
+      const e = createEnemy({ id: allocateActorId(archetype, id), def, position, yaw, patrolRoute });
+      list.push(e);
+      events.emit('enemy-spawned', { enemy: e });
+      return e;
+    },
+
+    clear() {
+      for (const e of list) events.emit('enemy-removed', { enemy: e });
+      list.length = 0;
+    },
+
+    alive: () => list.filter((e) => e.alive),
+
+    // Living enemies as hitscan actors (they carry position / radius / height / id).
+    hitTargets: () => list.filter((e) => e.alive),
+
+    update(g, dt) {
+      // Prefer the torso when visible and use the leaned head when it is the only target.
+      const points = player.alive() ? [player.torso(), player.head()] : [];
+      for (const e of list) {
+        if (!e.alive) continue;
+        const seen = player.alive()
+          ? perceiveTarget({ raycast, eye: e.eye(), yaw: e.yaw, vision: e.def.vision, points })
+          : null;
+        stepEnemy(e, seen, actions, dt);
+      }
+    },
+  };
+
+  // Anything noisy: ask the sound model who hears it, and turn those enemies toward it.
+  // (The emitter never hears its own noise; engaged enemies ignore it — see hearSound.)
+  events.on('sound', (sound) => {
+    const listeners = list.filter((e) => e.alive && e.id !== sound.source);
+    for (const { enemyId, position } of hearersOf(sound, listeners)) {
+      hearSound(list.find((e) => e.id === enemyId), position);
+    }
+  });
+
+  // A player bullet found an enemy.
+  events.on('actor-hit', ({ actorId, damage }) => {
+    const e = list.find((x) => x.id === actorId);
+    if (e && e.takeDamage(damage)) {
+      events.emit('entity-died', { entity: e.id });
+      events.emit('enemy-died', { enemy: e });
+    }
+  });
+
+  return manager;
 }

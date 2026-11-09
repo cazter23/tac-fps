@@ -85,13 +85,41 @@ level for every op.
 - **WASD** — move
 - **Mouse** — look
 - **Left click** — fire
-- **R** — reload
+- **R** — reload (magazine-based: the partial mag goes back in your pouch)
+- **B** — fire selector, semi ↔ auto (rifles start on semi)
 - **Shift (hold)** — slow-walk / move quiet (this is the tactical default pace, not sprint)
 - **Q / E** — lean left / right
 - **F** — interact / open door (slow)
 - **(kick key — hold F or a dedicated key)** — kick door (fast, loud)
 - **C** — crouch
 - **Space** — vault
+
+## Detection and stealth (open design, not built yet)
+
+Today (M2) an enemy that sees you waits one fixed `reactionSeconds` (0.4 s) and then shoots, so a
+guard who has not noticed you still kills you in about 0.6 s. That fixed delay is a **stand-in for
+an awareness meter**, and the stealth milestone should replace it, not stack on top of it. The seam
+is already there: `enemies/ai/perception.js` → `createReactionTimer` fills while the player is
+seen, and `enemyView.js` already shows the "spotting" state.
+
+Ideas to settle when stealth is designed (none are decided):
+- **Readiness changes the fuse.** Unaware (idle) guards take long to commit (1–2 s), guards that
+  just heard something take less (~0.4 s, today's value), engaged guards fire at once. Corners stay
+  scary because an alert guard is still fast; an unaware one can be caught.
+- **Fill rate depends on exposure.** Slower at long range, when crouched or slow-walking, at the
+  edge of the vision cone, or when only the head is exposed (a lean peek); faster close up, upright
+  and in the open. Light level fits here too (night ops).
+- **Surprise.** Killing an unaware guard inside its fuse means it never reacts. Noise (gunshot,
+  kick) pushes guards in range to the short fuse; `suppressed-shot` (5 m) is the quiet option.
+- **First-shot warm-up.** The first shot after committing is less accurate than the rest, so
+  fast deaths are likely but not certain.
+- **Feedback.** The player needs to learn they are being noticed (HUD cue, guard body language,
+  or sound). The state colours on guards are a debug aid, not the answer.
+- **Not decided:** do guards raise an alarm or call others, takedowns / melee, how detection
+  interacts with civilians.
+
+Until then, raise `reactionSeconds` in `config/enemies.js` when playtesting corners, or use god
+mode (F4). Don't tune it for final feel.
 
 ## Scope discipline (what keeps this project alive)
 
