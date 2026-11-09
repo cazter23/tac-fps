@@ -47,7 +47,7 @@ test('a real player shot raises Alarm through guard hearing and spawns delayed r
   assert.equal(g.enemies.list.length, originalCount);
   step(g, 3);
   const reinforcements = g.enemies.list.slice(originalCount);
-  assert.equal(reinforcements.length, g.world.map.reinforcementSpawns['east-breach'].length);
+  assert.equal(reinforcements.length, g.missionRunner.mission.reinforcementSpawns['east-breach'].length);
   const hostage = g.civilians.list.find(c => c.role === 'hostage');
   assert.ok(reinforcements.every(enemy => enemy.state === 'investigate'));
   for (const enemy of reinforcements) assert.deepEqual(enemy.heardAt, hostage.position);

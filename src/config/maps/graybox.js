@@ -15,18 +15,6 @@ export const graybox = {
     { id: 'yard-wind', kind: 'wind', floor: 0, footprint: { minX: -22, minZ: -22, maxX: 22, maxZ: 22 }, gain: 0.55 },
   ],
 
-  reinforcementSpawns: {
-    'east-breach': [{
-      archetype: 'guard',
-      position: { x: 25, y: 0, z: -10 },
-      yaw: Math.PI / 2,
-    }, {
-      archetype: 'guard',
-      position: { x: 27, y: 0, z: -10 },
-      yaw: Math.PI / 2,
-    }],
-  },
-
   // Freestanding walls: compound perimeter + low cover.
   walls: [
     // Perimeter (2.4 m, 0.3 thick). Gate in the south wall, a side door west, a breach gap east.

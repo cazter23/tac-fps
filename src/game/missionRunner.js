@@ -30,7 +30,7 @@ export function createMissionRunner(g, mission) {
   subscriptions.push(events.on('consequence-triggered', ({ kind, target }) => {
     switch (kind) {
       case 'reinforcements': {
-        const locations = g.world.map.reinforcementSpawns ?? {};
+        const locations = mission.reinforcementSpawns ?? {};
         const spawns = target === undefined ? Object.values(locations)[0] : locations[target];
         for (const spawn of spawns ?? []) g.enemies.spawn(spawn);
         break;

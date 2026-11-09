@@ -4,6 +4,8 @@ export const EVENTS = {
   sound: 'sound',                    // SoundEvent: { position, loudness, type, source? } (CONTRACTS.md)
   entityDied: 'entity-died',         // { entity, kind }
   entityReached: 'entity-reached',   // { entity, zone }
+  entityCaptured: 'entity-captured', // { entity } (planned)
+  intelExtracted: 'intel-extracted', // { entity, zone } (planned)
   shotFired: 'shot-fired',           // { weaponId, origin, dir, ammo }  (ammo left after the shot)
   shotHit: 'shot-hit',               // { weaponId or enemyId, point, normal, distance, kind } (CONTRACTS.md)
   dryFire: 'dry-fire',               // { weaponId }  trigger pulled on an empty magazine

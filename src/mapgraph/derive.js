@@ -112,7 +112,7 @@ function xz({ x, z }) {
   return { x, z };
 }
 
-export function derivePlan(graph, floor = 0) {
+export function derivePlan(graph, floor = 0, mission) {
   const roomFloor = new Map(graph.rooms.map(room => [room.id, room.floor]));
   const { segments, portals } = deriveWalls(graph);
   const shapes = [
@@ -138,13 +138,11 @@ export function derivePlan(graph, floor = 0) {
       shapes.push({ type: portal.kind, id: portal.id, ...linePoints(portal) });
     }
   }
-  for (const entry of graph.insertionPoints) {
-    if (roomFloor.get(entry.roomId) === floor) {
-      shapes.push({ type: 'insertion', id: entry.id, position: xz(entry.position) });
-    }
+  const y = graph.floors.find(entry => entry.floor === floor)?.y;
+  for (const entry of mission?.insertionPoints ?? []) {
+    if (entry.position.y === y) shapes.push({ type: 'insertion', id: entry.id, position: xz(entry.position) });
   }
-  if (roomFloor.get(graph.extractionPoint.roomId) === floor) {
-    shapes.push({ type: 'extraction', position: xz(graph.extractionPoint.position) });
-  }
+  const extraction = mission?.extractionPoint?.position;
+  if (extraction && extraction.y === y) shapes.push({ type: 'extraction', position: xz(extraction) });
   return shapes;
 }

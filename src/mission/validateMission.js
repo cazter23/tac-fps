@@ -1,4 +1,7 @@
 import { alertLevels, consequenceTargetRequired } from '../stealth/alert.js';
+import { EVENTS } from '../game/events.js';
+
+const eventNames = new Set(Object.values(EVENTS));
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const string = value => typeof value === 'string' && value.trim().length > 0;
@@ -8,6 +11,7 @@ export function validateMission(mission) {
   const errors = [];
   const ids = new Set(['player']);
   const entities = new Set(['player']);
+  const reachableEntities = new Set(['player']);
   const objectives = new Set();
   const check = (valid, path, expected) => {
     if (!valid) errors.push(`${path}: ${expected}`);
@@ -32,9 +36,12 @@ export function validateMission(mission) {
 
   function condition(value, path) {
     if (!check(record(value), path, 'expected an event condition')) return;
-    check(string(value.event), `${path}.event`, 'expected a nonempty event name');
+    check(eventNames.has(value.event), `${path}.event`, 'expected a known event name');
     if (Object.hasOwn(value, 'entity')) {
       check(entities.has(value.entity), `${path}.entity`, 'expected a declared entity id');
+    }
+    if (value.event === EVENTS.entityReached) {
+      check(reachableEntities.has(value.entity), `${path}.entity`, 'expected the player or a hostage spawn');
     }
   }
 
@@ -64,6 +71,7 @@ export function validateMission(mission) {
   rows(mission.civilianSpawns, 'civilianSpawns', (row, path) => {
     spawn(row, path);
     if (row.role !== undefined) check(row.role === 'hostage', `${path}.role`, 'expected hostage');
+    if (row.role === 'hostage' && string(row.id)) reachableEntities.add(row.id);
     check(['cower', 'flee'].includes(row.behavior), `${path}.behavior`, 'expected cower or flee');
   });
   if (mission.itemSpawns !== undefined) rows(mission.itemSpawns, 'itemSpawns', spawn);

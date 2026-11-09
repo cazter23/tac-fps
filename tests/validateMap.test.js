@@ -5,10 +5,17 @@ import { mapGraph } from '../src/config/mapGraph.js';
 import { validateMap } from '../src/mapgraph/validateMap.js';
 import { exampleMap, footprint, point, room } from './helpers/mapGraph.js';
 
-test('edge contact is allowed and a single door gives a separate warning for each room', () => {
-  const { errors, warnings } = validateMap(exampleMap());
-  assert.deepEqual(errors, []);
-  assert.deepEqual(warnings, ['Room "a" has only one way in', 'Room "b" has only one way in']);
+test('edge contact is allowed and a single door needs a stated exception in each room', () => {
+  const map = exampleMap();
+  for (const room of map.rooms) delete room.allowSingleEntry;
+  assert.deepEqual(validateMap(map), {
+    errors: ['Room "a" has fewer than two ways in', 'Room "b" has fewer than two ways in'], warnings: [],
+  });
+  map.rooms[0].allowSingleEntry = '  ';
+  assert.ok(validateMap(map).errors.some(error => /nonempty reason/.test(error)));
+  map.rooms[0].allowSingleEntry = 'Closet';
+  map.rooms[1].allowSingleEntry = 'Utility room';
+  assert.deepEqual(validateMap(map), { errors: [], warnings: [] });
 });
 
 test('intersecting same-floor rooms and disconnected rooms produce named errors', () => {
@@ -22,7 +29,7 @@ test('intersecting same-floor rooms and disconnected rooms produce named errors'
 test('stacked footprints are legal and a valid stair links floors', () => {
   const map = exampleMap();
   map.floors.push({ floor: -1, y: -3.2 });
-  map.rooms.push(room('basement', map.rooms[1].footprint, { floor: -1 }));
+  map.rooms.push({ ...room('basement', map.rooms[1].footprint, { floor: -1 }), allowSingleEntry: 'Single stair fixture' });
   map.connections.push({ id: 'stairs', kind: 'stairs', lower: point('basement', 6, 1, -3.2), upper: point('b', 6, 3), width: 1 });
   assert.deepEqual(validateMap(map).errors, []);
   map.connections.at(-1).upper = point('b', 7, 3);
@@ -79,7 +86,7 @@ test('window routes count only when the player can fit and clear the sill', () =
     const candidate = structuredClone(map);
     Object.assign(candidate.connections[0], overrides);
     const { errors, warnings } = validateMap(candidate);
-    assert.deepEqual(errors, ['Room "b" is unreachable from insertion']);
+    assert.deepEqual(errors, ['Room "b" is unreachable from \"a\"']);
     assert.deepEqual(warnings, []);
   }
   map.connections.push({ ...exampleMap().connections[0], at: 0.5 });
@@ -88,11 +95,11 @@ test('window routes count only when the player can fit and clear the sill', () =
 
 test('spawn, patrol, insertion and extraction anchors must fit their room and floor', () => {
   const map = exampleMap();
-  map.enemySpawns[0].position.x = 10;
-  map.enemySpawns[0].patrolRoute[0].position.y = -1;
-  map.civilianSpawns[0].position.z = 5;
-  map.insertionPoints[0].position.x = -1;
-  map.extractionPoint.roomId = 'unknown';
+  map.anchors[0].position.x = 10;
+  map.anchors[1].position.y = -1;
+  map.anchors[2].position.z = 5;
+  map.anchors[3].position.x = -1;
+  map.anchors[4].roomId = 'unknown';
   const { errors } = validateMap(map);
   for (const issue of [/guard.*outside room/, /patrol waypoint.*outside room/, /hostage.*outside room/,
     /start.*outside room/, /extractionPoint.*missing room/]) {
@@ -105,8 +112,7 @@ test('corridor warnings include aligned segments, with side passages and turns b
   const length = mapGraph.maxStraightCorridor;
   map.rooms = [room('a', footprint(0, 0, length, 4), { tags: ['interior', 'corridor'] })];
   map.connections = [];
-  map.enemySpawns = [];
-  map.civilianSpawns = [];
+  map.anchors = [];
   const warnings = () => validateMap(map).warnings.filter(warning => /runs straight/.test(warning));
   assert.deepEqual(warnings(), []);
   map.rooms.push(room('b', footprint(length, 0, length + 6, 4), { tags: ['interior', 'corridor'] }));
@@ -170,11 +176,11 @@ test('malformed maps report errors without throwing', () => {
   map.floors.push({ floor: 0, y: 0 }, { floor: -1, y: 1 });
   map.rooms.push(null, { id: 'bad-room', floor: 0, footprint: footprint(1, 2, 1, 4) });
   map.cover = [{ id: 'bad-cover', roomId: 'a', footprint: footprint(-1, 1, 1, 2), height: 1, standable: true }];
-  map.enemySpawns[0].patrolRoute = [null];
+  map.anchors[1] = null;
   map.ambientEmitters = undefined;
   const { errors } = validateMap(map);
   for (const issue of [/wallThickness/, /Duplicate floor/, /increase with floor index/, /rooms\[2\].*object/,
-    /bad-room.*footprint/, /bad-cover.*outside room/, /patrol waypoint.*missing room/, /ambientEmitters must be an array/]) {
+    /bad-room.*footprint/, /bad-cover.*outside room/, /anchors\[1\].*object/, /ambientEmitters must be an array/]) {
     assert.ok(errors.some(error => issue.test(error)), String(issue));
   }
 });
@@ -186,9 +192,8 @@ for (const [kind, extra] of [['door', { hinge: 'min' }], ['window', { sill: feel
     map.rooms = [
       room('a', footprint(0, 0, length, 4), { tags: ['interior', 'corridor'] }),
       room('b', footprint(4, 4, 8, 8)),
-    ];
-    map.enemySpawns = [];
-    map.civilianSpawns = [];
+    ].map(entry => ({ ...entry, allowSingleEntry: 'Side passage fixture' }));
+    map.anchors = [];
     map.connections = [{
       id: 'side', kind, rooms: ['a', 'b'], at: length / 2, width: 1, top: 2.8, ...extra,
     }];

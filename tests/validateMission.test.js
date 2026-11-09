@@ -11,7 +11,7 @@ const fixture = {
     failOn: { event: 'entity-died', entity: 'hostage' },
   }],
   enemySpawns: [{ id: 'guard', position, archetype: 'guard', patrolRoute: [position] }],
-  civilianSpawns: [{ id: 'hostage', position, behavior: 'cower' }],
+  civilianSpawns: [{ id: 'hostage', role: 'hostage', position, behavior: 'cower' }],
   insertionPoints: [{ id: 'gate', name: 'Gate', position, exposure: 'high' }],
   extractionPoint: { position },
   intel: { estimatedEnemies: '1', notes: 'Find the hostage.' },
@@ -19,6 +19,14 @@ const fixture = {
 
 test('accepts a contract-shaped mission', () => assert.deepEqual(validateMission(fixture), []));
 test('rejects a non-object mission', () => assert.match(validateMission(null)[0], /^mission:/));
+
+test('arrival conditions require a player or hostage and both conditions require known events', () => {
+  const mission = structuredClone(fixture);
+  mission.objectives[0].completeOn.entity = 'guard';
+  mission.objectives[0].failOn.event = 'bogus-event';
+  assert.match(validateMission(mission).join('\n'), /completeOn.entity: expected the player or a hostage spawn/);
+  assert.match(validateMission(mission).join('\n'), /failOn.event: expected a known event name/);
+});
 
 for (const [path, breakMission] of [
   ['id', m => delete m.id],
