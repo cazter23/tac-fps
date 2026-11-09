@@ -32,7 +32,7 @@ and directions use plain `{ x, y, z }` objects.
 | `sound` | `SoundEvent` | See [SoundEvent](#soundevent--hearers). Current core emitters can include `source`. |
 | `objective-changed` | `{ id, state }` | Objective tracker publishes the new Objective state after a change. Added in this lane. |
 | `entity-reached` | `{ entity, zone }` | Entity and zone IDs. Declared in the bus and used by objective conditions. The live runner still needs to emit it. |
-| `tag-placed` | `{ entity, position }` | Proposed for drone recon tagging an entity by ID at a world position. |
+| `tag-placed` | `TagState` | Recon registry emits after placement or upgrade. See [TagState](#tagstate). |
 | `phase-changed` | `{ from, to, outcome?, reason? }` | Phase machine emits after a transition. `outcome` is `'success'\| 'failed'` on entry to debrief. `reason` is `'player-dead'\| 'hostage-dead'` on a death transition. |
 | `mission-ended` | `{ outcome }` | Runner emits once, after final objective changes, with `'success'\| 'failed'`. This closes run stats. |
 | `dry-fire` | `{ weaponId }` | Player pulls the trigger with an empty magazine. |
@@ -121,6 +121,41 @@ listens for "I heard something at X" and reacts.
 
 Loudness values live in `config/audio.js` (gunshot loud, suppressed quiet, slow-walk
 quieter than walk, door-kick very loud). Tuning these *is* tuning the stealth game.
+
+## TagState
+
+Produced by `recon/tagging.js`. Consumed by the recon view and by objective conditions
+that match the `tag-placed` event.
+
+```js
+{
+  entity: 'commander',
+  position: { x, y, z },              // world position at acquisition or upgrade
+  level: 'spotted' | 'identified'
+}
+```
+
+Create one registry per mission with `createTagging(events)`. Call
+`observe({ entity, position, observedSeconds })` while the drone has a visible target.
+The caller supplies the duration of the current continuous observation in simulation
+seconds and resets that duration on loss of sight or a target change.
+`config/recon.js` defines both acquisition thresholds and the maximum number of
+simultaneous tags. Crossing the identification threshold upgrades an existing tag
+even at capacity. An observation already long enough to identify can place an
+identified tag directly.
+
+Each successful placement or upgrade stores the new TagState before emitting
+`tag-placed` with a copy of it. `observe` returns whether it changed the registry.
+The `tags` getter returns a snapshot `Map<string, TagState>` keyed by entity ID.
+Acquired tags persist through loss of sight for the mission. The bus's `entity-died`
+event removes the tag, frees its slot, and prevents tagging that ID again in the
+same run. At mission teardown call `dispose()` to clear the registry and unsubscribe,
+then discard the registry.
+
+Activate HVT objectives before recon and forward `tag-placed` and `entity-died` to
+the objective tracker. Black Current requires both identifying and neutralizing
+the commander. Its identification objective matches `level: 'identified'` and
+fails if the commander dies before identification.
 
 ## Loadout
 
