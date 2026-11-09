@@ -13,6 +13,7 @@ is self-contained on purpose.
 - `src/ui/*` — the [operator's desk](docs/design/hub.md), briefing, loadout,
   contract board, debrief, HUD, and settings screens. Build in HTML/CSS/JS against
   the contracts.
+- `src/audio/*` — browser-side synthesized playback and audition tools. Claude wires playback into the game entry point.
 - `src/sound/soundModel.js` — determine who hears a `SoundEvent`. The current
   model uses distance. Acoustic masking and occlusion follow the [map design](docs/design/maps.md).
 - `src/mission/*` — objective, phase, and run-stat logic, plus the compound

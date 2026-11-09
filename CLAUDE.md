@@ -26,13 +26,14 @@ No physics engine — raycasts + simple box/capsule collision.
 The **3D core** — the feel work you tune by playing: `src/player/`, `src/weapons/`,
 `src/enemies/`, `src/world/`, `src/drone/`, and the browser and game wiring.
 Codex owns DOM UI and headless logic, including the desk, alert state, factions,
-and economy. See [lane ownership and handoff](docs/MILESTONES.md#lanes-and-handoff).
+and economy, plus synthesized playback in `src/audio/`. Claude wires it into the game.
+See [lane ownership and handoff](docs/MILESTONES.md#lanes-and-handoff).
 Claude takes over the repo around 12 November 2026. Flag shared config and contract
 changes in DEVLOG and the commit message.
 
 ## Core rules (the full reasoning is in ARCHITECTURE.md)
 - **`src/game/` is DOM-free and WebGL-free** so it runs headless in tests. `src/main.js`
-  is the only browser side (renderer, scene, input, HUD, loop). New gameplay systems are
+  is the core browser entry point (renderer, scene, input, HUD, loop). New gameplay systems are
   created and wired in `game/createGame.js`, never in `main.js`.
 - **Fixed 60 Hz logic timestep**, rendering decoupled with an `alpha` for interpolation.
 - **Every tunable number lives in `src/config/`.** Never hardcode speeds, damage, noise
