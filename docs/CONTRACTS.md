@@ -157,6 +157,42 @@ the objective tracker. Black Current requires both identifying and neutralizing
 the commander. Its identification objective matches `level: 'identified'` and
 fails if the commander dies before identification.
 
+## HudState
+
+Produced by the browser game adapter and consumed by `ui/hud.js`. Each update is a
+complete snapshot.
+
+```js
+{
+  ammo: 17,                         // rounds currently loaded
+  magazine: 30,                     // capacity of the loaded magazine
+  objectives: [{
+    id: 'identify-commander',
+    label: 'Identify the commander',
+    state: 'pending' | 'active' | 'complete' | 'failed',
+  }],
+  phase: 'briefing' | 'recon' | 'insertion' | 'op' | 'extraction' | 'debrief',
+  noiseLevel: 0.35,                  // normalized current player noise, 0 (quiet) to 1 (max)
+  compassBearing: 45,                // degrees clockwise from north, in [0, 360)
+  tagMarkers: [{
+    entity: 'commander',
+    level: 'spotted' | 'identified',
+    x: 0.6,                         // normalized horizontal screen position, left to right
+    y: 0.4,                         // normalized vertical screen position, top to bottom
+  }],
+}
+```
+
+Ammo and magazine capacity are nonnegative integers. Use zero for both when there
+is no active weapon. The producer supplies objective labels in display order. The
+HUD uses the same states as Objective and the same phase IDs as the phase machine.
+
+The browser game adapter projects tagged entities' current positions relative to the
+HUD host area, with `(0, 0)` at the top left and `(1, 1)` at the bottom right.
+Include only markers in that area, with one marker per entity ID. The HUD places
+markers at the supplied coordinates, including through-wall markers when the
+producer includes them.
+
 ## Loadout
 
 Produced by: the loadout UI. Consumed by: the mission runner (what the player spawns with).
