@@ -84,11 +84,12 @@ are approved candidates.
 ## Current implementation
 
 The catalog uses the generic Carbine and Sidearm IDs and the graybox equips its
-configured default rifle. The loadout preview validates primary, secondary, and
-unique gadget IDs against ownership, mission point budget, difficulty slot caps,
-and gear restrictions. Rig capacity, consumable stacks, equipment slots,
-attachment combinations, the real-world catalog, and live deployment of the
-loadout are planned. Reload already swaps in the fullest eligible spare and
+configured default rifle. The loadout preview checks ownership, mission point
+budget, difficulty-based gadget slot caps, and gear restrictions. Consumables
+can stack up to available stock and each unit uses a slot. Permanent and exotic
+gadgets are limited to one per item. Rig capacity, equipment slots, attachment
+combinations, the real-world catalog, and live deployment of the loadout are
+planned. Reload already swaps in the fullest eligible spare and
 retains a partial magazine. Spares come from weapon config today and the graybox
 HUD always shows an exact ammo count. The rig and eyes-slot rules are planned.
 
