@@ -110,7 +110,8 @@ export function createEnemyManager({ world, events, rng, defs, player, allocateA
   events.on('sound', (sound) => {
     const listeners = list.filter((e) => e.alive && e.id !== sound.source);
     for (const { enemyId, position } of hearersOf(sound, listeners)) {
-      hearSound(list.find((e) => e.id === enemyId), position);
+      const reacted = hearSound(list.find((e) => e.id === enemyId), position);
+      if (reacted && sound.type === 'gunshot') events.emit('unsuppressed-shot-reacted', { entity: enemyId });
     }
   });
 

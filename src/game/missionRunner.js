@@ -1,11 +1,118 @@
-// Drives one mission through its phases: recon → op → extraction → debrief.
-// Stub until M5; the phase list is the intended order.
-export const PHASES = ['briefing', 'recon', 'insertion', 'op', 'extraction', 'debrief'];
+// Owns the event subscriptions and terminal state of one fixed-step attempt.
+import { createObjectives } from '../mission/objectives.js';
+import { createPhases } from '../mission/phases.js';
+import { createRunStats } from '../mission/runStats.js';
+import { createAlertSystem } from '../stealth/alert.js';
 
 export function createMissionRunner(g, mission) {
+  const { events } = g;
+  const objectives = createObjectives(mission.objectives, events);
+  const phases = createPhases(events, { skipRecon: true }); // TODO: run recon when the drone is playable.
+  const stats = createRunStats(events, { missionId: mission.id, objectives: mission.objectives, now: () => g.time });
+  const hostages = g.civilians.list.filter(c => c.role === 'hostage');
+  const extraction = mission.extractionPoint.position;
+  const { radius, heightTolerance } = g.config.game.extraction;
+  const arrivals = new Set();
+  let death;
+  let outcome;
+
+  const objectiveEvents = new Set(['entity-died']);
+  for (const { completeOn, failOn } of mission.objectives) {
+    objectiveEvents.add(completeOn.event);
+    if (failOn) objectiveEvents.add(failOn.event);
+  }
+  const subscriptions = [...objectiveEvents].map(name => events.on(name, payload => {
+    objectives.handleEvent(name, payload);
+    if (name === 'entity-died' && (payload.kind === 'player' || payload.kind === 'hostage')) {
+      death ??= payload;
+    }
+  }));
+  subscriptions.push(events.on('consequence-triggered', ({ kind, target }) => {
+    switch (kind) {
+      case 'reinforcements': {
+        const locations = g.world.map.reinforcementSpawns ?? {};
+        const spawns = target === undefined ? Object.values(locations)[0] : locations[target];
+        for (const spawn of spawns ?? []) g.enemies.spawn(spawn);
+        break;
+      }
+      case 'hostage-execution': {
+        const hostage = hostages.find(c => c.id === target && c.alive);
+        if (hostage) g.civilians.damage(hostage, hostage.health, { ...hostage.position });
+        break;
+      }
+      default:
+        // TODO: Implement intel-wiped, target-flees and extraction-hot when those missions are playable.
+        console.info('Mission consequence pending implementation', kind, target);
+    }
+  }));
+
+  objectives.activate();
+  const alert = createAlertSystem(events, mission.alertRules);
+  phases.transition('insertion');
+  phases.transition('op');
+
+  function inside(point) {
+    return Math.hypot(point.x - extraction.x, point.z - extraction.z) <= radius
+      && Math.abs(point.y - extraction.y) <= heightTolerance;
+  }
+
+  function reach(entity) {
+    if (arrivals.has(entity)) return;
+    arrivals.add(entity);
+    events.emit('entity-reached', { entity, zone: 'extraction' });
+  }
+
+  function dispose() {
+    for (const unsubscribe of subscriptions) unsubscribe();
+    stats.dispose();
+    alert.dispose();
+  }
+
+  function finish(result) {
+    outcome = result;
+    events.emit('mission-ended', { outcome });
+    dispose();
+  }
+
+  function finishIfDead() {
+    if (!death) return false;
+    phases.handleDeath(death);
+    finish('failed');
+    return true;
+  }
+
   return {
     mission,
-    phase: null,
-    update(_g, _dt) {},
+    get phase() { return phases.phase; },
+    get objectives() { return objectives.objectives; },
+    get alertLevel() { return alert.level; },
+    get outcome() { return outcome; },
+    get failureReason() { return death ? death.kind + '-dead' : null; },
+    get stats() { return stats.snapshot; },
+
+    update(dt) {
+      if (outcome || finishIfDead()) return;
+      alert.update(dt);
+      if (finishIfDead()) return;
+
+      const required = objectives.objectives.filter(objective => !objective.optional);
+      if (phases.phase === 'op' && (hostages.length
+        ? hostages.every(c => c.state === 'escort')
+        : required.every(o => o.type === 'extract' || o.state === 'complete'))) {
+        phases.transition('extraction');
+      }
+      if (phases.phase !== 'extraction') return;
+      if (inside(g.player.pos) && hostages.every(c => c.alive && inside(c.position))) {
+        for (const hostage of hostages) reach(hostage.id);
+        reach('player');
+      }
+      if (finishIfDead()) return;
+      if (objectives.objectives.filter(o => !o.optional).every(o => o.state === 'complete')) {
+        phases.transition('debrief');
+        finish('success');
+      }
+    },
+
+    dispose,
   };
 }

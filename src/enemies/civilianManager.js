@@ -26,6 +26,12 @@ export function createCivilianManager({ world, events, defs, player, allocateAct
       list.length = 0;
     },
 
+    damage(c, amount, point, from) {
+      if (!c.takeDamage(amount, from)) return;
+      events.emit('entity-died', { entity: c.id, kind: c.role === 'hostage' ? 'hostage' : 'civilian' });
+      events.emit('civilian-died', { civilian: c, point });
+    },
+
     alive: () => list.filter((c) => c.alive),
 
     // Living civilians as hitscan actors (the weapon asks for these alongside the enemies).
@@ -49,12 +55,7 @@ export function createCivilianManager({ world, events, defs, player, allocateAct
   // A player bullet found one.
   events.on('actor-hit', ({ actorId, damage, point }) => {
     const c = list.find((x) => x.id === actorId);
-    if (!c) return;
-    const from = player.head();
-    if (c.takeDamage(damage, from)) {
-      events.emit('entity-died', { entity: c.id, kind: c.role === 'hostage' ? 'hostage' : 'civilian' });
-      events.emit('civilian-died', { civilian: c, point });
-    }
+    if (c) manager.damage(c, damage, point, player.head());
   });
 
   return manager;
