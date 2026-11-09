@@ -85,10 +85,9 @@ export function createAlertSystem(bus, alertRules = []) {
     deadGuards.add(entity);
     activeCalls.delete(entity);
   });
-  on('callin-completed', ({ entity }) => {
-    if (activeCalls.delete(entity)) changeLevel('alarm', 'callin-completed');
+  on('callin-completed', ({ entity, position }) => {
+    if (activeCalls.delete(entity)) changeLevel('alarm', 'callin-completed', position);
   });
-  on('unsuppressed-shot-reacted', ({ position }) => changeLevel('alarm', 'unsuppressed-shot-reacted', position));
   on('mission-ended', dispose);
   scheduleRules();
   emitDueConsequences();

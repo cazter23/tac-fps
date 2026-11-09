@@ -97,6 +97,7 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
     } else if (hit) {
       events.emit('shot-hit', { weaponId: def.id, ...hit });
     }
+    events.emit('shot-resolved', { weaponId: def.id, origin, hit });
     const climb = recoil.kick(def.recoil);
     applyAim(climb.pitch, climb.yaw);
   }

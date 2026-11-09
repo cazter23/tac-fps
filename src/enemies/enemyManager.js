@@ -42,10 +42,19 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     });
   }
 
+  function interruptCall(e) {
+    if (!e.callin) return;
+    e.callin = null;
+    events.emit('callin-interrupted', { entity: e.id });
+  }
+
   events.on('alert-changed', ({ level, position }) => {
     alertLevel = level;
     causePosition = position;
-    for (const e of list) syncOrder(e);
+    for (const e of list) {
+      if (level === 'alarm') interruptCall(e);
+      syncOrder(e);
+    }
   });
 
   const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
@@ -165,6 +174,14 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
           });
         }
         if (sightLost) events.emit('player-sight-lost', { entity: e.id, position: { ...e.lastSeen } });
+        if (e.callin) {
+          e.callin.secondsLeft -= dt;
+          if (e.callin.secondsLeft <= 1e-9) {
+            const { position } = e.callin;
+            e.callin = null;
+            events.emit('callin-completed', { entity: e.id, position });
+          }
+        }
       }
     },
   };
@@ -177,8 +194,11 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
       const e = list.find(guard => guard.id === enemyId);
       if (e.compoundOrder && sound.type !== 'gunshot') continue;
       if (e.compoundOrder?.level === 'alarm') continue;
-      if (hearSound(e, position) && sound.type === 'gunshot') {
+      hearSound(e, position);
+      if (sound.type === 'gunshot' && alertLevel !== 'alarm' && sound.hitActorId !== enemyId && !e.callin) {
+        e.callin = { secondsLeft: e.def.hearing.callinSeconds, position: { ...position } };
         events.emit('unsuppressed-shot-reacted', { entity: enemyId, position });
+        events.emit('callin-started', { entity: enemyId });
       }
     }
   });
@@ -186,7 +206,9 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
   // A player bullet found an enemy.
   events.on('actor-hit', ({ actorId, damage }) => {
     const e = list.find((x) => x.id === actorId);
-    if (e && e.takeDamage(damage)) {
+    if (!e?.alive) return;
+    if (damage > 0) interruptCall(e);
+    if (e.takeDamage(damage)) {
       events.emit('entity-died', { entity: e.id, kind: 'enemy' });
       events.emit('enemy-died', { enemy: e });
     }

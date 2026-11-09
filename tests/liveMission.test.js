@@ -28,7 +28,7 @@ test('a live mission starts from the chosen insertion and resets the attempt the
   assert.throws(() => makeHeadlessGame({ mission: loadMission('nightingale') }), /Map cannot be built/);
 });
 
-test('a real player shot raises Alarm through guard hearing and spawns delayed reinforcements once', () => {
+test('a heard player shot raises Alarm after a call-in and spawns delayed reinforcements once', () => {
   const mission = loadMission('graybox-dev');
   const input = createScriptedInput();
   const cfg = structuredClone(config);
@@ -42,6 +42,10 @@ test('a real player shot raises Alarm through guard hearing and spawns delayed r
   input.tap('fire');
   step(g);
   assert.ok(reactions.length > 0);
+  assert.equal(g.missionRunner.alertLevel, 'unaware');
+  step(g, Math.round(cfg.enemies.guard.hearing.callinSeconds / g.dt) - 2);
+  assert.equal(g.missionRunner.alertLevel, 'unaware');
+  step(g);
   assert.equal(g.missionRunner.alertLevel, 'alarm');
   assert.equal(g.missionRunner.stats.peakAlert, 'alarm');
 
@@ -52,8 +56,8 @@ test('a real player shot raises Alarm through guard hearing and spawns delayed r
   step(g, 3);
   const reinforcements = g.enemies.list.slice(originalCount);
   assert.equal(reinforcements.length, g.missionRunner.mission.reinforcementSpawns['east-breach'].length);
-  const hostage = g.civilians.list.find(c => c.role === 'hostage');
   assert.ok(reinforcements.every(enemy => enemy.state === 'investigate'));
+  const hostage = g.civilians.list.find(c => c.role === 'hostage');
   for (const enemy of reinforcements) assert.deepEqual(enemy.heardAt, hostage.position);
   step(g, delayTicks);
   assert.equal(g.enemies.list.length, originalCount + reinforcements.length);
@@ -271,7 +275,8 @@ test('Alarm uses confirmed position updates for guards and newly spawned reinfor
   step(g);
   const lastSeen = { ...observer.lastSeen };
   assert.ok(Number.isFinite(lastSeen.x));
-  g.events.emit('unsuppressed-shot-reacted', { entity: observer.id, position: { x: 0, y: 0, z: 0 } });
+  g.events.emit('callin-started', { entity: observer.id });
+  g.events.emit('callin-completed', { entity: observer.id, position: { x: 0, y: 0, z: 0 } });
   for (const guard of g.enemies.list) assert.deepEqual(guard.heardAt, lastSeen);
   const reinforcement = g.enemies.spawn({ position: { x: 25, y: 0, z: -10 } });
   assert.equal(reinforcement.state, 'investigate');

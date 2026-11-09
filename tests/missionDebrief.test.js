@@ -53,7 +53,8 @@ function playRescue({ playerDies = false, peakAlert = 'unaware' } = {}) {
     assert.equal(alert.level, 'unaware');
   }
   if (peakAlert === 'alarm') {
-    bus.emit('unsuppressed-shot-reacted', { entity: 'guard-4' });
+    bus.emit('callin-started', { entity: 'guard-4' });
+    bus.emit('callin-completed', { entity: 'guard-4' });
     assert.equal(alert.level, 'alarm');
   }
 

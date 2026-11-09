@@ -7,6 +7,7 @@ export const EVENTS = {
   entityCaptured: 'entity-captured', // { entity } (planned)
   intelExtracted: 'intel-extracted', // { entity, zone } (planned)
   shotFired: 'shot-fired',           // { weaponId, origin, dir, ammo }  (ammo left after the shot)
+  shotResolved: 'shot-resolved',     // { weaponId, origin, hit }  after damage and world impacts
   shotHit: 'shot-hit',               // { weaponId or enemyId, point, normal, distance, kind } (CONTRACTS.md)
   dryFire: 'dry-fire',               // { weaponId }  trigger pulled on an empty magazine
   reloadStart: 'reload-start',       // { weaponId, seconds }
@@ -38,7 +39,7 @@ export const EVENTS = {
   unsuppressedShotReacted: 'unsuppressed-shot-reacted', // { entity }
   callinStarted: 'callin-started',        // { entity }
   callinInterrupted: 'callin-interrupted', // { entity }
-  callinCompleted: 'callin-completed',    // { entity }
+  callinCompleted: 'callin-completed',    // { entity, position? }
   takedown: 'takedown',                   // { entity, lethal }
   alertChanged: 'alert-changed',          // { level, previous, cause }
   consequenceTriggered: 'consequence-triggered', // { kind, target? }
