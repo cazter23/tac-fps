@@ -117,7 +117,8 @@ function refreshHints() {
   ].join(' · ');
   overlay.querySelector('.combat').textContent = [
     `${bindingLabel('fire')} fire`, `${bindingLabel('fire-mode')} semi/auto`,
-    `${bindingLabel('reload')} reload or restart`, `${bindingLabel('interact')} recruit hostage or use door`,
+    `${bindingLabel('reload')} ${deployment ? 'reload' : 'reload or restart'}`,
+    `${bindingLabel('interact')} recruit hostage or use door`,
     `${bindingLabel('switch-weapon')} switch weapon`,
     `${bindingLabel('kick')} kick door`, 'Esc pause',
   ].join(' · ');
@@ -145,7 +146,9 @@ async function lockPointer() {
   try {
     await canvas.requestPointerLock({ unadjustedMovement: true });   // raw mouse where supported
   } catch {
-    try { await canvas.requestPointerLock(); } catch { /* user can click again */ }
+    if (!disposed) {
+      try { await canvas.requestPointerLock(); } catch { /* user can click again */ }
+    }
   }
 }
 overlay.addEventListener('click', lockPointer, listen);
@@ -372,6 +375,8 @@ function dispose() {
   game.missionRunner?.dispose();
   void audio.dispose();
   game.events.clear();
+  enemyView.dispose();
+  civilianView.dispose();
   const resources = new Set();
   scene.traverse(object => {
     if (object.geometry) resources.add(object.geometry);

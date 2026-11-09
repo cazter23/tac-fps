@@ -50,7 +50,7 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
   const usage = new Map();
 
   const outcome = element('select');
-  for (const [value, { label }] of Object.entries(outcomes)) {
+  for (const [value, { label }] of Object.entries(outcomes ?? {})) {
     const option = element('option', { text: label });
     option.value = value;
     outcome.append(option);
@@ -100,7 +100,7 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
     gadgets.append(element('div', { className: 'gear-row' }, label, purchase));
     gearRows.push({ id, gadget, add, remove, quantity, label, note, purchase });
 
-    if (gadget.kind === 'consumable') {
+    if (outcomes && gadget.kind === 'consumable') {
       const used = element('input');
       used.type = 'number';
       used.min = '0';
@@ -180,12 +180,12 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
     option.value = point.id;
     insertion.append(option);
   }
-  const insertionField = element('label', {}, element('span', { text: 'Insertion' }), insertion);
+  const insertionField = element('label', { className: 'weapon-field' }, 'Insertion', insertion);
   form.append(element('div', { className: 'briefing-layout' },
     element('fieldset', { className: 'panel' },
       element('legend', { text: 'Weapons and insertion' }), primary.field, secondary.field, insertionField),
     gadgets,
-  ), simulation, issues, actions(button('Back to briefing', onBack, 'button secondary'), submit));
+  ), ...(outcomes ? [simulation] : []), issues, actions(button('Back to briefing', onBack, 'button secondary'), submit));
   form.addEventListener('change', () => updateValidation());
   form.addEventListener('submit', event => {
     event.preventDefault();
