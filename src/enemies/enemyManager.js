@@ -2,6 +2,7 @@
 // PURE LOGIC (no Three.js / DOM); created and wired in game/createGame.js.
 //
 // `nav` (optional, world/navGrid.js) lets enemies route around walls; without it they walk straight.
+// `doors` (optional, world/door.js) lets them open shut doors on their way.
 // `player` is a small adapter so the manager never depends on the player controller:
 //   alive() -> bool            head() / torso() -> {x,y,z} points enemies try to see (head is the
 //   leaned eye, so peeking a corner shows it)     body() -> { x, z, r, y0, y1 } the hit cylinder
@@ -11,9 +12,9 @@ import { perceiveTarget } from './ai/perception.js';
 import { stepEnemy, hearSound } from './ai/stateMachine.js';
 import { hearersOf } from '../sound/soundModel.js';
 import { applyAimError, dirBetween } from './ai/aim.js';
-import { pushOut } from '../world/collision.js';
+import { pushOut, circleOverlapsBox } from '../world/collision.js';
 
-export function createEnemyManager({ world, events, rng, defs, player, nav = null }) {
+export function createEnemyManager({ world, events, rng, defs, player, nav = null, doors = null }) {
   const list = [];
   let nextId = 1;
 
@@ -22,7 +23,20 @@ export function createEnemyManager({ world, events, rng, defs, player, nav = nul
   const actions = {
     fire: (e) => shoot(e),
     // A route (waypoints) from where the enemy stands to `goal`, or null if there is none.
-    path: (e, goal, snap) => (nav ? nav.findPath(e.position, goal, { snap }) : [{ x: goal.x, z: goal.z }]),
+    path: (e, goal, snap) => (nav ? nav.findPath(e.position, goal, { snap, openDoors: !!doors }) : [{ x: goal.x, z: goal.z }]),
+    // A door not yet open enough to walk through, close ahead along (dirX, dirZ).
+    doorAhead(e, dirX, dirZ) {
+      if (!doors) return null;
+      const ahead = e.def.nav.doorLookahead;
+      for (const d of doors.list) {
+        if (doors.isPassable(d)) continue;
+        if (circleOverlapsBox(e.position.x + dirX * ahead, e.position.z + dirZ * ahead, 0.35, d.box)
+          || circleOverlapsBox(e.position.x, e.position.z, 0.5, d.box)) return d;
+      }
+      return null;
+    },
+    // Open it (no-op if it is already opening); it swings away from the guard.
+    openDoor: (e, door) => doors.open(door, { by: e.id, from: e.position }),
     // Walk, then get pushed out of walls. Returns how far it really got.
     move(e, dx, dz) {
       const bx = e.position.x;

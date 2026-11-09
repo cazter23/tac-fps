@@ -10,6 +10,13 @@ export const feel = {
     reach: 1.8,               // metres to a door you can open / kick
     facingDegrees: 70,        // …and it must be within this angle of where you look
   },
+  doors: {
+    openSeconds: 1.2,         // F: slow, quiet swing (and the same to close)
+    kickSeconds: 0.25,        // kick: slams open fast (loud, see config/audio.js)
+    maxAngleDegrees: 100,     // fully open (past 90 so the leaf hugs the wall)
+    passableAngleDegrees: 80, // open this far and a body fits through
+    segments: 4,              // boxes a moving leaf is cut into for collision and sight
+  },
   look: {
     sensitivity: 0.0022,      // radians per mouse pixel
     pitchLimit: 1.5,          // ~86°, up and down

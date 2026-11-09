@@ -27,6 +27,7 @@ export function createEnemy({ id, def, position, yaw = 0, patrolRoute = null }) 
     path: null,               // waypoints still to walk [{x, z}] from nav.findPath, or null
     pathGoal: null,           // the target the path was made for
     repaths: 0,
+    doorWait: 0,              // seconds standing at a shut door before opening it
     patrolWait: null,         // seconds left standing at the waypoint, or null while walking
 
     eye() {

@@ -10,8 +10,17 @@ export const grayboxDev = {
   timeOfDay: 'night',
   objectives: [],
   enemySpawns: [
-    // House-a back room, watching its inner door. Stands guard (no route).
-    { id: 'guard-house-a', archetype: 'guard', position: { x: -4.5, z: 3.5 }, yaw: Math.PI },
+    // House-a: walks between the back room and the front room through the (shut) inner door,
+    // opening it each time.
+    {
+      id: 'guard-house-a',
+      archetype: 'guard',
+      position: { x: -5.5, z: 3.6 },
+      patrolRoute: [
+        { x: -5.5, z: 3.6, wait: 4, yaw: Math.PI },
+        { x: -5.5, z: 8.4, wait: 4, yaw: 0 },
+      ],
+    },
     // The shed, facing its doorway. Stands guard.
     { id: 'guard-shed', archetype: 'guard', position: { x: 12, z: 13.2 }, yaw: 0 },
     // Yard loop between house-a and house-b, behind the crates.

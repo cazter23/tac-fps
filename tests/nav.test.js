@@ -106,20 +106,25 @@ test('no way there: the guard gives up at once and searches instead of grinding 
 
 // --- the real map ---------------------------------------------------------------------------------
 
-test('gray box: a kick at house-a\'s front door brings the back-room guard out and round to it', () => {
+test('gray box: a kick at house-a\'s front door brings the back-room guard through the inner door to it', () => {
   const cfg = structuredClone(config);
   cfg.enemies.guard.vision.range = 0.5;
   const g = makeHeadlessGame({ config: cfg, input: createScriptedInput() });
   const e = g.enemies.spawn({ archetype: 'guard', position: { x: -4.5, z: 3.5 }, yaw: Math.PI });
   const door = g.doors.byId('house-a-front');
+  const inner = g.doors.byId('house-a-inner');
+  const opened = [];
+  g.events.on('door-changed', ({ id, open }) => { if (open) opened.push(id); });
   g.events.emit('sound', { position: { x: door.x, y: 1, z: door.z }, loudness: cfg.audio.loudness['door-kick'], type: 'door-kick', source: 'player' });
   let leftBuilding = false;
   for (let i = 0; i < 60 * 40 && e.state !== 'search'; i++) {
     step(g, 1);
-    if (e.position.z < 2) leftBuilding = true;   // through the north doorway (the inner door is shut)
+    if (e.position.z < 1.5) leftBuilding = true;
   }
   assert.equal(e.state, 'search', `was ${e.state}`);
-  assert.ok(leftBuilding, 'took the way that is open');
+  assert.ok(opened.includes('house-a-inner'), 'opened the inner door itself');
+  assert.ok(inner.open);
+  assert.ok(!leftBuilding, 'took the short way through the building, not round the outside');
   assert.ok(dist2d(e.position, door) <= 1.6, `ended at the door (${dist2d(e.position, door).toFixed(1)} m)`);
 });
 

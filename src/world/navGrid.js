@@ -8,14 +8,15 @@
 // live), so it costs nothing in tests that never ask for a path.
 //
 //   const nav = createNavGrid({ world, doors: doors.list, radius, ...config.nav });
-//   nav.findPath(from, to, { snap }) -> [{x, z}, ...] waypoints (start excluded), [] if already
-//   within `snap` of `to`, or null if no way there.
+//   nav.findPath(from, to, { snap, openDoors }) -> [{x, z}, ...] waypoints (start excluded), [] if
+//   already within `snap` of `to`, or null if no way there. `openDoors`: closed doors can be routed
+//   through (at a cost) because the walker will open them; otherwise they are walls.
 import { circleOverlapsBox, raycast } from './collision.js';
 
 const EPS = 1e-4;
 const SQRT2 = Math.SQRT2;
 
-export function createNavGrid({ world, doors = [], radius, cell = 0.25, yMin = 0.3, yMax = 1.8 }) {
+export function createNavGrid({ world, doors = [], radius, cell = 0.25, yMin = 0.3, yMax = 1.8, doorPenalty = 3 }) {
   const half = world.size / 2;
   const n = Math.round(world.size / cell);
   let blocked = null;      // Uint8Array: 1 = a wall/prop is in the way
@@ -26,6 +27,7 @@ export function createNavGrid({ world, doors = [], radius, cell = 0.25, yMin = 0
   const seen = new Uint32Array(n * n);   // stamp of the last query that touched the cell
   const done = new Uint32Array(n * n);
   let stamp = 0;
+  let passClosed = false;   // this query may route through closed doors (guards open them)
 
   const cellOf = (v) => Math.floor((v + half) / cell);
   const centre = (i) => -half + (i + 0.5) * cell;
@@ -56,19 +58,31 @@ export function createNavGrid({ world, doors = [], radius, cell = 0.25, yMin = 0
   }
 
   const doorClosed = (k) => doors[k].open === false;
-  const freeIdx = (i) => !blocked[i] && !(doorAt[i] >= 0 && doorClosed(doorAt[i]));
+  const freeIdx = (i) => !blocked[i] && (passClosed || !(doorAt[i] >= 0 && doorClosed(doorAt[i])));
   const isFree = (ix, iz) => inRange(ix, iz) && freeIdx(iz * n + ix);
 
   // Can a guard walk the straight segment a→b without touching anything the grid blocks?
   function walkable(a, b) {
+    return segment(a, b) !== null;
+  }
+
+  // The closed doors (indices) the straight segment a→b passes through, or null if it hits
+  // something the grid blocks. (Closed doors only count as passable inside a findPath query
+  // that allows them.)
+  function segment(a, b) {
     ensure();
+    const through = new Set();
     const dist = Math.hypot(b.x - a.x, b.z - a.z);
     const steps = Math.max(1, Math.ceil(dist / (cell * 0.5)));
     for (let k = 0; k <= steps; k++) {
       const t = k / steps;
-      if (!isFree(cellOf(a.x + (b.x - a.x) * t), cellOf(a.z + (b.z - a.z) * t))) return false;
+      const ix = cellOf(a.x + (b.x - a.x) * t);
+      const iz = cellOf(a.z + (b.z - a.z) * t);
+      if (!isFree(ix, iz)) return null;
+      const d = doorAt[iz * n + ix];
+      if (d >= 0 && doorClosed(d)) through.add(d);
     }
-    return true;
+    return through;
   }
 
   // The free cell nearest to (x, z) within `rings` cells, as [ix, iz], or null.
@@ -152,7 +166,16 @@ export function createNavGrid({ world, doors = [], radius, cell = 0.25, yMin = 0
     };
   }
 
-  function findPath(from, to, { snap = 1 } = {}) {
+  function findPath(from, to, opts = {}) {
+    passClosed = !!opts.openDoors;
+    try {
+      return search(from, to, opts.snap ?? 1);
+    } finally {
+      passClosed = false;
+    }
+  }
+
+  function search(from, to, snap) {
     ensure();
     let sx = cellOf(from.x);
     let sz = cellOf(from.z);
@@ -188,7 +211,7 @@ export function createNavGrid({ world, doors = [], radius, cell = 0.25, yMin = 0
           if (dx && dz && !(isFree(cx + dx, cz) && isFree(cx, cz + dz))) continue;   // no cutting corners
           const ni = nz * n + nx;
           if (done[ni] === stamp) continue;
-          const c = cost[cur] + (dx && dz ? SQRT2 : 1) * cell;
+          const c = cost[cur] + (dx && dz ? SQRT2 : 1) * cell + (doorAt[ni] >= 0 && doorClosed(doorAt[ni]) ? doorPenalty / 4 : 0);
           if (seen[ni] !== stamp || c < cost[ni]) {
             seen[ni] = stamp; cost[ni] = c; parent[ni] = cur;
             open.push(c + h(ni), ni);
@@ -199,20 +222,32 @@ export function createNavGrid({ world, doors = [], radius, cell = 0.25, yMin = 0
     if (reached < 0) return null;
 
     const cells = [];
-    for (let i = reached; i !== -1; i = parent[i]) cells.push({ x: centre(i % n), z: centre((i / n) | 0) });
+    for (let i = reached; i !== -1; i = parent[i]) cells.push({ x: centre(i % n), z: centre((i / n) | 0), door: doorAt[i] >= 0 && doorClosed(doorAt[i]) ? doorAt[i] : -1 });
     cells.reverse();                         // start cell … goal cell
     // Finish on the exact target when it is open floor (the goal cell can be up to `snap` short of it).
     const last = cells[cells.length - 1];
     if (isFree(cellOf(to.x), cellOf(to.z)) && Math.hypot(to.x - last.x, to.z - last.z) > 0.05) cells.push({ x: to.x, z: to.z });
 
-    // String-pull: from where we stand, jump to the farthest cell we can walk to in a straight line.
+    // String-pull: from where we stand, jump to the farthest cell we can walk to in a straight line,
+    // but never through a closed door the A* route did not itself go through (it chose its way
+    // round a door on purpose).
     const out = [];
     let at = { x: from.x, z: from.z };
     let i = 0;
+    const shortcutOk = (from_, j) => {
+      const crossed = segment(from_, cells[j]);
+      if (!crossed) return false;
+      for (const d of crossed) {
+        let used = false;
+        for (let k = i; k <= j && !used; k++) used = cells[k].door === d;
+        if (!used) return false;
+      }
+      return true;
+    };
     while (i < cells.length - 1) {
       let j = cells.length - 1;
-      while (j > i + 1 && !walkable(at, cells[j])) j -= 1;
-      out.push(cells[j]);
+      while (j > i + 1 && !shortcutOk(at, j)) j -= 1;
+      out.push({ x: cells[j].x, z: cells[j].z });
       at = cells[j];
       i = j;
     }

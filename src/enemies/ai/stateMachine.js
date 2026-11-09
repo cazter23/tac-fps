@@ -13,7 +13,8 @@ import { angleDiff, yawTo } from './perception.js';
 
 // stepEnemy(e, seen, actions, dt)
 //   seen    : { point } if the player is visible this tick, else null
-//   actions : { fire(e), move(e, dx, dz) -> metres actually moved }  (the manager supplies these)
+//   actions : { fire(e), move(e, dx, dz) -> metres actually moved, path(e, goal, snap) -> waypoints | null,
+//               doorAhead(e, dirX, dirZ) -> a shut door in the way | null, openDoor(e, door) }  (the manager supplies these)
 export function stepEnemy(e, seen, actions, dt) {
   if (!e.alive) return;
   const def = e.def;
@@ -141,6 +142,15 @@ function walkTo(e, goal, opts, actions, dt) {
   const dx = wp.x - e.position.x;
   const dz = wp.z - e.position.z;
   const dist = Math.hypot(dx, dz);
+  // A shut door in the way: stop, wait a beat, open it, and go on once it has swung clear.
+  const door = actions.doorAhead?.(e, dx / dist, dz / dist);
+  if (door) {
+    e.doorWait += dt;
+    e.stuckTime = 0;
+    if (e.doorWait >= nav.doorPauseSeconds) actions.openDoor(e, door);   // no-op while it is already opening
+    return 'moving';
+  }
+  e.doorWait = 0;
   const step = Math.min(opts.speed * dt, dist);
   const moved = actions.move(e, (dx / dist) * step, (dz / dist) * step);
   e.stuckTime = moved < step * 0.25 ? e.stuckTime + dt : 0;
@@ -172,6 +182,7 @@ function setState(e, state) {
   e.state = state;
   e.stateTime = 0;
   e.stuckTime = 0;
+  e.doorWait = 0;
   e.path = null;
   e.pathGoal = null;
   e.repaths = 0;
