@@ -6,4 +6,9 @@ export const scoring = {
   timeBonusWindowSeconds: 300,
   civilianPenalty: 100,
   failedReward: 0,
+  stealthBonusFractions: {
+    ghost: 0.25,
+    strictGhost: 0.40,
+    nonLethal: 0.15,
+  },
 };
