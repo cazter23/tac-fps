@@ -4,6 +4,7 @@ export function createRunStats(events, { missionId, objectives: definitions, now
   const startTime = now();
   const objectives = structuredClone(definitions);
   const civilianDeaths = new Set();
+  const killedEntities = new Set();
   const enemyDeaths = new Set();
   let nonLethalTakedowns = 0;
   let peakAlert = 'unaware';
@@ -24,12 +25,15 @@ export function createRunStats(events, { missionId, objectives: definitions, now
     events.on('shot-fired', () => { shotsFired += 1; }),
     events.on('actor-hit', () => { hits += 1; }),
     events.on('entity-died', ({ entity, kind }) => {
+      if (kind && kind !== 'player') killedEntities.add(entity);
       if (kind === 'civilian') civilianDeaths.add(entity);
       if (kind === 'enemy') enemyDeaths.add(entity);
     }),
     events.on('takedown', ({ entity, lethal }) => {
-      if (lethal) enemyDeaths.add(entity);
-      else nonLethalTakedowns += 1;
+      if (lethal) {
+        killedEntities.add(entity);
+        enemyDeaths.add(entity);
+      } else nonLethalTakedowns += 1;
     }),
     events.on('alert-changed', ({ level }) => {
       if (alertLevels.indexOf(level) > alertLevels.indexOf(peakAlert)) peakAlert = level;
@@ -53,6 +57,7 @@ export function createRunStats(events, { missionId, objectives: definitions, now
         hits,
         civiliansKilled: civilianDeaths.size,
         kills: enemyDeaths.size,
+        killedEntities: [...killedEntities],
         nonLethalTakedowns,
         peakAlert,
         ghost: outcome === 'success' && peakAlert !== 'alarm',

@@ -698,7 +698,8 @@ construction. `stats.snapshot` returns a copy of the scoring input, including th
 latest objective states. It counts player rounds from `shot-fired`, actor hits from
 `actor-hit`, and distinct civilian IDs from typed `entity-died` events. It counts
 distinct enemy IDs across lethal `takedown` and typed enemy `entity-died` events
-and counts every completed non-lethal `takedown`. `peakAlert` starts at Unaware and
+and counts every completed non-lethal `takedown`. `killedEntities` lists distinct
+IDs from typed non-player deaths and lethal takedowns. `peakAlert` starts at Unaware and
 tracks the highest `alert-changed.level`, even after cooldown. End the run with
 `mission-ended` after all final gameplay events and objective changes. That event
 sets `outcome`, finalizes the ghost flags, freezes the snapshot, and detaches
@@ -739,7 +740,8 @@ Scoring weights live in `config/scoring.js`.
 Apply each ordinary run once with `awardDebrief(state, result)`. Contract runs use
 `settleContract(profile, result, contract, loadout)` instead, then save its returned
 profile once. Settlement also returns an invoice with the deposit, balance due,
-deductions, net credits after intel, trust changes, and spent or lost gear.
+a separate `stealthBonus`, deductions, net credits after intel, trust changes,
+and spent or lost gear.
 The deposit is part of a successful payout and is retained on failure. Success
 consumes only reported units and missing usage means zero. Failure consumes all
 carried consumables and removes carried exotics from ownership. Consumable
@@ -766,6 +768,8 @@ callers and older results can omit any unavailable observations.
 ```js
 {
   kills?: number,                 // distinct enemy kills
+  killedEntities?: string[],      // distinct IDs from typed non-player deaths and lethal takedowns
+  nonTargetKills?: number,        // kills outside designated elimination objectives
   nonLethalTakedowns?: number,     // completed non-lethal takedowns
   peakAlert?: 'unaware' | 'suspicious' | 'alarm',
   ghost?: boolean,                 // success with peak below Alarm
@@ -780,10 +784,11 @@ Codenames are earned by configured thresholds and promote in priority order.
 `stealthBonusFraction(result)` in `progression/scoring.js` returns zero on failure.
 A successful strict ghost earns 0.40 of contract base pay in place of the ordinary
 ghost rate of 0.25. Add 0.15 on success with at least one non-lethal takedown and
-zero kills. The rates live in `config/scoring.js`. The settlement integration
-adds `Math.round(contract.pay.base * stealthBonusFraction(result))` once to the
-successful performance award. `scoreRun` calculates its existing award from
-the run stats. Wiring the additional award into settlement remains a follow-up.
+zero non-target kills. `scoreRun` derives that count from `killedEntities` and
+exempts the entity named by each objective's `entity-died` completion condition.
+Without the derived count, the bonus requires zero enemy and civilian kills.
+The rates live in `config/scoring.js`. Settlement pays the rounded bonus on
+contract base pay, as a separate line from the existing performance award.
 See [stealth](design/stealth.md).
 
 ### How the data flows through one mission

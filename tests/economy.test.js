@@ -7,6 +7,7 @@ import { generateContractBoard } from '../src/progression/contracts.js';
 import { purchaseIntel, restockConsumable, settleContract } from '../src/progression/economy.js';
 import { quoteIntel, resolveIntelPackage } from '../src/progression/intel.js';
 import { createProfile } from '../src/progression/profile.js';
+import { scoreRun } from '../src/progression/scoring.js';
 import { unlockGear } from '../src/progression/unlocks.js';
 
 const fresh = () => ({ ...structuredClone(progression.startingProfile), currency: 2500, tierUnlocked: 2 });
@@ -154,4 +155,47 @@ test('legacy owners receive one unit and saved empty stock never refills on load
   store.save(failed);
   assert.deepEqual(store.load().consumableStock, { flashbang: 0 });
   assert.deepEqual(store.importJson(store.exportJson()), failed);
+});
+
+for (const [name, fields, fraction] of [
+  ['ghost only', { ghost: true, kills: 1 }, 0.25],
+  ['strict ghost', { ghost: true, strictGhost: true, kills: 1 }, 0.40],
+  ['non-lethal only', { nonLethalTakedowns: 1 }, 0.15],
+  ['ghost plus non-lethal', { ghost: true, nonLethalTakedowns: 1 }, 0.40],
+  ['strict ghost plus non-lethal', { strictGhost: true, nonLethalTakedowns: 1 }, 0.55],
+  ['ghost with zero takedowns', { ghost: true }, 0.25],
+  ['non-lethal takedown with a civilian casualty', { nonLethalTakedowns: 1, civiliansKilled: 1 }, 0],
+  ['failed run', { outcome: 'failed', strictGhost: true, nonLethalTakedowns: 1 }, 0],
+]) {
+  test('settlement pays the expected stealth bonus for ' + name, () => {
+    const before = fresh();
+    const contract = offer(before);
+    const debrief = result(contract, { kills: 0, nonLethalTakedowns: 0, ...fields });
+    const { profile, invoice } = settleContract(before, debrief, contract, carry());
+    const bonus = Math.round(contract.pay.base * fraction);
+    const ordinaryPay = debrief.outcome === 'success' ? contract.pay.base + debrief.currencyEarned : 0;
+    assert.equal(invoice.stealthBonus, bonus);
+    assert.equal(invoice.total, ordinaryPay + bonus);
+    assert.equal(profile.currency, before.currency + ordinaryPay + bonus);
+  });
+}
+
+test('only a designated elimination kill is exempt from the non-lethal rule', () => {
+  const before = fresh();
+  const mission = missions['hvt-01'];
+  const contract = { ...offer(before), missionId: mission.id };
+  const stats = {
+    missionId: mission.id, timeSeconds: 200, shotsFired: 1, hits: 1, civiliansKilled: 0,
+    objectives: mission.objectives.map(objective => ({ ...objective, state: 'complete' })),
+    nonLethalTakedowns: 1,
+  };
+  for (const [killedEntities, expected] of [
+    [['commander'], Math.round(contract.pay.base * 0.15)],
+    [['commander', 'gate-guard'], 0],
+  ]) {
+    const debrief = scoreRun({ ...stats, kills: killedEntities.length, killedEntities });
+    const { invoice } = settleContract(before, debrief, contract, carry());
+    assert.deepEqual(debrief.killedEntities, killedEntities);
+    assert.equal(invoice.stealthBonus, expected);
+  }
 });
