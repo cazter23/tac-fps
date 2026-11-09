@@ -421,7 +421,7 @@ listens for "I heard something at X" and reacts.
   type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload',
   source: 'player' | <actor id>, // (optional) who made it. An enemy never hears its own noise.
   surface?: 'gravel' | 'concrete' | 'wood', // footstep playback
-  pace?: 'walk' | 'slow-walk',             // footstep playback
+  pace?: 'walk' | 'crouch-walk' | 'slow-walk', // footstep playback
   hitActorId?: string,            // actor struck by this player shot, if any
   openingSpeed?: 1.4                     // door-open playback, radians per second
 }
@@ -433,7 +433,7 @@ listens for "I heard something at X" and reacts.
 ```
 
 Loudness values live in `config/audio.js` (gunshot loud, suppressed quiet, slow-walk
-quieter than walk, door-kick very loud). Tuning these *is* tuning the stealth game.
+quieter than crouch-walk, crouch-walk quieter than walk, door-kick loud). Tuning these *is* tuning the stealth game.
 The `door-open` sound is the quiet latch/swing sound for both opening and closing. For the
 direction of the transition, listen to `door-changed` and read its `open` flag.
 The optional surface, pace, and opening speed fields affect playback. The audio player
@@ -441,8 +441,10 @@ uses the radius to recognize legacy slow-walk events when pace is absent. Player
 publish the playback cue through `shot-fired`. `shot-resolved` produces the matching
 hearing event with `source: 'player'` after damage. A hit interrupts an active call,
 and the struck guard cannot start a call from that round. Escorted hostages emit footstep events with their own ID as
-the source. Their configured loudness multiplier applies to both walk and slow-walk.
-A lagging escort uses the configured hurry pace and additional loudness multiplier.
+the source. Their configured loudness multiplier applies to every gait. They follow
+the player's measured grounded speed and retain the last moving pace while catching
+up after the player stops. A lagging escort uses the configured hurry cap and additional
+loudness multiplier.
 
 **Planned.** Add `'takedown'` to `SoundEvent.type`. Lethal and non-lethal
 takedowns emit a quiet sound at the action position with its emitter as `source`.

@@ -1,5 +1,6 @@
 // A freed hostage follows on the existing ground nav grid. All movement and sound are fixed-step.
 import { circleOverlapsBox, pushOut, raycast } from '../world/collision.js';
+import { footstepPace, footstepScale } from '../player/footsteps.js';
 import { hasLineOfSight, inCone, yawTo } from './ai/perception.js';
 
 export function createHostageEscort({ world, nav, doors, events, audio, tuning }) {
@@ -28,6 +29,10 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
 
   function update(hostage, player, slow, dt) {
     const escort = routes.get(hostage);
+    const gait = footstepPace(player, slow);
+    if (player.onGround && !player.vault && player.speed >= audio.footstepMinSpeed) {
+      escort.playerPace = { speed: player.speed, gait };
+    }
     const pos = hostage.position;
     const inDoorway = doors.list.some(door => circleOverlapsBox(pos.x, pos.z, tuning.doorwayClearance, door.box));
     const standoff = inDoorway ? tuning.doorwayFollowDistance : tuning.followDistance;
@@ -56,7 +61,8 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
     const { walkSpeed, slowWalkSpeed, crouchSpeedScale } = player.stats.move;
     const hurrying = Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z) >
       tuning.followDistance + tuning.catchUpMargin;
-    const basePace = (slow ? slowWalkSpeed : walkSpeed) * (player.crouched ? crouchSpeedScale : 1);
+    const stancePace = (slow ? slowWalkSpeed : walkSpeed) * (player.crouched ? crouchSpeedScale : 1);
+    const basePace = escort.playerPace?.speed ?? stancePace;
     const pace = hurrying ? Math.min(basePace * tuning.catchUpPaceScale, walkSpeed * tuning.catchUpWalkCap) : basePace;
     const step = Math.min(pace * dt, distance - (direct ? standoff : 0));
     if (step <= 0) return;
@@ -86,12 +92,13 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
     escort.walked += walked;
     if (escort.walked < audio.footstepStride) return;
     escort.walked -= audio.footstepStride;
+    const stepPace = escort.playerPace?.gait ?? gait;
     events.emit('sound', {
       position: { ...pos },
-      loudness: audio.loudness.footstep * audio.hostageFootstepLoudnessScale * (slow ? audio.slowWalkFootstepScale : 1) * (hurrying ? audio.hostageHurryLoudnessScale : 1),
+      loudness: audio.loudness.footstep * audio.hostageFootstepLoudnessScale * footstepScale(audio, stepPace) * (hurrying ? audio.hostageHurryLoudnessScale : 1),
       type: 'footstep',
       source: hostage.id,
-      pace: slow ? 'slow-walk' : 'walk',
+      pace: stepPace,
     });
   }
 

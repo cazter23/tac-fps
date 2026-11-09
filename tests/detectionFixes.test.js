@@ -161,3 +161,43 @@ test('Alarm spreads guards across hunt and hold positions, and a stale report ex
   assert.equal(g.missionRunner.alertLevel, 'alarm');
   assert.ok(g.enemies.list.every(e => planarDistance(e.compoundOrder.position, hostagePosition) < 4));
 });
+
+test('actual footsteps report walk, crouch-walk, and slow-walk in loudness order', () => {
+  const sounds = [];
+  for (const [index, action] of [null, 'crouch', 'slow-walk'].entries()) {
+    const g = scenario([]);
+    g.events.on('sound', sound => sounds.push(sound));
+    g.input.hold('move-forward');
+    if (action) g.input.hold(action);
+    for (let tick = 0; tick < 180 && sounds.length === index; tick++) step(g);
+  }
+  assert.deepEqual(sounds.map(sound => sound.pace), ['walk', 'crouch-walk', 'slow-walk']);
+  assert.ok(sounds[0].loudness > sounds[1].loudness);
+  assert.ok(sounds[1].loudness > sounds[2].loudness);
+});
+
+test('the escort matches measured crouch pace, then closes the gap after the player stops', () => {
+  const g = scenario([], { configure: mission => {
+    mission.civilianSpawns = [{ id: 'hostage-1', role: 'hostage', position: { x: 0, y: 0, z: -1 } }];
+  } });
+  const [hostage] = g.civilians.list;
+  g.input.tap('interact');
+  step(g);
+  assert.equal(hostage.state, 'escort');
+  g.input.hold('move-back');
+  g.input.hold('crouch');
+  const sounds = [];
+  g.events.on('sound', sound => { if (sound.source === hostage.id) sounds.push(sound); });
+  for (let tick = 0; tick < 180 && !sounds.length; tick++) step(g);
+  assert.equal(sounds[0]?.pace, 'crouch-walk');
+  const before = hostage.position.z;
+  step(g, 20);
+  assert.ok(Math.abs(hostage.position.z - before - g.player.speed * g.dt * 20) < 1e-6);
+  g.input.releaseAll();
+  g.player.pos.z += 0.5;
+  step(g);
+  const gap = g.player.pos.z - hostage.position.z;
+  run(g, 1);
+  assert.ok(g.player.pos.z - hostage.position.z < gap);
+  assert.ok(Math.abs(g.player.pos.z - hostage.position.z - g.config.enemies.hostageEscort.followDistance) < 0.01);
+});

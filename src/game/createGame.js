@@ -164,6 +164,7 @@ export function createGame({
     restart() {
       g.missionRunner?.dispose();
       player.respawn(spawn);
+      footsteps.reset();
       recoil.reset();
       weapons.primary.reset();
       weapons.secondary?.reset();

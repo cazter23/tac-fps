@@ -65,7 +65,8 @@ function soundCue(event) {
     const surface = ['gravel', 'concrete', 'wood'].includes(event.surface) ? event.surface : 'concrete';
     const legacySlow = event.loudness === audio.loudness.footstep * audio.slowWalkFootstepScale;
     const pace = event.pace ?? (legacySlow ? 'slow-walk' : 'walk');
-    return { id: `footstep-${surface}-${pace === 'slow-walk' ? 'slow-walk' : 'walk'}`, position };
+    const quiet = pace === 'slow-walk' || pace === 'crouch-walk';
+    return { id: `footstep-${surface}-${quiet ? 'slow-walk' : 'walk'}`, position };
   }
   if (Object.hasOwn(soundCues, type)) return { id: soundCues[type], position, openingSpeed };
 }
