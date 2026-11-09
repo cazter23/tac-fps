@@ -1,7 +1,12 @@
+import { alertLevels } from '../stealth/alert.js';
+
 export function createRunStats(events, { missionId, objectives: definitions, now }) {
   const startTime = now();
   const objectives = structuredClone(definitions);
   const civilianDeaths = new Set();
+  const enemyDeaths = new Set();
+  let nonLethalTakedowns = 0;
+  let peakAlert = 'unaware';
   let shotsFired = 0;
   let hits = 0;
   let timeSeconds;
@@ -20,6 +25,14 @@ export function createRunStats(events, { missionId, objectives: definitions, now
     events.on('actor-hit', () => { hits += 1; }),
     events.on('entity-died', ({ entity, kind }) => {
       if (kind === 'civilian') civilianDeaths.add(entity);
+      if (kind === 'enemy') enemyDeaths.add(entity);
+    }),
+    events.on('takedown', ({ entity, lethal }) => {
+      if (lethal) enemyDeaths.add(entity);
+      else nonLethalTakedowns += 1;
+    }),
+    events.on('alert-changed', ({ level }) => {
+      if (alertLevels.indexOf(level) > alertLevels.indexOf(peakAlert)) peakAlert = level;
     }),
     events.on('objective-changed', ({ id, state }) => {
       const objective = objectives.find(objective => objective.id === id);
@@ -39,6 +52,11 @@ export function createRunStats(events, { missionId, objectives: definitions, now
         shotsFired,
         hits,
         civiliansKilled: civilianDeaths.size,
+        kills: enemyDeaths.size,
+        nonLethalTakedowns,
+        peakAlert,
+        ghost: outcome === 'success' && peakAlert !== 'alarm',
+        strictGhost: outcome === 'success' && peakAlert === 'unaware',
         objectives: structuredClone(objectives),
         outcome,
       };
