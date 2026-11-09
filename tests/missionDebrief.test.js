@@ -72,7 +72,7 @@ test('scores a full successful debrief from the mission event sequence', () => {
   assert.deepEqual(playRescue({ playerDies: false }), {
     missionId: 'rescue-01', outcome: 'success', timeSeconds: 150,
     shotsFired: 2, hits: 1, accuracy: 0.5, civiliansKilled: 0,
-    objectiveClean: true, currencyEarned: 350,
+    objectiveClean: true, currencyEarned: 300,
     kills: 2, killedEntities: ['guard-1', 'guard-2'], nonTargetKills: 2, nonLethalTakedowns: 2, peakAlert: 'unaware', ghost: true, strictGhost: true,
   });
 });

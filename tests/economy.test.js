@@ -3,6 +3,8 @@ import test from 'node:test';
 import { contractPool } from '../src/config/contracts.js';
 import { missions } from '../src/config/missions/index.js';
 import { progression } from '../src/config/progression.js';
+import { createEventBus } from '../src/game/events.js';
+import { createRunStats } from '../src/mission/runStats.js';
 import { generateContractBoard } from '../src/progression/contracts.js';
 import { purchaseIntel, restockConsumable, settleContract } from '../src/progression/economy.js';
 import { quoteIntel, resolveIntelPackage } from '../src/progression/intel.js';
@@ -60,11 +62,9 @@ test('civilian casualty deductions are itemized, scale from base pay, and protec
   }
 });
 
-test('the debrief displays the casualty deduction as its own signed invoice line', t => {
+test('the debrief separates time and accuracy from the invoice and itemizes the casualty deduction', t => {
   const before = fresh();
   const contract = offer(before);
-  const debrief = result(contract, { civiliansKilled: 1, objectiveClean: false });
-  const settlement = settleContract(before, debrief, contract, carry());
 
   globalThis.document = {
     createElement: tag => ({
@@ -73,12 +73,74 @@ test('the debrief displays the casualty deduction as its own signed invoice line
     }),
   };
   t.after(() => { delete globalThis.document; });
-  const screen = createDebriefScreen(debrief, settlement, [], {}, {});
-  const headingIndex = screen.children.findIndex(node => node.textContent === 'Contract invoice');
-  const invoice = screen.children[headingIndex + 1];
-  const row = invoice.children.find(node => node.children[0].textContent === 'Civilian casualty penalty');
-  assert.equal(row.children[1].textContent, '-75');
+  const displayedRows = list => Object.fromEntries(
+    list.children.map(({ children: [label, value] }) => [label.textContent, value.textContent]),
+  );
+  for (const [timeSeconds, shotsFired, hits, duration, accuracy] of [
+    [400, 0, 0, '6m 40s', '0%'],
+    [150, 0, 0, '2m 30s', '0%'],
+    [400, 10, 8, '6m 40s', '80%'],
+  ]) {
+    const debrief = scoreRun({
+      missionId: contract.missionId, timeSeconds, shotsFired, hits, civiliansKilled: 1,
+      objectives: [{ state: 'complete' }],
+    });
+    const settlement = settleContract(before, debrief, contract, carry());
+    const screen = createDebriefScreen(debrief, settlement, [], {}, {});
+    const statsIndex = screen.children.findIndex(node => node.textContent === 'Run statistics');
+    const invoiceIndex = screen.children.findIndex(node => node.textContent === 'Contract invoice');
+    assert.ok(statsIndex >= 0 && statsIndex < invoiceIndex);
+    const stats = displayedRows(screen.children[statsIndex + 1]);
+    const invoice = displayedRows(screen.children[invoiceIndex + 1]);
+    assert.equal(stats['Time in operation'], duration);
+    assert.equal(stats.Accuracy, accuracy);
+    assert.equal(invoice['Performance award'], 200);
+    assert.equal(invoice['Civilian casualty penalty'], '-75');
+    assert.equal(invoice['Credits earned'], 625);
+  }
 });
+
+for (const [name, peakAlert, killGuards, civiliansKilled, timeSeconds, shotsFired, performance, stealth, penalty, total] of [
+  ['no-shot strict ghost', 'unaware', false, 0, 600, 0, 300, 200, 0, 1000],
+  ['strict ghost who kills every guard unseen', 'unaware', true, 0, 240, 9, 300, 200, 0, 1000],
+  ['Suspicious with no kills', 'suspicious', false, 0, 600, 0, 300, 125, 0, 925],
+  ['Alarm', 'alarm', true, 0, 240, 15, 300, 0, 0, 800],
+  ['Alarm with a civilian casualty', 'alarm', true, 1, 240, 15, 200, 0, 75, 625],
+]) {
+  test('scores and settles a successful ' + name, () => {
+    const before = fresh();
+    const contract = offer(before);
+    const mission = missions[contract.missionId];
+    const bus = createEventBus();
+    let now = 0;
+    const stats = createRunStats(bus, { missionId: mission.id, objectives: mission.objectives, now: () => now });
+
+    if (peakAlert !== 'unaware') bus.emit('alert-changed', { level: peakAlert });
+    for (let shot = 0; shot < shotsFired; shot++) bus.emit('shot-fired');
+    if (killGuards) {
+      for (const { id } of mission.enemySpawns) {
+        bus.emit('actor-hit');
+        bus.emit('entity-died', { entity: id, kind: 'enemy' });
+      }
+    }
+    if (civiliansKilled) {
+      bus.emit('actor-hit');
+      bus.emit('entity-died', { entity: 'civilian-1', kind: 'civilian' });
+    }
+    for (const { id } of mission.objectives) bus.emit('objective-changed', { id, state: 'complete' });
+    now = timeSeconds;
+    bus.emit('mission-ended', { outcome: 'success' });
+
+    const debrief = scoreRun(stats.snapshot);
+    const { invoice } = settleContract(before, debrief, contract, carry());
+    assert.equal(debrief.ghost, peakAlert !== 'alarm');
+    assert.equal(debrief.strictGhost, peakAlert === 'unaware');
+    assert.equal(invoice.performanceAward, performance);
+    assert.equal(invoice.stealthBonus, stealth);
+    assert.equal(invoice.civilianPenalty, penalty);
+    assert.equal(invoice.total, total);
+  });
+}
 
 test('ordinary failure pays zero and spends all carried consumables while keeping permanent gear', () => {
   const before = unlockGear(profileWithStock(), 'rangefinder');

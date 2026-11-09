@@ -12,9 +12,13 @@ baseline. The approved gear design adds limited, paid hit protection through arm
 
 ### Money
 
-Contracts pay out through the debrief invoice. A civilian casualty forfeits the
-clean bonus. On success, each civilian killed adds 15% of base pay to the
-itemized casualty deduction, capped at the unpaid balance to protect the deposit.
+Contracts pay out through the debrief invoice. The performance award pays 200 credits
+for success plus a 100-credit clean bonus when no civilians were killed. Elapsed time
+and accuracy appear in the run statistics only. On success, each civilian killed
+adds 15% of base pay to the itemized casualty deduction, capped at the unpaid balance
+to protect the deposit. Separate [stealth bonuses](stealth.md#current-implementation)
+reward staying below Alarm and qualifying non-lethal takedowns. Guard kills do not
+affect ghost eligibility.
 Money drains through the following purchases.
 
 - **Weapons & attachments** — permanent unlocks once bought.
@@ -92,8 +96,9 @@ The v4 profile saves faction trust, per-unit stock, individual intel receipts, e
 losses, and career stats alongside balance, ownership, and completed missions. Existing
 v3 intel purchases migrate to four receipts with their original disclosures and total cost. The operations
 room gates offers on distinct clean clears and faction trust. Its Graybox Rescue
-debrief settles the live contract and records trust and career changes. Gadgets and
-perks can still be awarded by milestones. Weighted reputation, the faction
+debrief settles the live contract with the objective-based performance award and
+records trust and career changes. Gadgets and perks can still be awarded by
+milestones. Weighted reputation, the faction
 tradecraft catalog, and per-mission perk slots remain planned.
 
 See [ProgressionState](../CONTRACTS.md#progressionstate-the-saved-profile),

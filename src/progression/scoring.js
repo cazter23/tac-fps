@@ -22,10 +22,8 @@ export function scoreRun({
     && required.every(objective => objective.state === 'complete');
   const accuracy = shotsFired === 0 ? 0 : hits / shotsFired;
   const objectiveClean = success && civiliansKilled === 0;
-  const timeBonus = scoring.maxTimeBonus * Math.max(0, 1 - timeSeconds / scoring.timeBonusWindowSeconds);
   const reward = success
-    ? scoring.successReward + scoring.maxAccuracyBonus * accuracy + timeBonus
-      + (objectiveClean ? scoring.cleanBonus : 0)
+    ? scoring.successReward + (objectiveClean ? scoring.cleanBonus : 0)
     : scoring.failedReward;
 
   const eliminationTargets = new Set(objectives
