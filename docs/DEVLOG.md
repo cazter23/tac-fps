@@ -13,6 +13,37 @@ Format:
 
 ---
 
+## 2026-11-08 — Recon tags, mission HUD, and night vision (Codex)
+
+- Done. Merged `main` into `ui-logic`, which was already up to date. Added
+  mission-scoped drone tags with spotted and identified levels, a six-tag cap,
+  and observation thresholds of 0.5 and 1.5 seconds. Tags clear on entity
+  death. Black Current requires identifying the commander before neutralizing
+  him. Added the snapshot-driven DOM HUD, its standalone demo, and the CSS
+  night-vision tint and grain. All 80 tests and the production build passed
+  before each commit. Checked the built demo in Chromium at desktop and 360px
+  widths, including marker upgrades and removal and toggling night vision.
+- Next. The core runner can create one tag registry per run, activate objectives
+  before recon, and forward tag and death events to the objective tracker.
+  Pass continuous visible observation time to the registry, project live tag
+  positions into `HudState.tagMarkers`, and call `hud.setNightVision(enabled)`
+  when the active night-vision mode changes.
+- Half-finished / watch out. The demo plays fake snapshots. Live observation,
+  projection, input, and HUD mounting belong to the core integration. The
+  registry retains the position where the tag was placed or upgraded. Use
+  the entity's current position for live marker projection.
+- Shared files touched. `docs/CONTRACTS.md` defines `TagState`, updates the
+  `tag-placed` payload, and adds `HudState` and the HUD mounting and toggle
+  API. `src/config/recon.js` sets capacity and observation times.
+  `src/config/missions/hvt-01.js` adds the required identification objective.
+  `src/config/uiPreview.js` holds demo snapshots and timing. `AGENTS.md`
+  adds the recon model to this lane. `vite.config.js` builds the demo entry.
+  `docs/DEVLOG.md` records the handoff.
+- Try it. Run `npm run dev` and open `/src/ui/hud-demo.html` on the Vite URL.
+  Use **Next snapshot** to step through spotting, identification, and marker
+  removal. Use **Play** to resume and **Night vision** to toggle the overlay.
+  Run `node --test tests/tagging.test.js` to exercise recon and the HVT objective.
+
 ## 2026-11-08 — Gear, perks, and deployment checks (Codex)
 
 - Done. Confirmed `ui-logic` and ran the merge from `main`, which was already up to date.

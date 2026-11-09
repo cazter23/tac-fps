@@ -39,9 +39,12 @@ body {
 }
 
 .preview button:hover, .preview button:focus-visible { border-color: #cdeba4; }
+.preview button[aria-pressed="true"] { background: #32462b; border-color: #cdeba4; }
 
 .preview__stage {
   position: relative;
+  width: 100%;
+  box-sizing: border-box;
   overflow: hidden;
   margin-top: 1.2rem;
   min-height: 24rem;

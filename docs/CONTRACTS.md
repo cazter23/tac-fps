@@ -193,6 +193,12 @@ Include only markers in that area, with one marker per entity ID. The HUD places
 markers at the supplied coordinates, including through-wall markers when the
 producer includes them.
 
+Mount the HUD with `const hud = mountHud(host)` from `ui/hud.js`. The host must
+be a positioned DOM element sized to the game view. Call `hud.update(hudState)`
+to refresh the display. Call `hud.setNightVision(enabled)` with a boolean to
+toggle the CSS tint and grain across the view. The overlay sits below the HUD
+readouts and markers and leaves input to the game.
+
 ## Loadout
 
 Produced by: the loadout UI. Consumed by: the mission runner (what the player spawns with).
