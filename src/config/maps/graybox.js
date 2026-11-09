@@ -15,12 +15,10 @@ export const graybox = {
       archetype: 'guard',
       position: { x: 25, y: 0, z: -10 },
       yaw: Math.PI / 2,
-      patrolRoute: [{ x: 18, y: 0, z: -10 }, { x: 18, y: 0, z: 0 }],
     }, {
       archetype: 'guard',
       position: { x: 27, y: 0, z: -10 },
       yaw: Math.PI / 2,
-      patrolRoute: [{ x: 17, y: 0, z: -10 }, { x: 17, y: 0, z: 3 }],
     }],
   },
 

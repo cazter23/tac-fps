@@ -9,13 +9,44 @@
 import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.js';
 import { createEnemy } from './enemy.js';
 import { perceiveTarget } from './ai/perception.js';
-import { stepEnemy, hearSound } from './ai/stateMachine.js';
+import { stepEnemy, hearSound, setCompoundOrder } from './ai/stateMachine.js';
 import { hearersOf } from '../sound/soundModel.js';
 import { applyAimError, dirBetween } from './ai/aim.js';
 import { pushOut, circleOverlapsBox } from '../world/collision.js';
 
 export function createEnemyManager({ world, events, rng, defs, player, civilians, allocateActorId, nav = null, doors = null }) {
   const list = [];
+  let alertLevel = 'unaware';
+  let causePosition;
+  let lastKnownPlayer;
+
+  function syncOrder(e) {
+    if (!e.alive) return;
+    if (alertLevel === 'unaware') {
+      if (e.compoundOrder) setCompoundOrder(e, null);
+      return;
+    }
+
+    if (e.state === 'engage') return;
+    const position = alertLevel === 'alarm'
+      ? lastKnownPlayer ?? civilians.list.find(c => c.alive && c.role === 'hostage')?.position ?? causePosition
+      : causePosition;
+    if (!position) return;
+    const { compoundAlert } = e.def;
+    const prior = e.compoundOrder;
+    if (prior?.level === alertLevel && Math.hypot(position.x - prior.position.x, position.z - prior.position.z)
+      < compoundAlert.retargetDistance) return;
+    setCompoundOrder(e, {
+      level: alertLevel, position: { ...position },
+      speedScale: alertLevel === 'alarm' ? compoundAlert.alarmSpeedScale : compoundAlert.suspiciousSpeedScale,
+    });
+  }
+
+  events.on('alert-changed', ({ level, position }) => {
+    alertLevel = level;
+    causePosition = position;
+    for (const e of list) syncOrder(e);
+  });
 
   const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
 
@@ -91,6 +122,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
       if (!def) throw new Error(`unknown enemy archetype: ${archetype}`);
       const e = createEnemy({ id: allocateActorId(archetype, id), def, position, yaw, patrolRoute });
       list.push(e);
+      syncOrder(e);
       events.emit('enemy-spawned', { enemy: e });
       return e;
     },
@@ -98,6 +130,12 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     clear() {
       for (const e of list) events.emit('enemy-removed', { enemy: e });
       list.length = 0;
+    },
+
+    resetAlert() {
+      alertLevel = 'unaware';
+      causePosition = undefined;
+      lastKnownPlayer = undefined;
     },
 
     alive: () => list.filter((e) => e.alive),
@@ -113,6 +151,8 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
         const seen = player.alive()
           ? perceiveTarget({ raycast, eye: e.eye(), yaw: e.yaw, vision: e.def.vision, points })
           : null;
+        if (seen) lastKnownPlayer = { ...seen.point };
+        syncOrder(e);
         stepEnemy(e, seen, actions, dt);
       }
     },
@@ -123,8 +163,12 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
   events.on('sound', (sound) => {
     const listeners = list.filter((e) => e.alive && e.id !== sound.source);
     for (const { enemyId, position } of hearersOf(sound, listeners)) {
-      const reacted = hearSound(list.find((e) => e.id === enemyId), position);
-      if (reacted && sound.type === 'gunshot') events.emit('unsuppressed-shot-reacted', { entity: enemyId });
+      const e = list.find(guard => guard.id === enemyId);
+      if (e.compoundOrder && sound.type !== 'gunshot') continue;
+      if (e.compoundOrder?.level === 'alarm') continue;
+      if (hearSound(e, position) && sound.type === 'gunshot') {
+        events.emit('unsuppressed-shot-reacted', { entity: enemyId, position });
+      }
     }
   });
 

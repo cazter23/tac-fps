@@ -159,6 +159,7 @@ export function createGame({
       doors.reset();
       g.health.hp = g.health.max;
       enemies.clear();
+      enemies.resetAlert();
       civilians.clear();
       g.state = 'playing';
       startMission();

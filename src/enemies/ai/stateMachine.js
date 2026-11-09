@@ -70,14 +70,14 @@ export function stepEnemy(e, seen, actions, dt) {
         beginSearch(e);
         break;
       }
-      const result = walkTo(e, e.heardAt, { speed: def.moveSpeed, arrive: def.hearing.arriveRadius, snap: def.nav.investigateSnap }, actions, dt);
+      const result = walkTo(e, e.heardAt, { speed: def.moveSpeed * (e.compoundOrder?.speedScale ?? 1), arrive: def.hearing.arriveRadius, snap: def.nav.investigateSnap }, actions, dt);
       if (result !== 'moving') beginSearch(e);   // got there, or there is no way there
       break;
     }
     case 'search': {
       const h = def.hearing;
       e.yaw = e.searchYaw + Math.sin((e.stateTime / h.lookSeconds) * 2 * Math.PI * h.lookSweeps) * h.lookSweep;
-      if (e.stateTime >= h.lookSeconds) setState(e, e.route ? 'patrol' : 'idle');
+      if (e.stateTime >= h.lookSeconds && !e.compoundOrder) setState(e, e.route ? 'patrol' : 'idle');
       break;
     }
     case 'patrol':
@@ -85,6 +85,18 @@ export function stepEnemy(e, seen, actions, dt) {
       break;
     default:
       break;   // idle: stands and watches
+  }
+}
+
+export function setCompoundOrder(e, order) {
+  const hadOrder = e.compoundOrder;
+  e.compoundOrder = order;
+  if (e.state === 'engage') return;
+  if (order) {
+    e.heardAt = order.position;
+    setState(e, 'investigate');
+  } else if (hadOrder) {
+    setState(e, e.route ? 'patrol' : 'idle');
   }
 }
 
