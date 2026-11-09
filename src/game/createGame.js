@@ -7,7 +7,7 @@ import { nullInput } from '../core/input.js';
 import { createRng, dirFromYawPitch, forwardFromYaw } from '../core/math.js';
 import { fitsAt, raycast, supportHeight } from '../world/collision.js';
 import { hasLineOfSight, yawTo } from '../enemies/ai/perception.js';
-import { createPlayerHealth, wirePlayerHealth } from '../player/health.js';
+import { createPlayerHealth, onPlayerDown, wirePlayerHealth } from '../player/health.js';
 import { buildWorld } from '../world/blocks.js';
 import { createPlayerStats } from '../player/stats.js';
 import { createPlayerController } from '../player/controller.js';
@@ -44,7 +44,14 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
       return { x: v.x, y: v.y, z: v.z };
     },
     torso: () => ({ x: player.pos.x, y: player.pos.y + player.height() * 0.6, z: player.pos.z }),
-    body: () => ({ x: player.pos.x, z: player.pos.z, r: player.stats.body.radius, y0: player.pos.y, y1: player.pos.y + player.height() }),
+    hitVolumes() {
+      const head = playerTarget.head();
+      const r = player.stats.body.headRadius;
+      return [
+        { x: player.pos.x, z: player.pos.z, r: player.stats.body.radius, y0: player.pos.y, y1: player.pos.y + player.height() },
+        { x: head.x, z: head.z, r, y0: head.y - r, y1: head.y + r },
+      ];
+    },
   };
   const stats = player.stats;
   // Bodies a swinging door must not push through: you and every living enemy.
@@ -165,6 +172,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
       for (const system of systems) {
         if (g.state === 'dead' && system !== enemies && system !== doors) continue;   // dead: only the world carries on
         system.update(g, dt);
+        if (system === player && player.pos.y < config.game.killPlaneY) onPlayerDown(g, 'out-of-bounds');
       }
       g.input.endTick();
       g.tick += 1;

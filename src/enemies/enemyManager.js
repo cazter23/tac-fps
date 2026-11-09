@@ -5,7 +5,7 @@
 // `doors` (optional, world/door.js) lets them open shut doors on their way.
 // `player` is a small adapter so the manager never depends on the player controller:
 //   alive() -> bool            head() / torso() -> {x,y,z} points enemies try to see (head is the
-//   leaned eye, so peeking a corner shows it)     body() -> { x, z, r, y0, y1 } the hit cylinder
+//   leaned eye, so peeking a corner shows it)     hitVolumes() -> { x, z, r, y0, y1 }[]
 import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.js';
 import { createEnemy } from './enemy.js';
 import { perceiveTarget } from './ai/perception.js';
@@ -21,7 +21,7 @@ export function createEnemyManager({ world, events, rng, defs, player, nav = nul
   const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
 
   const actions = {
-    fire: (e) => shoot(e),
+    fire: shoot,
     // A route (waypoints) from where the enemy stands to `goal`, or null if there is none.
     path: (e, goal, snap) => (nav ? nav.findPath(e.position, goal, { snap, openDoors: !!doors }) : [{ x: goal.x, z: goal.z }]),
     // A door not yet open enough to walk through, close ahead along (dirX, dirZ).
@@ -48,13 +48,16 @@ export function createEnemyManager({ world, events, rng, defs, player, nav = nul
     },
   };
 
-  function shoot(e) {
+  function shoot(e, point) {
     const f = e.def.fire;
     const origin = e.eye();
-    const dir = applyAimError(dirBetween(origin, player.torso()), f.aimError, rng);
+    const dir = applyAimError(dirBetween(origin, point), f.aimError, rng);
     const wall = raycast(origin, dir, f.range);
-    const b = player.body();
-    const body = rayVsCylinder(origin, dir, b.x, b.z, b.r, b.y0, b.y1, wall ? wall.t : f.range);
+    let body = null;
+    for (const b of player.hitVolumes()) {
+      const hit = rayVsCylinder(origin, dir, b.x, b.z, b.r, b.y0, b.y1, body?.t ?? wall?.t ?? f.range);
+      if (hit) body = hit;
+    }
     let end;
     if (body) {
       end = body.point;
@@ -91,11 +94,11 @@ export function createEnemyManager({ world, events, rng, defs, player, nav = nul
     hitTargets: () => list.filter((e) => e.alive),
 
     update(g, dt) {
-      const playerAlive = player.alive();
-      const points = playerAlive ? [player.head(), player.torso()] : [];
+      // Prefer the torso when visible and use the leaned head when it is the only target.
+      const points = player.alive() ? [player.torso(), player.head()] : [];
       for (const e of list) {
         if (!e.alive) continue;
-        const seen = playerAlive
+        const seen = player.alive()
           ? perceiveTarget({ raycast, eye: e.eye(), yaw: e.yaw, vision: e.def.vision, points })
           : null;
         stepEnemy(e, seen, actions, dt);

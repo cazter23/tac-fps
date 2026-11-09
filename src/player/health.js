@@ -14,6 +14,7 @@ export function createPlayerHealth(max) {
 // R restarts (g.restart()). Announces 'player-died' once.
 export function onPlayerDown(g, cause) {
   if (g.state === 'dead') return;
+  g.health.hp = 0;
   g.state = 'dead';
   g.events.emit('player-died', { cause });
   g.events.emit('entity-died', { entity: 'player' });

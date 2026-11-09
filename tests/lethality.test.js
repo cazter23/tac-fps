@@ -151,3 +151,33 @@ test('debug spawn: ahead of the player on open ground, facing away or at them, n
   g.debug.clearEnemies();
   assert.equal(g.enemies.list.length, 0);
 });
+
+test('falling off the graybox ends the attempt and reload restarts it', () => {
+  const input = createScriptedInput();
+  const g = makeHeadlessGame({ input });
+  const causes = [];
+  g.events.on('player-died', ({ cause }) => causes.push(cause));
+  input.hold('move-back');
+  run(g, 14);
+  assert.equal(g.state, 'dead');
+  assert.equal(g.health.hp, 0);
+  assert.deepEqual(causes, ['out-of-bounds']);
+  input.releaseAll();
+  input.tap('reload');
+  step(g);
+  assert.equal(g.state, 'playing');
+  assert.equal(g.player.pos.z, g.world.map.playerSpawn.z);
+});
+
+test('a guard can hit a leaned head when the torso is behind cover', () => {
+  const { g, input } = setup({
+    walls: [{ x1: -10, z1: -0.45, x2: 0.25, z2: -0.45, height: 3, thickness: 0.1 }],
+    tweak: (cfg) => { cfg.enemies.guard.fire.aimError = 0; },
+  });
+  g.enemies.spawn({ position: { x: 0.38, z: -4 }, yaw: Math.PI });
+  run(g, 1);
+  assert.equal(g.health.hp, g.health.max);
+  input.hold('lean-right');
+  run(g, 2);
+  assert.equal(g.state, 'dead');
+});
