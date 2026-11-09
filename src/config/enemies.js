@@ -52,4 +52,21 @@ export const enemies = {
       lookSweep: 0.9,          // radians each side of the arrival facing
     },
   },
+
+  // Civilians (enemies/civilian.js): unarmed, cower when it gets loud or they see you close up.
+  civilian: {
+    id: 'civilian',
+    health: 30,                // any bullet kills (pistol 60, rifle 100)
+    body: {
+      radius: 0.3,
+      height: 1.7,
+      eye: 1.55,
+    },
+    cowerHeight: 1.0,          // hit cylinder height when crouched: shots aimed at standing height go over
+    vision: {
+      fovDegrees: 140,
+      range: 7,                // only cowers at the sight of you when you are this close (and in view)
+    },
+    scaredBy: ['gunshot', 'suppressed-shot', 'door-kick'],   // SoundEvent types that send it to the floor (within their radius)
+  },
 };

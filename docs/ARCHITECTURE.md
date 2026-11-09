@@ -70,7 +70,7 @@ src/
   player/        controller.js (movement/lean/crouch/vault/stances + camera pose), stats.js
   weapons/       weaponState.js (ammo/cadence/reload, fires), hitscan.js, recoil.js, noise.js,
                  hitMarksView.js + viewModel.js (browser side)
-  enemies/       enemy.js, enemyManager.js, civilian.js, ai/perception.js, ai/stateMachine.js
+  enemies/       enemy.js, enemyManager.js, civilian.js, civilianManager.js (+ *View.js), ai/perception.js, ai/stateMachine.js
   world/         blocks.js (Map data → boxes), collision.js (rays, cylinder vs boxes), door.js,
                  worldView.js (browser side)
   drone/         drone.js (recon camera), tagging.js
