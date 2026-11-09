@@ -1,0 +1,73 @@
+body {
+  margin: 0;
+  background: #111713;
+  color: #edf2e8;
+  font: 1rem/1.4 system-ui, sans-serif;
+}
+
+.preview {
+  width: min(72rem, calc(100% - 2rem));
+  margin: clamp(1.25rem, 5vw, 4rem) auto;
+}
+
+.preview__header, .preview__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.preview__eyebrow, .preview__legend {
+  color: #a9b8ad;
+  font: 0.78rem/1.4 ui-monospace, monospace;
+}
+
+.preview__eyebrow { margin: 0; text-transform: uppercase; letter-spacing: 0.13em; }
+.preview h1 { margin: 0.25rem 0 0; font-size: clamp(1.8rem, 5vw, 3.25rem); line-height: 1; }
+
+.preview__controls { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.preview button {
+  background: #202c23;
+  border: 1px solid #536256;
+  border-radius: 0.3rem;
+  color: #edf2e8;
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.preview button:hover, .preview button:focus-visible { border-color: #cdeba4; }
+
+.preview__stage {
+  position: relative;
+  overflow: hidden;
+  margin-top: 1.2rem;
+  min-height: 24rem;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #536256;
+  border-radius: 0.4rem;
+  background: linear-gradient(#222d33, #57615a 58%, #202923 58%);
+}
+
+.preview__terrain {
+  position: absolute;
+  inset: 59% 0 0;
+  background: repeating-linear-gradient(170deg, transparent 0 2rem, #78827222 2.05rem 2.1rem);
+}
+
+.preview__building {
+  position: absolute;
+  inset: 34% 13% 27% 26%;
+  background: #2d3732;
+  clip-path: polygon(0 43%, 23% 43%, 23% 26%, 54% 0, 100% 26%, 100% 100%, 0 100%);
+}
+
+.preview__building::after {
+  content: '';
+  position: absolute;
+  inset: 39% 10% 0 30%;
+  background: repeating-linear-gradient(90deg, #17201d 0 8%, transparent 8% 29%);
+  clip-path: inset(0 0 58% 0);
+}

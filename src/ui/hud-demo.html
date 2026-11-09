@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Tac FPS · HUD Preview</title>
+    <link rel="stylesheet" href="./hudPreview.css">
+    <script type="module" src="./hudPreview.js"></script>
+  </head>
+  <body>
+    <main class="preview">
+      <header class="preview__header">
+        <div>
+          <p class="preview__eyebrow">Tac FPS / Interface preview</p>
+          <h1>Mission HUD</h1>
+        </div>
+        <div class="preview__controls">
+          <button id="hud-pause" type="button">Pause</button>
+          <button id="hud-next" type="button">Next snapshot</button>
+        </div>
+      </header>
+      <div id="hud-stage" class="preview__stage">
+        <div class="preview__terrain" aria-hidden="true"></div>
+        <div class="preview__building" aria-hidden="true"></div>
+      </div>
+      <p class="preview__legend">Simulated mission snapshots <span>◇ Spotted &nbsp; ◆ Identified</span></p>
+    </main>
+  </body>
+</html>
