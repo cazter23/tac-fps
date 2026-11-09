@@ -150,6 +150,14 @@ Lives in `config/weapons.js`. Read by weapon state (3D core) and shown by the lo
 }
 ```
 
+## Player stats and perk effects
+
+Player stats use the nested shape of `config/feel.js`, with an optional top-level
+`flags` record for perk capabilities and modes. Perks in `config/progression.js`
+can define `statMultipliers` with the same section and stat keys as player stats,
+and `flags` with boolean or string values. Gadget entries in the same config have a
+`loadoutCost` in equipment points, separate from their currency purchase price.
+
 ## ProgressionState (the saved profile)
 
 Pure data, persisted (localStorage to start). Produced + consumed by `progression/*`;
