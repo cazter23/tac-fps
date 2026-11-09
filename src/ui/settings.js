@@ -62,6 +62,8 @@ function preferencesPanel(settings) {
     slider('mouseSensitivity', 'Mouse sensitivity', value => value.toFixed(4), snapshot, save),
     slider('fov', 'Field of view', value => `${value}°`, snapshot, save),
     slider('volume', 'Master volume', value => `${Math.round(value * 100)}%`, snapshot, save),
+    slider('effectsVolume', 'Effects volume', value => `${Math.round(value * 100)}%`, snapshot, save),
+    slider('ambienceVolume', 'Ambience volume', value => `${Math.round(value * 100)}%`, snapshot, save),
     element('label', { className: 'settings-check' }, invert, 'Invert mouse Y'),
     modeSelect('leanMode', 'Lean', snapshot, save),
     modeSelect('crouchMode', 'Crouch', snapshot, save),

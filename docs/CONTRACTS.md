@@ -469,6 +469,8 @@ are skipped. The caller supplies the perk IDs to apply.
   invertY: false,
   fov: 75,                         // vertical degrees
   volume: 1,                       // normalized master volume
+  effectsVolume: 1,                // normalized effects volume before master
+  ambienceVolume: 1,               // normalized ambience volume before master
   leanMode: 'hold' | 'toggle',
   crouchMode: 'hold' | 'toggle',
   keybindings: { reload: ['KeyT'] } // overrides by action, with ordered code lists
