@@ -13,6 +13,24 @@ Format:
 
 ---
 
+## 2026-11-09 — Design alignment (Codex)
+
+- Civilian casualties now cost client and Government trust. Contract settlement
+  itemizes the casualty deduction as 15% of base pay per civilian on success,
+  capped at the unpaid balance to protect deposits.
+- Audited the design status sections and recorded the gear and progression
+  handoff for rig capacity, faction-taught perks, and protection tuning.
+- Shared changes. Progression config adds the per-casualty trust losses and
+  their caps. Scoring config replaces the flat civilian deduction with a
+  base-pay fraction. CONTRACTS.md documents both rules and adds
+  `civilianPenalty` to the invoice contract.
+- 3D handoff. Wire the mission runner to compound alert and run stats. Supply
+  typed deaths, the outstanding guard and takedown events, and apply the
+  scheduled consequences in the live game.
+- Verified. The 314 headless tests cover trust scaling, payout caps, and the
+  signed invoice line. The production build succeeds with Vite's existing
+  game chunk-size warning.
+
 ## 2026-11-09 — Audit fixes (Codex)
 
 - Contract settlement pays ghost and non-lethal bonuses on base pay. The debrief
