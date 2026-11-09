@@ -121,8 +121,9 @@ news), intel overlays on the briefing map, the other environments, and all real 
 
 ## Not designed yet (brainstorm before building)
 
-Drone risk (heard? spotted? shot down? battery?), difficulty design (what makes tier 4 harder
-than tier 1 beyond guard count), the ending (does a career build to a payoff?), and the world's
+Drone risk (heard? spotted? shot down? battery?), contract-tier scaling (what makes a tier 4
+contract harder than tier 1 beyond guard count; the player difficulty setting is designed: task
+008), the ending (does a career build to a payoff?), and the world's
 specifics (power players, recurring names, the conspiracy).
 
 ---
@@ -139,8 +140,17 @@ building until the last phase's playtest says it's fun.
 | **2. Nightingale for real** | Brainstorm drone risk → MapGraph 3D builder (multi-floor, stairs) → drone recon phase → intel overlays on the briefing map | Nightingale is playable start to finish on its real map |
 | **3. Gear** | Operator slots (rig sets gadget slots), gunsmith, gadget use (flashbang, breaching charge, smoke), more weapons, armor and med kits (replacing the two-hit margin), NVGs | Two players can take the same mission with clearly different loadouts and play styles |
 | **4. Hub and progression** | Desk-scene hub (with AI art), faction perks, reputation, news ticker, intel archive, codename display | The between-missions loop feels like running a business |
-| **5. Content** | Brainstorm difficulty design → Proxy (research facility), Ledger (warehouse), Lullaby (residential) plus narrative fields; more tier-2 missions | Around eight standalone contracts across four environments |
-| **6. The long game** | World specifics, the ending, tier-3 faction arcs, soldiers v2 | Optional; the game is complete without it |
+| **5. Look and feel** | The art pass: restyle the map builder's look (materials, trims, roofs, windows, props: crates, vehicles, generators), low-poly rigged characters with walk, aim and death animations (readable guards, civilians and hostages), lighting and fog pass, flashlights, NVG polish | A screenshot of Nightingale at night looks like a game, not a prototype; guards and civilians read at a glance |
+| **6. Content** | Brainstorm contract-tier scaling → Proxy (research facility), Ledger (warehouse), Lullaby (residential) plus narrative fields; more tier-2 missions | Around eight standalone contracts across four environments |
+| **7. The long game** | World specifics, the ending, tier-3 faction arcs, soldiers v2 | Optional; the game is complete without it |
+
+**Two visual pieces come early**, because they're cheap and nothing will change under them:
+real gun models (task 009, any time after integration lands) and the hub art (generated with
+Gemini before its subscription ends around 2026-11-13; prompts in `docs/art/hub-art-prompts.md`).
+
+**Art direction:** stylized low-poly at night, not realism. Mood comes from lighting, fog,
+flashlight cones and NVG, not detail. Sources are code geometry plus free CC0 models (rules in
+`docs/ASSETS.md`); the budget is $0.
 
 Rough pace: the agents write code fast, so the real limit is your playtesting and tuning.
 Budget playtest time per phase, especially phase 1 (each archetype needs its own tuning
