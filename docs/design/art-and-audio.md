@@ -1,0 +1,29 @@
+# Art and audio
+
+Use stylized low-poly forms and night operations. Lighting does the work of
+setting silhouettes and mood. Keep cues legible during room clearing and reserve
+the quietest soundscape for time between jobs.
+
+- **3D gameplay: all code geometry.** Walls, floors, doors = boxes. Cover = composed primitives.
+  Enemies/civilians = capsule-and-box figures. Weapons = assembled geometric shapes. Night lighting and post-processing unify the look.
+- **Hub: AI-generated background images.** A dark PMC office scene, with HTML/CSS UI layered on
+  clickable hotspots. 3-4 image variants for progression stages.
+- **Audio: synthesized (Web Audio API).** Gunshots, footsteps, doors, ambient. Prioritize clean, readable cues. Mall-zombies already proved this approach works.
+- **Briefing top-down: a camera pointed down at the 3D map** with a satellite-image post-process.
+  Free from existing geometry.
+- **Narrative text: AI-drafted, human-curated.** Briefings, intel pickups, handler lines, news
+  ticker.
+- **Optional later: free CC0 low-poly weapon models** (Kenney.nl, Poly Pizza) to replace code
+  geometry guns. The asset pipeline already supports this. Treat replacements as optional polish.
+
+## Current implementation
+
+The graybox uses primitive geometry and the asset pipeline can load weapon
+models. Both configured weapon models currently use geometric stand-ins.
+Gameplay sound already has logical events and configured hearing radii. Audio
+playback is still a stub. The HTML HUD demo has a green tint and grain toggle.
+The live NVG gear and effects, satellite-style map capture, synthesized playback,
+and illustrated hub variants are planned.
+
+See [assets and licensing](../ASSETS.md), [SoundEvent](../CONTRACTS.md#soundevent--hearers),
+and [the operator's desk](hub.md).

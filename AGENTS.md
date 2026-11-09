@@ -1,25 +1,27 @@
 # tac-fps — notes for Codex
 
 A single-player, browser-based tactical FPS (Three.js + Vite, plain JS, ES modules).
-Full picture: `docs/DESIGN.md`. How the code is organized: `docs/ARCHITECTURE.md`.
-**The data shapes you build against: `docs/CONTRACTS.md` — read this one carefully.**
-Where we left off: `docs/DEVLOG.md` (read first, append at the end of your session).
+Read [DEVLOG](docs/DEVLOG.md) first and add an entry at the end of your session.
+Use the [design index](docs/DESIGN.md#design-topics), [architecture](docs/ARCHITECTURE.md),
+and [data contracts](docs/CONTRACTS.md).
 
 ## Your lane
 You own the parts that **don't need the 3D engine**, so you can build and test them in
 parallel with the 3D core (which Claude Code is building). This is deliberate — your lane
 is self-contained on purpose.
 
-- `src/ui/*` — the flat screens: briefing, loadout, mission board, debrief. HTML/CSS/JS,
-  driven entirely by the shapes in CONTRACTS.md (Mission, Loadout, ProgressionState,
-  DebriefResult). No Three.js.
-- `src/sound/soundModel.js` — pure logic: given a `SoundEvent`, return which enemies hear
-  it. No audio playback, no Three.js. Distance-based now; same shape when occlusion is
-  added later.
-- `src/mission/objectives.js` — the objective state machine (pending → active → complete
-  / failed), driven by events. Pure logic.
-- `src/progression/*` — currency, unlocks, perks, the saved profile. Pure data + logic.
+- `src/ui/*` — the [operator's desk](docs/design/hub.md), briefing, loadout,
+  contract board, debrief, HUD, and settings screens. Build in HTML/CSS/JS against
+  the contracts.
+- `src/sound/soundModel.js` — determine who hears a `SoundEvent`. The current
+  model uses distance. Acoustic masking and occlusion follow the [map design](docs/design/maps.md).
+- `src/mission/*` — objective, phase, and run-stat logic, plus the compound
+  [alert state machine and mission rules](docs/design/stealth.md).
+- `src/progression/*` — saved profile, unlocks, perks, faction trust and
+  [contract gates](docs/design/setting-and-factions.md), plus
+  [economy, intel, scoring, and codenames](docs/design/progression-and-economy.md).
 - `src/recon/tagging.js` — mission-scoped drone tags, acquisition levels, and death cleanup. Pure logic.
+- `src/settings/*` — persistence and bindings for the settings UI.
 - **Tests** for all of the above. This is logic with right answers — test it hard. Use
   `node:test`; it runs headless with no browser.
 
@@ -46,5 +48,5 @@ the whole project depends on.
 
 ## Workflow
 Branches, model choices, fresh-chat habits, and the testing philosophy are all in
-`docs/WORKFLOW.md`. The short version: you're being run hard this week on this lane because
-it's self-contained; commit often so the other lane can see what you've done.
+[Workflow](docs/WORKFLOW.md). See [Milestones](docs/MILESTONES.md#lanes-and-handoff)
+for the handoff to Claude around 12 November 2026.
