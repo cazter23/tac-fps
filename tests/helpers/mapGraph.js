@@ -3,6 +3,36 @@ export const point = (roomId, x, z, y = 0) => ({ roomId, position: { x, y, z } }
 export const room = (id, bounds, { floor = 0, tags = ['interior'], ceilingHeight = 3 } = {}) =>
   ({ id, floor, footprint: bounds, ceilingHeight, tags });
 
+// A hall beside a 2 m wide stairwell, stacked over a holding room and its stairwell: the shape of
+// Nightingale's east stairs. The straight flight fills the stairwell wall to wall, so a side door
+// only works at the head (ground floor) or the foot (basement) of the run.
+//   doors: { hall, holding } = the Z centre of each side door      lowerZ = the foot of the run
+export function stairwellMap({ hall = -8.9, holding = -15.2, lowerZ = -14.5 } = {}) {
+  const single = entry => ({ ...entry, allowSingleEntry: 'Stairwell fixture' });
+  const door = (id, a, b, at) => ({ id, kind: 'door', rooms: [a, b], at, width: 1.2, top: 2.1, hinge: 'max' });
+  return {
+    id: 'stairwell', name: 'Stairwell', wallThickness: 0.25,
+    floors: [{ floor: 0, y: 0 }, { floor: -1, y: -3.2 }],
+    rooms: [
+      room('hall', footprint(-2, -16, 6, -8)),
+      room('stairs-up', footprint(6, -16, 8, -8), { tags: ['interior', 'stairwell'] }),
+      room('holding', footprint(-2, -16, 6, -8), { floor: -1 }),
+      room('stairs-down', footprint(6, -16, 8, -8), { floor: -1, tags: ['interior', 'stairwell'] }),
+    ].map(single),
+    connections: [
+      door('hall-door', 'hall', 'stairs-up', hall),
+      door('holding-door', 'holding', 'stairs-down', holding),
+      { id: 'flight', kind: 'stairs', lower: point('stairs-down', 7, lowerZ, -3.2), upper: point('stairs-up', 7, -9.5), width: 1.2 },
+    ],
+    cover: [],
+    anchors: [
+      { id: 'hall-post', ...point('hall', 2, -12) },
+      { id: 'holding-post', ...point('holding', 2, -12, -3.2) },
+    ],
+    ambientEmitters: [],
+  };
+}
+
 export function exampleMap() {
   return {
     id: 'example', name: 'Example', wallThickness: 0.2, floors: [{ floor: 0, y: 0 }],
