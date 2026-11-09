@@ -26,6 +26,25 @@ export const render = {
     door: 0x6b4f35,
     hostage: 0xe3a45e,
   },
+  guardRifle: {
+    color: 0x697482,
+    offset: [0.23, 1.27, -0.33],
+    readyYaw: 0.8,
+    muzzleZ: -0.69,
+    parts: [
+      { size: [0.15, 0.16, 0.43], offset: [0, 0, 0] },          // receiver
+      { size: [0.065, 0.065, 0.48], offset: [0, 0.025, -0.45] }, // barrel
+      { size: [0.11, 0.14, 0.21], offset: [0, 0, 0.30] },        // stock
+      { size: [0.105, 0.20, 0.13], offset: [0, -0.14, -0.06] },  // magazine
+    ],
+  },
+  civilianSurrender: {
+    armRadius: 0.075,
+    handRadius: 0.095,
+    shoulder: [0.19, 1.22, 0],
+    elbow: [0.47, 1.05, -0.06],
+    hand: [0.54, 1.64, -0.11],
+  },
   extractionMarker: {
     color: 0x57d6ad,
     width: 0.12,

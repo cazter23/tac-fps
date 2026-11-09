@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Scene } from 'three';
+import { createCivilianView } from '../src/enemies/civilianView.js';
+import { createEnemyView } from '../src/enemies/enemyView.js';
 import { config } from '../src/config/index.js';
 import { grayboxOffer } from '../src/config/contracts.js';
 import { starterLoadout } from '../src/config/loadout.js';
@@ -317,4 +320,30 @@ test('the death recap identifies the guard or reinforcement whose real shot kill
     g.restart();
     assert.equal(g.missionRunner.deathSource, null);
   }
+});
+
+test('the live views show a guard rifle and raised hands only on cowering civilians', () => {
+  const g = scenario([guard('sentry', 4, -8)], { configure: mission => {
+    mission.civilianSpawns = [
+      { id: 'civilian', position: { x: 2, y: 0, z: -8 } },
+      { id: 'hostage-1', role: 'hostage', position: { x: -2, y: 0, z: -8 } },
+    ];
+  } });
+  const scene = new Scene();
+  const guardView = createEnemyView(scene, g);
+  const civilianView = createCivilianView(scene, g);
+  const [, civilianModel, hostageModel] = scene.children;
+  const arms = civilianModel.getObjectByName('raised-hands');
+  assert.ok(scene.children[0].getObjectByName('guard-rifle'));
+  assert.equal(civilianModel.getObjectByName('guard-rifle'), undefined);
+  civilianView.update(g.dt);
+  assert.equal(arms.visible, false);
+  fire(g);
+  civilianView.update(g.dt);
+  assert.equal(arms.visible, true);
+  assert.equal(hostageModel.children[0].material.color.getHex(), g.config.render.colors.hostage);
+  assert.notEqual(civilianModel.children[0].material.color.getHex(), g.config.render.colors.hostage);
+  guardView.dispose();
+  civilianView.dispose();
+  assert.equal(scene.children.length, 0);
 });
