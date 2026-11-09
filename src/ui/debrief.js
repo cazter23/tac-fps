@@ -1,6 +1,8 @@
+import { intelPackages } from '../config/intel.js';
 import { codenameFor } from '../progression/codename.js';
 import { gearEntry } from '../progression/inventory.js';
 import { actions, details, element, screen } from './dom.js';
+import { patrolDetails } from './intelDetails.js';
 
 const percent = new Intl.NumberFormat('en', { style: 'percent' });
 
@@ -20,16 +22,13 @@ export function createDebriefScreen(result, { profile, invoice }, briefing, trut
     className: success ? 'result success' : 'result failure',
     text: success ? 'Operation successful' : 'Operation failed',
   });
-  const intelRows = [
-    ['Hostiles reported', briefing?.estimatedEnemies ?? 'Undisclosed'],
-    ['Actual hostiles', truth.estimatedEnemies],
-    ['Floor plan reported', briefing?.floorPlanId ?? 'Undisclosed'],
-    ['Actual floor plan', truth.floorPlanId ?? 'Unknown'],
-    ['Patrols reported', briefing?.patrolSchedules?.length ?? 'Undisclosed'],
-    ['Actual patrols', truth.patrolSchedules.length],
-    ['Target reported', briefing?.targetLocation ?? 'Undisclosed'],
-    ['Actual target', truth.targetLocation ?? 'Unknown'],
-  ];
+  const intelRows = briefing.map(packet => {
+    const { label, field } = intelPackages[packet.kind];
+    const comparison = packet.kind === 'patrols' ? [
+      patrolDetails(packet[field], 'Reported patrols'), patrolDetails(truth[field], 'Actual patrols'),
+    ] : [details([['Reported', packet[field] ?? 'Undisclosed'], ['Actual', truth[field] ?? 'Unknown']])];
+    return element('li', { className: 'intel-package' }, element('strong', { text: label }), ...comparison);
+  });
   const lossRows = Object.entries(invoice.consumablesSpent).map(([id, count]) => ['Spent · ' + gearEntry(id).name, count]);
   for (const id of invoice.lostExotics) lossRows.push(['Exotic lost', gearEntry(id).name]);
 
@@ -63,7 +62,8 @@ export function createDebriefScreen(result, { profile, invoice }, briefing, trut
       faction[0].toUpperCase() + faction.slice(1), profile.factionTrust[faction] + ' (' + signed(delta) + ')',
     ])),
     element('h2', { text: 'Intel compared with actual conditions' }),
-    details(intelRows),
+    intelRows.length ? element('ul', { className: 'intel-packages' }, ...intelRows)
+      : element('p', { className: 'muted', text: 'No intel packages acquired.' }),
     actions(returnButton),
   );
 }

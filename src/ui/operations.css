@@ -182,6 +182,8 @@ select {
 .gear-row .gadget-option { flex-wrap: wrap; cursor: default; }
 .gadget-quantity { display: flex; align-items: center; gap: 0.55rem; margin-left: auto; }
 .preview-simulation input[type="number"] { width: 4rem; }
+.intel-packages { display: grid; gap: 0.75rem; list-style: none; padding: 0; }
+.intel-package { border: 1px solid var(--line); padding: 0.75rem; }
 .preview-simulation { margin-top: 1rem; }
 .preview-simulation > label + label { margin-top: 0.7rem; }
 .preview-simulation > label:not([hidden]) { display: block; }

@@ -2,7 +2,7 @@ import { scoring } from '../config/scoring.js';
 import { factionTrust } from '../config/progression.js';
 import { currencyFor } from './currency.js';
 import { applyMissionToTrust, normalizeFactionTrust } from './factions.js';
-import { isIntelPackage } from './intel.js';
+import { isIntelPackage, quoteIntel } from './intel.js';
 import { gearEntry } from './inventory.js';
 import { countGadgets } from './loadoutRules.js';
 import { awardDebrief } from './profile.js';
@@ -23,13 +23,16 @@ export function restockConsumable(profile, id, quantity = 1) {
 }
 
 export function purchaseIntel(profile, contract, packet) {
-  if (!isIntelPackage(packet) || packet.contractId !== contract.id || packet.faction !== contract.faction
-      || Object.hasOwn(profile.purchasedIntel, contract.id) || profile.currency < packet.price) return profile;
+  if (!isIntelPackage(packet) || packet.contractId !== contract.id || packet.faction !== contract.faction) return profile;
+  const bought = Object.hasOwn(profile.purchasedIntel, contract.id) ? profile.purchasedIntel[contract.id] : [];
+  if (bought.some(entry => entry.kind === packet.kind) || profile.currency < packet.price) return profile;
+  const quote = quoteIntel(contract, profile.factionTrust[contract.faction]).find(entry => entry.kind === packet.kind);
+  if (packet.price !== quote.price) return profile;
 
   return {
     ...profile,
     currency: profile.currency - packet.price,
-    purchasedIntel: { ...profile.purchasedIntel, [contract.id]: structuredClone(packet) },
+    purchasedIntel: { ...profile.purchasedIntel, [contract.id]: [...bought, structuredClone(packet)] },
   };
 }
 
@@ -98,7 +101,8 @@ export function settleContract(profile, result, contract, loadout) {
     faction, trusted.factionTrust[faction] - beforeTrust[faction],
   ]));
   const purchasedIntel = { ...trusted.purchasedIntel };
-  const intelCost = Object.hasOwn(purchasedIntel, contract.id) ? purchasedIntel[contract.id].price : 0;
+  const receipts = Object.hasOwn(purchasedIntel, contract.id) ? purchasedIntel[contract.id] : [];
+  const intelCost = receipts.reduce((total, packet) => total + packet.price, 0);
   delete purchasedIntel[contract.id];
 
   return {

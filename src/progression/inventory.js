@@ -35,7 +35,9 @@ export function normalizeInventory(saved, unlockedGear, strict) {
     throw new TypeError('Invalid exotic history');
   }
   const purchasedIntel = normalizeMap(saved.purchasedIntel,
-    (id, packet) => isIntelPackage(packet) && packet.contractId === id, strict);
+    (id, packets) => Array.isArray(packets)
+      && packets.every(packet => isIntelPackage(packet) && packet.contractId === id)
+      && new Set(packets.map(packet => packet.kind)).size === packets.length, strict);
 
   return {
     unlockedGear: unlockedGear.filter(id => !lostExotics.includes(id)),
