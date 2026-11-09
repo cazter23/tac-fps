@@ -203,6 +203,19 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     }
   });
 
+  events.on('shot-resolved', ({ origin, hit }) => {
+    if (!hit) return;
+    const casualty = list.find(e => e.id === hit.actorId && !e.alive);
+    for (const e of list) {
+      if (!e.alive) continue;
+      const eye = e.eye();
+      const nearImpact = Math.hypot(hit.point.x - eye.x, hit.point.y - eye.y, hit.point.z - eye.z)
+        <= e.def.hearing.impactReactionRadius;
+      const witnessed = casualty && perceiveTarget({ raycast, eye, yaw: e.yaw, vision: e.def.vision, points: [hit.point] });
+      if (nearImpact || witnessed) hearSound(e, origin, true);
+    }
+  });
+
   // A player bullet found an enemy.
   events.on('actor-hit', ({ actorId, damage }) => {
     const e = list.find((x) => x.id === actorId);

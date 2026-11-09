@@ -50,6 +50,7 @@ export const enemies = {
       stuckSeconds: 1.5,       // blocked this long -> skip to the next waypoint
     },
     hearing: {
+      impactReactionRadius: 3, // metres from a guard's eye to a player bullet impact
       callinSeconds: 1.5,     // uninterrupted time to report a heard unsuppressed shot
       alertFacingTolerance: 0.15, // radians from the sound before investigating
       alertSeconds: 0.4,       // pause facing the sound before moving off to investigate

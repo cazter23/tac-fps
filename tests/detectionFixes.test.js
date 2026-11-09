@@ -61,3 +61,32 @@ for (const { label, health, alive } of [
     assert.deepEqual(calls, ['callin-started', 'callin-interrupted']);
   });
 }
+
+test('a suppressed impact nearby turns an out-of-earshot guard toward the muzzle', () => {
+  const map = testMap({ walls: [{ x1: -1, z1: -15, x2: 1, z2: -15, height: 3, thickness: 0.2 }] });
+  const cfg = structuredClone(config);
+  cfg.weapons[cfg.defaultWeaponId].suppressed = true;
+  const g = scenario([guard('near', 2, -15), guard('far', 6, -15)], { cfg, map });
+  const origin = g.aim().origin;
+  fire(g);
+  assert.equal(g.enemies.list[0].state, 'alert');
+  assert.deepEqual(g.enemies.list[0].heardAt, origin);
+  assert.notEqual(g.enemies.list[0].yaw, 0);
+  assert.equal(g.enemies.list[1].state, 'idle');
+  assert.equal(g.missionRunner.alertLevel, 'unaware');
+});
+
+test('seeing an ally fall triggers a reaction beyond impact and suppressed hearing range', () => {
+  const cfg = structuredClone(config);
+  cfg.weapons[cfg.defaultWeaponId].suppressed = true;
+  const g = scenario([
+    guard('victim', 0, -15), guard('witness', 5, -15, Math.PI / 2), guard('looking-away', -5, -15, Math.PI / 2),
+  ], { cfg });
+  const origin = g.aim().origin;
+  fire(g);
+  const [victim, witness, lookingAway] = g.enemies.list;
+  assert.equal(victim.alive, false);
+  assert.equal(witness.state, 'alert');
+  assert.deepEqual(witness.heardAt, origin);
+  assert.equal(lookingAway.state, 'idle');
+});

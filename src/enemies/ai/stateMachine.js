@@ -102,10 +102,10 @@ export function setCompoundOrder(e, order) {
 
 // A sound reached this enemy. Engaged enemies ignore it; one already walking over just
 // updates where to; anyone else stops to face it first.
-export function hearSound(e, position) {
+export function hearSound(e, position, faceFirst = false) {
   if (!e.alive || e.state === 'engage') return false;
   e.heardAt = { x: position.x, y: position.y, z: position.z };
-  if (e.state !== 'investigate') setState(e, 'alert');
+  if (faceFirst || e.state !== 'investigate') setState(e, 'alert');
   return true;
 }
 
