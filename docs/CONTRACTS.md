@@ -481,7 +481,8 @@ read by the mission board + loadout + armory UI.
 
 ```js
 {
-  version: 2,                    // current profile schema
+  version: 3,                    // current profile schema
+  factionTrust: { government: 40, corporate: 40, underworld: 40 },
   currency: 0,
   unlockedGear:  ['rifle-basic', 'pistol-basic'],
   unlockedPerks: [],
@@ -494,7 +495,8 @@ read by the mission board + loadout + armory UI.
 `importJson(json)`, and `reset()`. The optional storage adapter supplies
 `getItem(key)` and `setItem(key, value)` with the same semantics as localStorage.
 Profiles without a version are treated as v1. The v1-to-v2 migration adds the
-version field and keeps the existing progress fields. Loads migrate in memory.
+version field and keeps the existing progress fields. The v2-to-v3 migration
+adds neutral faction trust and preserves progress. Loads migrate in memory.
 Missing, unreadable or unsupported profiles fall back to starting defaults,
 and a supported partial profile falls back field by field.
 
@@ -504,11 +506,10 @@ Malformed, incomplete or unsupported imports throw before writing. `reset()`
 saves and returns a fresh starting profile under the same key. Settings use a
 separate key. Writes propagate storage failures so callers can retry.
 
-**Planned.** Extend the saved profile with
-`factionTrust?: { government: number, corporate: number, underworld: number }`.
-Use this for contract and catalog gating and keep the existing v2 fields. The
-trust defaults and profile migration belong to the implementation that first
-writes this field. See [faction trust](design/setting-and-factions.md#how-trust-works).
+Faction trust values are bounded numbers. `applyMissionToTrust(profile, debrief,
+contract)` returns a new profile with the client and any affected factions updated.
+The limits, starting trust, and adjustments live in progression config. See
+[faction trust](design/setting-and-factions.md#how-trust-works).
 
 ## Mission phases
 

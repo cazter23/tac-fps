@@ -1,5 +1,6 @@
 import { progression } from '../config/progression.js';
 import { currencyFor } from './currency.js';
+import { normalizeFactionTrust } from './factions.js';
 import { awardOperationUnlocks, tierAfterClears } from './unlocks.js';
 import { createJsonStorage } from './storage.js';
 
@@ -18,6 +19,7 @@ function isOpRecord(op) {
 
 const migrations = {
   1: saved => ({ ...saved, version: 2 }),
+  2: saved => ({ ...saved, version: 3, factionTrust: normalizeFactionTrust() }),
 };
 
 function migrateProfile(saved) {
@@ -49,6 +51,7 @@ function normalizeProfile(saved, defaults, { strict = false } = {}) {
 
   return awardOperationUnlocks({
     version: defaults.version,
+    factionTrust: normalizeFactionTrust(saved.factionTrust, strict),
     currency: validCurrency ? currency : defaults.currency,
     unlockedGear: validGear ? unlockedGear : defaults.unlockedGear,
     unlockedPerks: validPerks ? unlockedPerks : defaults.unlockedPerks,
