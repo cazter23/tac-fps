@@ -28,9 +28,7 @@ plain `{ x, y, z }` objects.
 | `actor-hit` | `{ weaponId, actorId, damage, point, distance }` | Player bullet hits an actor, once per round that hits. This is the existing event for the requested `hit`. |
 | `shot-hit` | `{ weaponId, point, normal, distance, kind }` | Player or enemy round hits world geometry. `kind` is the collision box kind. Used for hit marks. |
 | `entity-died` | `{ entity, kind }` | Emit when an entity dies. `kind` is `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Core currently sends `{ entity }`, so the live emitters or runner must supply `kind` for run stats and phases. Any death clears a call-in for that ID. |
-| `door-opened` | `{ id }` | Proposed for a door opened normally. The current bus emits `door-changed` and `sound` with type `door-open` on open or close. |
-| `door-kicked` | `{ id }` | Proposed for a closed door kicked open. The current bus emits `door-changed` and `sound` with type `door-kick`. |
-| `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. |
+| `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. Normal opening and closing emit `sound` with type `door-open`. A kick emits `sound` with type `door-kick`. |
 | `sound` | `SoundEvent` | See [SoundEvent](#soundevent--hearers). Current core emitters can include `source`. |
 | `objective-changed` | `{ id, state }` | Objective tracker publishes the new Objective state after a change. Added in this lane. |
 | `entity-reached` | `{ entity, zone }` | Entity and zone IDs. Declared in the bus and used by objective conditions. The live runner still needs to emit it. |
@@ -50,6 +48,10 @@ plain `{ x, y, z }` objects.
 | `enemy-spawned` | `{ enemy }` | Enemy added. `enemy` is the live core enemy record. |
 | `enemy-removed` | `{ enemy }` | Enemy cleared or despawned. |
 | `enemy-died` | `{ enemy }` | Enemy dies. Core also emits `entity-died` for that death. |
+| `civilian-spawned` | `{ civilian }` | Civilian added. `civilian` is the live core civilian record. |
+| `civilian-removed` | `{ civilian }` | Civilian manager clears this civilian from the map. |
+| `civilian-scared` | `{ civilian, cause }` | An audible sound scares a calm civilian. `cause` is the sound type. |
+| `civilian-died` | `{ civilian, point }` | A player bullet kills the civilian. `point` is the impact position. Core also emits `entity-died` for that death. |
 
 ### Stealth events
 
