@@ -18,10 +18,11 @@ shapes that cross module boundaries.
 
 **Game logic is DOM-free and WebGL-free. It runs headless.**
 
-`src/game/` contains the entire simulation — movement math, shooting resolution, enemy
-AI decisions, the sound model, objective state, scoring. None of it imports Three.js or
-touches the DOM. That means it runs in Node, inside tests, with no browser. `src/main.js`
-is the *only* browser side: renderer, scene, camera, input, HUD, audio, the loop.
+`src/game/createGame.js` wires and ticks the simulation. Logic lives in the systems it
+assembles, including the player controller, weapons, AI, collision, sound and objectives.
+Those systems run in Node without Three.js or the DOM. `src/main.js` is the browser entry
+point and wires the renderer, input, HUD and loop. View, audio and UI modules handle
+their own browser-facing work.
 
 This split is what makes the project testable **and** what lets two agents work in
 parallel — the pure-logic modules have no 3D dependency, so one agent can build and test
@@ -55,7 +56,7 @@ index.html, package.json, vite.config.js, .gitignore, .claude/launch.json (dev p
 src/
   main.js        BROWSER SIDE ONLY: renderer, scene, camera, input, HUD, audio,
                  pointer lock, the loop, a window.__game test hook. No gameplay logic.
-  game/          ALL simulation, DOM-free, headless-testable:
+  game/          simulation wiring and update order, DOM-free and headless-testable:
                    createGame.js  — builds + ticks every system, in order (g.systems)
                    events.js      — the event bus (EVENTS lists every event)
                    missionRunner.js — drives a mission: recon → op → extraction → debrief
@@ -102,13 +103,13 @@ Each 3D-core folder holds both sides, kept in separate files:
 
 ### The game object (`createGame()` → `g`)
 
-`createGame({ config, input, mapId, map })`. `g` holds `world` (boxes), `player`,
+`createGame({ config, input, mapId, map, mission })`. `g` holds `world` (boxes), `player`,
 `weapon`, `recoil`, `events`, `input`, `rng` (seeded), `tick`, `time`, and:
 - `g.look(dxPx, dyPx)` — mouse look, called per frame (not per tick) for low latency.
 - `g.viewPose(alpha)` — camera `{x,y,z,yaw,pitch,roll}`: interpolated player pose + recoil.
 - `g.aim()` — `{origin, dir}` for a shot: the current eye along the current view.
-- `g.update(dt)` — one fixed tick: every system in `g.systems` in order
-  (player → weapon → recoil), then `input.endTick()`.
+- `g.update(dt)` runs the systems in the order of `systems.push` in `createGame.js`,
+  then calls `input.endTick()`.
 
 ### Input interface
 
@@ -123,7 +124,9 @@ last tick — toggles and semi-auto use this so a quick click between ticks isn'
 Each animation frame: `input.consumeLook()` → `stepper.advance(frameSeconds, tick)` runs
 zero or more `game.update(dt)` at the fixed `dt = 1 / config.game.tickRate` (real frame time
 clamped to `config.game.maxFrameSeconds`) → `render(alpha)`. `game.update` runs every entry
-in `g.systems` in order, then advances `g.tick` / `g.time`.
+in `g.systems` in order, then advances `g.tick` / `g.time`. When pointer lock is
+released, frames still render and the accumulator receives zero elapsed time until play
+resumes.
 
 ## Why the boundaries fall where they do (the parallel-work seam)
 
@@ -132,8 +135,9 @@ Three groups of code, by how coupled they are to the 3D/browser side:
 - **Pure logic — no Three.js, no DOM.** `sound/soundModel.js`, `mission/objectives.js`,
   `progression/*`, most of `game/`. Fully testable in Node. *Can be built before the 3D
   core exists.*
-- **3D core — needs Three.js.** `player/*`, `weapons/*`, `enemies/*`, `world/*`,
-  `drone/*`. This is the feel work; it's iterated by *playing*, not unit-testing.
+- **3D core.** `player/*`, `weapons/*`, `enemies/*`, `world/*` and `drone/*` contain
+  headless simulation modules and browser views. Test the simulation rules in Node
+  and playtest the feel and rendering in the browser.
 - **UI — needs the DOM, not Three.js.** `ui/*`. Flat screens driven entirely by the
   data shapes in CONTRACTS.md.
 

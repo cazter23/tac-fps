@@ -13,6 +13,34 @@ Format:
 
 ---
 
+## 2026-11-08 — M1/M2 review fixes (Codex)
+
+- Done. Fixed the review findings on `codex/core-review-fixes`, based on M3
+  at `c7a4b39`. Falls end the attempt, guards can hit an exposed leaned head,
+  and vaults lift, cross and land with clearance checks. Player door use
+  checks for obstructions, and restart closes doors and restores collision
+  silently. Guards and the automatic rifle preserve fractional cadence.
+  Actor IDs are unique across guards and civilians. The sandbox pauses
+  simulation when pointer lock is released and builds HUD hints from the
+  configured bindings. Updated the architecture and added coverage for the
+  input adapter and stepper. All 121 tests and the build passed.
+- Next. Playtest the new vault motion and a head-only peek, then verify that
+  Escape pauses an active guard engagement and clicking resumes it.
+- Half-finished / watch out. Chromium initially exited under the sandbox.
+  The second run loaded the production build and verified the initial pause
+  and reload hint. Its automated click did not acquire pointer lock, so
+  pause after release and resume still need a manual check.
+- Shared files touched. `docs/CONTRACTS.md` documents quiet door noise in
+  both directions and specifies `shot-hit.enemyId` for guard impacts.
+  Player impacts still carry `weaponId`. Config additions cover the fall
+  plane, leaned head radius, near-door reach, and guard movement, hearing
+  and navigation thresholds. `docs/ARCHITECTURE.md` and this log record
+  the simulation and browser boundaries.
+- Try it. From the fix worktree run `npm run dev`. Click to play and hold
+  **S** from spawn until the fall ends the attempt. Press **R** to restart.
+  Use **Escape** while a guard is active, wait with the overlay up, then
+  click to resume. House-a's east window still vaults crouched.
+
 ## 2026-11-08 — M3: room-clearing loop (Claude Code, Sonnet) — branch `core`
 - Did: four commits, each with `npm test` + `npm run build` green (108 tests now).
   1. **Patrols.** `config/missions/graybox-dev.js` is a real Mission-shaped dev mission (replaces
