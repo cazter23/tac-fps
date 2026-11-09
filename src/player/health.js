@@ -17,7 +17,7 @@ export function onPlayerDown(g, cause) {
   g.health.hp = 0;
   g.state = 'dead';
   g.events.emit('player-died', { cause });
-  g.events.emit('entity-died', { entity: 'player' });
+  g.events.emit('entity-died', { entity: 'player', kind: 'player' });
 }
 
 export function damagePlayer(g, amount, cause) {

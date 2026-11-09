@@ -2,7 +2,7 @@
 // emits is listed in EVENTS with its payload shape, so this file is the index of them all.
 export const EVENTS = {
   sound: 'sound',                    // SoundEvent: { position, loudness, type, source? } (CONTRACTS.md)
-  entityDied: 'entity-died',         // { entity }
+  entityDied: 'entity-died',         // { entity, kind }
   entityReached: 'entity-reached',   // { entity, zone }
   shotFired: 'shot-fired',           // { weaponId, origin, dir, ammo }  (ammo left after the shot)
   shotHit: 'shot-hit',               // { weaponId or enemyId, point, normal, distance, kind } (CONTRACTS.md)
@@ -24,6 +24,22 @@ export const EVENTS = {
   civilianSpawned: 'civilian-spawned', // { civilian }
   civilianRemoved: 'civilian-removed', // { civilian }  cleared (restart)
   civilianScared: 'civilian-scared',   // { civilian, cause }  cause = the SoundEvent type that sent it down
+  objectiveChanged: 'objective-changed', // { id, state }
+  tagPlaced: 'tag-placed',                // TagState: { entity, position, level }
+  phaseChanged: 'phase-changed',          // { from, to, outcome?, reason? }
+  missionEnded: 'mission-ended',          // { outcome }
+  guardBark: 'guard-bark',                // { position, intensity }
+  bodyFound: 'body-found',                // { entity, foundBy }
+  checkinMissed: 'checkin-missed',        // { entity }
+  investigationEnded: 'investigation-ended', // { entity, foundCause }
+  playerSightLost: 'player-sight-lost',   // { entity }
+  unsuppressedShotReacted: 'unsuppressed-shot-reacted', // { entity }
+  callinStarted: 'callin-started',        // { entity }
+  callinInterrupted: 'callin-interrupted', // { entity }
+  callinCompleted: 'callin-completed',    // { entity }
+  takedown: 'takedown',                   // { entity, lethal }
+  alertChanged: 'alert-changed',          // { level, previous, cause }
+  consequenceTriggered: 'consequence-triggered', // { kind, target? }
   civilianDied: 'civilian-died',       // { civilian, point }  a player bullet killed one (entity-died fires too)
 };
 
