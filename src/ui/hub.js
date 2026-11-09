@@ -1,5 +1,5 @@
 import { purchaseIntel, restockConsumable, settleContract } from '../progression/economy.js';
-import { buildBriefingIntel, quoteIntel } from '../progression/intel.js';
+import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../progression/intel.js';
 import { gearEntry } from '../progression/inventory.js';
 import { unlockGear } from '../progression/unlocks.js';
 import { createBriefingScreen } from './briefing.js';
@@ -29,15 +29,20 @@ export function mountHub(root, { missions, profile, initialLoadout, outcomes, ge
   function openBriefing(contract) {
     const mission = missions[contract.missionId];
     const trust = state.factionTrust[contract.faction];
-    const quote = quoteIntel(contract, trust);
-    const { briefing: packet, truth } = buildBriefingIntel(mission, quote, trust, intelRng(contract, state));
-    const bought = state.purchasedIntel[contract.id];
-    const briefing = bought ?? (quote.price === 0 ? packet : null);
+    const quotes = quoteIntel(contract, trust);
+    const bought = state.purchasedIntel[contract.id] ?? [];
+    const resolve = quote => resolveIntelPackage(mission, quote, trust, intelRng(contract, state, quote.kind));
+    const available = quotes.flatMap(quote => {
+      const receipt = bought.find(packet => packet.kind === quote.kind);
+      if (receipt) return [receipt];
+      return quote.price === 0 ? [resolve(quote)] : [];
+    });
+    const { briefing, truth } = buildBriefingIntel(mission, available);
     show(createBriefingScreen(mission, {
-      contract, quote, briefing, currency: state.currency,
+      contract, quotes, briefing, currency: state.currency,
       onBack: openBoard,
-      onBuy: () => {
-        const next = purchaseIntel(state, contract, packet);
+      onBuy: quote => {
+        const next = purchaseIntel(state, contract, resolve(quote));
         if (next === state) return false;
         save(next);
         openBriefing(contract);

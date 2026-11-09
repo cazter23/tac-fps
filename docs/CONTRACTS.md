@@ -154,28 +154,33 @@ See [progression and economy](design/progression-and-economy.md).
 
 ## IntelPackage
 
-An offer can include intel or let the player purchase it before
-deployment. The package describes disclosed information. Mission spawn data remains
-the source for actual guard counts, patrols, and positions.
+Each contract offers four separately priced packages. Nightingale and high-trust
+clients include all four. A package carries only the disclosure for its kind.
 
 ```js
 {
-  id,
+  id,                             // <contractId>-intel-<kind>
   contractId,
   faction,
+  kind: 'guards' | 'patrols' | 'floor-plan' | 'objective',
   price,                          // currency, zero when included
-  floorPlanId?,
-  estimatedEnemies?: number,
-  patrolSchedules?: [{ guardId, patrolRoute, checkIn? }],
-  targetLocation?,
-  notes?,
+  estimatedEnemies?: number,      // guards
+  patrolSchedules?: [{ guardId, patrolRoute, checkIn? }], // patrols
+  floorPlanId?,                   // floor-plan
+  targetLocation?,                // objective
 }
 ```
 
-`quoteIntel(offer, trust)` returns the package identity and price.
-`buildBriefingIntel(mission, purchased, trust, rng)` takes that quote or null.
-It returns `{ briefing: IntelPackage | null, truth }`. Briefing data is what the
-client reports. The separate truth uses actual spawns and authored
+`quoteIntel(offer, trust)` returns the four package quotes. Resolve each selected
+quote with `resolveIntelPackage(mission, quote, trust, rng)`. Underworld guard
+count and floor plan use independent seeded rolls. `purchaseIntel` saves the
+resolved disclosure at purchase. Each kind can be bought once per contract.
+
+`buildBriefingIntel(mission, packets)` takes the acquired packages and returns
+`{ briefing: IntelPackage[], truth }`. When both guards and patrols are present,
+patrols are scoped to the reported guards. A stationary guard can have no schedule.
+The patrol package can also be used on its own without a reported guard count.
+The separate truth uses actual spawns and authored
 `mission.intelTruth: { floorPlanId, targetLocation }`. Sample missions can
 author false values in `mission.intelMisinformation`. Readable pickups use the
 separate Mission narrative fields.
@@ -494,12 +499,12 @@ read by the mission board + loadout + armory UI.
 
 ```js
 {
-  version: 3,                    // current profile schema
+  version: 4,                    // current profile schema
   factionTrust: { government: 40, corporate: 40, underworld: 40 },
   currency: 0,
   consumableStock: { flashbang: 1 }, // units on hand, separate from ownership
   lostExotics: [],                 // ids that cannot be purchased again
-  purchasedIntel: {},              // resolved IntelPackage by contract id
+  purchasedIntel: {},              // resolved IntelPackage[] by contract id
   career: {
     runs: 0, ghostClears: 0, peakAlert: null, quietRuns: 0, loudRuns: 0,
     kills: 0, nonLethalTakedowns: 0, civiliansKilled: 0, codename: null,
@@ -516,8 +521,10 @@ read by the mission board + loadout + armory UI.
 `getItem(key)` and `setItem(key, value)` with the same semantics as localStorage.
 Profiles without a version are treated as v1. The v1-to-v2 migration adds the
 version field and keeps the existing progress fields. The v2-to-v3 migration
-adds neutral faction trust and preserves progress. Old profiles without stock
-receive one unit per owned consumable. Loads migrate in memory.
+adds neutral faction trust and preserves progress. The v3-to-v4 migration
+splits purchased intel bundles into per-kind receipts while preserving their
+disclosures and total paid cost. Old profiles without stock receive one unit per
+owned consumable. Loads migrate in memory.
 Missing, unreadable or unsupported profiles fall back to starting defaults,
 and a supported partial profile falls back field by field.
 
@@ -594,7 +601,8 @@ The deposit is part of a successful payout and is retained on failure. Success
 consumes only reported units and missing usage means zero. Failure consumes all
 carried consumables and removes carried exotics from ownership. Consumable
 stock can be replenished through `restockConsumable`. Paid intel is saved at
-purchase and its receipt is removed when the same contract settles. Only successes add or update a
+purchase. Settlement totals and removes the receipts for that contract.
+Only successes add or update a
 `completedOps` entry. Progression uses the highest successful payout as `bestScore`
 and retains `cleanClear` once a successful run meets the objective cleanly with no
 civilian casualties. Tier thresholds count distinct clean clears.

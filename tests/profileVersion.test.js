@@ -23,15 +23,16 @@ const v1 = {
   tierUnlocked: 2,
 };
 
-test('v2, v1 and unversioned saves migrate forward while preserving earned progress', () => {
+test('v3, v2, v1 and unversioned saves migrate forward while preserving earned progress', () => {
   const storage = memoryStorage();
   const profile = createProfile(storage);
   const { version, ...legacy } = v1;
-  for (const old of [{ ...v1, version: 2 }, v1, legacy]) {
+  const v3 = { ...v1, version: 3, factionTrust: startingProfile.factionTrust };
+  for (const old of [v3, { ...v1, version: 2 }, v1, legacy]) {
     const raw = JSON.stringify(old);
     storage.setItem(storageKey, raw);
     const migrated = profile.load();
-    assert.equal(migrated.version, 3);
+    assert.equal(migrated.version, 4);
     assert.deepEqual(migrated.factionTrust, startingProfile.factionTrust);
     assert.equal(migrated.currency, v1.currency);
     assert.equal(migrated.tierUnlocked, v1.tierUnlocked);
@@ -39,9 +40,40 @@ test('v2, v1 and unversioned saves migrate forward while preserving earned progr
     assert.ok(migrated.unlockedGear.includes('flashbang'));
     assert.equal(storage.getItem(storageKey), raw);
     profile.save(migrated);
-    assert.equal(JSON.parse(storage.getItem(storageKey)).version, 3);
+    assert.equal(JSON.parse(storage.getItem(storageKey)).version, 4);
     assert.deepEqual(profile.load(), migrated);
   }
+});
+
+test('v3 intel bundles migrate without charging or changing their reports', () => {
+  const storage = memoryStorage();
+  const profile = createProfile(storage);
+  const contractId = 'ledger-offer';
+  const legacy = {
+    id: contractId + '-intel', contractId, faction: 'underworld', price: 60,
+    estimatedEnemies: 4, floorPlanId: 'outdated', targetLocation: 'Dispatch office',
+    patrolSchedules: [{ guardId: 'patrol-1', patrolRoute: [{ x: 0, z: 0 }] }],
+  };
+  const v3 = { ...startingProfile, version: 3, currency: 140, purchasedIntel: { [contractId]: legacy } };
+  const raw = JSON.stringify(v3);
+  storage.setItem(storageKey, raw);
+  const migrated = profile.load();
+  const [guards, patrols, floor, objective] = migrated.purchasedIntel[contractId];
+  assert.deepEqual([guards.kind, patrols.kind, floor.kind, objective.kind],
+    ['guards', 'patrols', 'floor-plan', 'objective']);
+  assert.equal(guards.estimatedEnemies, 4);
+  assert.deepEqual(patrols.patrolSchedules, legacy.patrolSchedules);
+  assert.equal(floor.floorPlanId, 'outdated');
+  assert.equal(objective.targetLocation, 'Dispatch office');
+  assert.equal([guards, patrols, floor, objective].reduce((sum, entry) => sum + entry.price, 0), 60);
+  assert.equal(migrated.currency, 140);
+  assert.equal(storage.getItem(storageKey), raw);
+  assert.deepEqual(profile.importJson(raw), migrated);
+  assert.deepEqual(profile.load(), migrated);
+  assert.throws(() => profile.importJson(JSON.stringify({
+    ...migrated, purchasedIntel: { [contractId]: [guards, guards] },
+  })), /Invalid inventory data/);
+  assert.deepEqual(profile.load(), migrated);
 });
 
 test('JSON export and import round-trip progress and migrate a v1 backup', () => {

@@ -68,6 +68,7 @@ export const contractMissions = [
     id: 'switchback', name: 'Switchback', environment: 'compound', difficulty: 2, guards: 10,
     briefingText: 'Remove a ledger from a hilltop depot before a rival crew takes it.',
     floorPlanId: 'hilltop-depot-survey', targetLocation: 'Stores office',
+    misinformation: { floorPlanId: 'hilltop-depot-pre-expansion' },
   }),
   previewMission(intel, {
     id: 'long-shadow', name: 'Long Shadow', environment: 'residential', difficulty: 3, guards: 9,

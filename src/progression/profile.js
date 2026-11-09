@@ -2,6 +2,7 @@ import { progression } from '../config/progression.js';
 import { currencyFor } from './currency.js';
 import { normalizeCareer, recordCareerRun } from './codename.js';
 import { normalizeFactionTrust } from './factions.js';
+import { migrateLegacyIntel } from './intel.js';
 import { normalizeInventory } from './inventory.js';
 import { awardOperationUnlocks, tierAfterClears } from './unlocks.js';
 import { createJsonStorage } from './storage.js';
@@ -22,6 +23,7 @@ function isOpRecord(op) {
 const migrations = {
   1: saved => ({ ...saved, version: 2 }),
   2: saved => ({ ...saved, version: 3, factionTrust: normalizeFactionTrust() }),
+  3: saved => ({ ...saved, version: 4, purchasedIntel: migrateLegacyIntel(saved.purchasedIntel) }),
 };
 
 function migrateProfile(saved) {

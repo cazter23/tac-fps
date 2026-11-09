@@ -5,7 +5,7 @@ import { missions } from '../src/config/missions/index.js';
 import { progression } from '../src/config/progression.js';
 import { generateContractBoard } from '../src/progression/contracts.js';
 import { purchaseIntel, restockConsumable, settleContract } from '../src/progression/economy.js';
-import { buildBriefingIntel, quoteIntel } from '../src/progression/intel.js';
+import { quoteIntel, resolveIntelPackage } from '../src/progression/intel.js';
 import { createProfile } from '../src/progression/profile.js';
 import { unlockGear } from '../src/progression/unlocks.js';
 
@@ -109,17 +109,23 @@ test('restocks, gated gear, and intel purchases charge only when eligible', () =
   assert.strictEqual(restockConsumable(before, 'breaching-charge'), before);
 
   const contract = offer(restocked, 'ledger');
-  const quote = quoteIntel(contract, restocked.factionTrust.underworld);
-  const { briefing: packet } = buildBriefingIntel(missions.ledger, quote, 40, () => 0);
+  const [quote, patrolQuote] = quoteIntel(contract, restocked.factionTrust.underworld);
+  const packet = resolveIntelPackage(missions.ledger, quote, 40, () => 0);
+  const patrols = resolveIntelPackage(missions.ledger, patrolQuote, 40);
   const broke = { ...restocked, currency: 0 };
   assert.strictEqual(purchaseIntel(broke, contract, packet), broke);
   assert.strictEqual(restockConsumable(broke, 'flashbang'), broke);
   const bought = purchaseIntel(restocked, contract, packet);
   assert.equal(bought.currency, restocked.currency - quote.price);
   assert.strictEqual(purchaseIntel(bought, contract, packet), bought);
-  const { profile, invoice } = settleContract(bought, result(contract), contract, carry());
-  assert.equal(invoice.intelCost, quote.price);
-  assert.equal(invoice.net, invoice.total - quote.price);
+  const withPatrols = purchaseIntel(bought, contract, patrols);
+  assert.equal(withPatrols.currency, bought.currency - patrolQuote.price);
+  assert.deepEqual(withPatrols.purchasedIntel[contract.id], [packet, patrols]);
+  assert.strictEqual(purchaseIntel(withPatrols, contract, { ...patrols, price: 0 }), withPatrols);
+  assert.strictEqual(purchaseIntel(restocked, contract, { ...patrols, price: 0 }), restocked);
+  const { profile, invoice } = settleContract(withPatrols, result(contract), contract, carry());
+  assert.equal(invoice.intelCost, quote.price + patrolQuote.price);
+  assert.equal(invoice.net, invoice.total - quote.price - patrolQuote.price);
   assert.equal(profile.currency, restocked.currency + invoice.net);
   assert.deepEqual(profile.purchasedIntel, {});
 });

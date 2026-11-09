@@ -20,7 +20,7 @@ export const factionTrust = {
 export const progression = {
   storageKey: 'tac-fps.profile',
   startingProfile: {
-    version: 3,
+    version: 4,
     factionTrust: Object.fromEntries(factionTrust.factions.map(faction => [faction, factionTrust.initial])),
     currency: 0,
     consumableStock: {},
