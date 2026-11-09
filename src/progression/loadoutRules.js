@@ -38,6 +38,10 @@ export function validateLoadout(loadout, state, mission) {
       }
       const { name, loadoutCost } = progression.gear[id];
       checkGear(id, name, loadoutCost);
+      if (owned.has(id) && progression.gear[id].kind === 'consumable'
+          && state.consumableStock && !(state.consumableStock[id] > 0)) {
+        errors.push(name + ' is out of stock.');
+      }
     }
     if (uniqueGadgets.size !== gadgetsUsed) errors.push('Carry at most one of each gadget.');
   }

@@ -1,6 +1,7 @@
 import { progression } from '../config/progression.js';
 import { currencyFor } from './currency.js';
 import { normalizeFactionTrust } from './factions.js';
+import { normalizeInventory } from './inventory.js';
 import { awardOperationUnlocks, tierAfterClears } from './unlocks.js';
 import { createJsonStorage } from './storage.js';
 
@@ -53,7 +54,7 @@ function normalizeProfile(saved, defaults, { strict = false } = {}) {
     version: defaults.version,
     factionTrust: normalizeFactionTrust(saved.factionTrust, strict),
     currency: validCurrency ? currency : defaults.currency,
-    unlockedGear: validGear ? unlockedGear : defaults.unlockedGear,
+    ...normalizeInventory(saved, validGear ? unlockedGear : defaults.unlockedGear, strict),
     unlockedPerks: validPerks ? unlockedPerks : defaults.unlockedPerks,
     completedOps: ops,
     tierUnlocked: validTier ? Math.max(defaults.tierUnlocked, tierUnlocked) : defaults.tierUnlocked,
@@ -96,9 +97,9 @@ export function createProfile(storage) {
   return { load, save, exportJson, importJson, reset };
 }
 
-export function awardDebrief(state, result) {
+export function awardDebrief(state, result, { paidCredits = result.currencyEarned } = {}) {
   const payout = currencyFor(result);
-  const currency = state.currency + payout;
+  const currency = state.currency + currencyFor({ currencyEarned: paidCredits });
   if (!Number.isSafeInteger(currency)) throw new RangeError('Profile currency exceeds its supported range');
 
   const next = { ...state, currency };

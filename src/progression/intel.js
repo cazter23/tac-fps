@@ -11,6 +11,21 @@ export function quoteIntel(offer, trust) {
   };
 }
 
+export function isIntelPackage(packet) {
+  const count = value => Number.isSafeInteger(value) && value >= 0;
+  const optionalText = value => value === undefined || typeof value === 'string';
+  return Boolean(packet && typeof packet.id === 'string' && typeof packet.contractId === 'string'
+    && packet.id === packet.contractId + '-intel'
+    && factionTrust.factions.includes(packet.faction) && count(packet.price)
+    && (packet.estimatedEnemies === undefined || count(packet.estimatedEnemies))
+    && [packet.floorPlanId, packet.targetLocation, packet.notes].every(optionalText)
+    && (packet.patrolSchedules === undefined || (Array.isArray(packet.patrolSchedules)
+      && packet.patrolSchedules.every(row => row && typeof row.guardId === 'string'
+        && Array.isArray(row.patrolRoute)
+        && row.patrolRoute.every(point => point && Number.isFinite(point.x) && Number.isFinite(point.z))
+        && (row.checkIn === undefined || Number.isFinite(row.checkIn?.intervalSeconds))))));
+}
+
 function patrolSchedules(guards) {
   return guards.filter(guard => guard.patrolRoute?.length || guard.checkIn).map(guard => ({
     guardId: guard.id,

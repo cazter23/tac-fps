@@ -1,0 +1,110 @@
+import { scoring } from '../config/scoring.js';
+import { factionTrust } from '../config/progression.js';
+import { currencyFor } from './currency.js';
+import { applyMissionToTrust, normalizeFactionTrust } from './factions.js';
+import { isIntelPackage } from './intel.js';
+import { gearEntry } from './inventory.js';
+import { awardDebrief } from './profile.js';
+
+export function restockConsumable(profile, id, quantity = 1) {
+  const gear = gearEntry(id);
+  if (gear?.kind !== 'consumable' || !profile.unlockedGear.includes(id)
+      || !Number.isSafeInteger(quantity) || quantity <= 0) return profile;
+
+  const cost = gear.restockCost * quantity;
+  const count = (profile.consumableStock[id] ?? 0) + quantity;
+  if (profile.currency < cost || !Number.isSafeInteger(count)) return profile;
+  return {
+    ...profile,
+    currency: profile.currency - cost,
+    consumableStock: { ...profile.consumableStock, [id]: count },
+  };
+}
+
+export function purchaseIntel(profile, contract, packet) {
+  if (!isIntelPackage(packet) || packet.contractId !== contract.id || packet.faction !== contract.faction
+      || Object.hasOwn(profile.purchasedIntel, contract.id) || profile.currency < packet.price) return profile;
+
+  return {
+    ...profile,
+    currency: profile.currency - packet.price,
+    purchasedIntel: { ...profile.purchasedIntel, [contract.id]: structuredClone(packet) },
+  };
+}
+
+function settleInventory(profile, loadout, result, success) {
+  const gadgets = loadout?.gadgets;
+  if (!Array.isArray(gadgets) || new Set(gadgets).size !== gadgets.length) {
+    throw new RangeError('Expected a deployed loadout with unique gadgets');
+  }
+  const carried = new Set();
+  const lostExotics = [];
+  for (const id of gadgets) {
+    const gear = gearEntry(id);
+    if (!gear || !profile.unlockedGear.includes(id)) throw new RangeError('Carried gear is unavailable');
+    if (gear.kind === 'consumable') {
+      if (!(profile.consumableStock[id] > 0)) throw new RangeError('Carried consumable is out of stock');
+      carried.add(id);
+    }
+    if (!success && gear.kind === 'exotic') lostExotics.push(id);
+  }
+
+  const used = result.consumablesUsed ?? {};
+  if (typeof used !== 'object' || Array.isArray(used)) throw new RangeError('Invalid consumable usage');
+  for (const [id, count] of Object.entries(used)) {
+    if (!carried.has(id) || !Number.isSafeInteger(count) || count < 0 || count > 1) {
+      throw new RangeError('Consumable usage exceeds deployed loadout');
+    }
+  }
+
+  const spent = {};
+  const stock = { ...profile.consumableStock };
+  for (const id of carried) {
+    const count = success ? used[id] ?? 0 : 1;
+    if (count === 0) continue;
+    stock[id] -= count;
+    spent[id] = count;
+  }
+
+  return {
+    profile: {
+      ...profile,
+      consumableStock: stock,
+      unlockedGear: profile.unlockedGear.filter(id => !lostExotics.includes(id)),
+      lostExotics: [...profile.lostExotics, ...lostExotics],
+    },
+    spent,
+    lostExotics,
+  };
+}
+
+export function settleContract(profile, result, contract, loadout) {
+  if (result.missionId !== contract.missionId) throw new RangeError('Debrief and contract mission differ');
+  const success = result.outcome === 'success';
+  const deposit = contract.pay.deposit ?? 0;
+  const basePay = success ? contract.pay.base : 0;
+  const performanceAward = success ? currencyFor(result) : 0;
+  const payoutDeduction = success ? Math.min(basePay, contract.settlement.deduction) : 0;
+  const cleanBonusWithheld = success && result.objectiveClean && result.civiliansKilled === 0
+    && contract.settlement.withholdCleanBonus ? Math.min(scoring.cleanBonus, performanceAward) : 0;
+  const total = success ? basePay + performanceAward - payoutDeduction - cleanBonusWithheld : deposit;
+
+  const inventory = settleInventory(profile, loadout, result, success);
+  const beforeTrust = normalizeFactionTrust(profile.factionTrust);
+  const trusted = applyMissionToTrust(inventory.profile, result, contract);
+  const trustChanges = Object.fromEntries(factionTrust.factions.map(faction => [
+    faction, trusted.factionTrust[faction] - beforeTrust[faction],
+  ]));
+  const purchasedIntel = { ...trusted.purchasedIntel };
+  const intelCost = Object.hasOwn(purchasedIntel, contract.id) ? purchasedIntel[contract.id].price : 0;
+  delete purchasedIntel[contract.id];
+
+  return {
+    profile: awardDebrief({ ...trusted, purchasedIntel }, result, { paidCredits: total }),
+    invoice: {
+      basePay, deposit, performanceAward, payoutDeduction, cleanBonusWithheld,
+      balanceDue: total - deposit, total, intelCost, net: total - intelCost, trustChanges,
+      consumablesSpent: inventory.spent, lostExotics: inventory.lostExotics,
+    },
+  };
+}

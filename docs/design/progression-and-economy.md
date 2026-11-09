@@ -67,15 +67,15 @@ earns “the Hurricane.” Codenames are flavor computed from the run record.
 
 ## Failure cost
 
-- Death fails the contract. Ordinary failure pays nothing, spent gadgets are lost, and trust takes a small hit.
+- Death fails the contract. Any deposit is retained, carried consumables are lost, and trust takes a small hit.
+  Successful runs spend only the consumable units used.
 - Weapons and permanent gear are kept — the basic rifle stays with you.
 - **Exception: limited-stock black market exotics are irreplaceable.** Bringing the experimental
   energy weapon on a risky job is genuinely tense. This is the one Tarkov-like element.
 - Retry is free (no monetary cost to attempt again), but consumables must be re-bought.
 
-The brainstorm also allows high-trust deposits that pay something on failure.
-Decide whether a deposit is retained and how it appears on the invoice when
-contract terms are implemented.
+The invoice lists the deposit and remaining balance separately. A failed
+high-trust job retains its deposit. Payment-on-delivery failures pay zero.
 
 ## Current implementation
 

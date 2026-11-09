@@ -495,6 +495,9 @@ read by the mission board + loadout + armory UI.
   version: 3,                    // current profile schema
   factionTrust: { government: 40, corporate: 40, underworld: 40 },
   currency: 0,
+  consumableStock: { flashbang: 1 }, // units on hand, separate from ownership
+  lostExotics: [],                 // ids that cannot be purchased again
+  purchasedIntel: {},              // resolved IntelPackage by contract id
   unlockedGear:  ['rifle-basic', 'pistol-basic'],
   unlockedPerks: [],
   completedOps:  [ { missionId, bestScore, cleanClear: bool } ],
@@ -507,7 +510,8 @@ read by the mission board + loadout + armory UI.
 `getItem(key)` and `setItem(key, value)` with the same semantics as localStorage.
 Profiles without a version are treated as v1. The v1-to-v2 migration adds the
 version field and keeps the existing progress fields. The v2-to-v3 migration
-adds neutral faction trust and preserves progress. Loads migrate in memory.
+adds neutral faction trust and preserves progress. Old profiles without stock
+receive one unit per owned consumable. Loads migrate in memory.
 Missing, unreadable or unsupported profiles fall back to starting defaults,
 and a supported partial profile falls back field by field.
 
@@ -559,7 +563,8 @@ and `progression/*` (to award currency + unlocks).
   accuracy: 0.80,
   civiliansKilled: 0,
   objectiveClean: true,          // objective met with no civ casualties
-  currencyEarned: 350
+  currencyEarned: 350,
+  consumablesUsed?: { flashbang: 1 }, // counts by carried consumable id
 }
 ```
 
@@ -575,8 +580,15 @@ A clean result is a success with zero civilian casualties. Zero shots produce ze
 accuracy. Configured rewards and penalties produce a rounded, nonnegative payout.
 Scoring weights live in `config/scoring.js`.
 
-Apply each completed run once with `awardDebrief(state, result)` before saving the next
-state. Every outcome credits `currencyEarned`. Only successes add or update a
+Apply each ordinary run once with `awardDebrief(state, result)`. Contract runs use
+`settleContract(profile, result, contract, loadout)` instead, then save its returned
+profile once. Settlement also returns an invoice with the deposit, balance due,
+deductions, net credits after intel, trust changes, and spent or lost gear.
+The deposit is part of a successful payout and is retained on failure. Success
+consumes only reported units and missing usage means zero. Failure consumes all
+carried consumables and removes carried exotics from ownership. Consumable
+stock can be replenished through `restockConsumable`. Paid intel is saved at
+purchase and its receipt is removed when the same contract settles. Only successes add or update a
 `completedOps` entry. Progression uses the highest successful payout as `bestScore`
 and retains `cleanClear` once a successful run meets the objective cleanly with no
 civilian casualties. Tier thresholds count distinct clean clears.

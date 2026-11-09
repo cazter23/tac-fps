@@ -21,6 +21,9 @@ export const progression = {
     version: 3,
     factionTrust: Object.fromEntries(factionTrust.factions.map(faction => [faction, factionTrust.initial])),
     currency: 0,
+    consumableStock: {},
+    lostExotics: [],
+    purchasedIntel: {},
     unlockedGear: ['rifle-basic', 'pistol-basic'],
     unlockedPerks: [],
     completedOps: [],
@@ -32,18 +35,27 @@ export const progression = {
   gear: {
     flashbang: {
       name: 'Flashbang', description: 'Disorient threats before entry.',
-      cost: 150, tier: 1, loadoutCost: 1,
+      cost: 150, tier: 1, loadoutCost: 1, kind: 'consumable', restockCost: 75,
       operationRequirements: { ops: 1 },
     },
     'smoke-grenade': {
       name: 'Smoke grenade', description: 'Screen an exposed crossing.',
-      cost: 200, tier: 1, loadoutCost: 2,
+      cost: 200, tier: 1, loadoutCost: 2, kind: 'consumable', restockCost: 100,
       operationRequirements: { ops: 1, cleanClears: 1 },
     },
     'breaching-charge': {
       name: 'Breaching charge', description: 'Open a reinforced entry.',
-      cost: 250, tier: 2, loadoutCost: 3,
+      cost: 250, tier: 2, loadoutCost: 3, kind: 'consumable', restockCost: 125,
       operationRequirements: { ops: 2, cleanClears: 1 },
+    },
+    rangefinder: {
+      name: 'Rangefinder', description: 'Measure distance to a point of interest.',
+      cost: 180, tier: 1, loadoutCost: 1, kind: 'permanent',
+    },
+    'arc-prototype': {
+      name: 'Arc prototype', description: 'A limited-stock black market device.',
+      cost: 700, tier: 2, loadoutCost: 2, kind: 'exotic',
+      faction: 'underworld', minimumTrust: factionTrust.high,
     },
   },
   perks: {

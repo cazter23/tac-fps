@@ -1,4 +1,5 @@
 import { progression } from '../config/progression.js';
+import { grantGear } from './inventory.js';
 
 export function canAccessMission(state, mission) {
   return mission.difficulty <= state.tierUnlocked;
@@ -44,8 +45,7 @@ export function awardOperationUnlocks(state) {
   const perks = earnedIds(progression.perks, state.unlockedPerks);
   if (!gear.length && !perks.length) return state;
   return {
-    ...state,
-    unlockedGear: gear.length ? [...state.unlockedGear, ...gear] : state.unlockedGear,
+    ...(gear.length ? grantGear(state, gear) : state),
     unlockedPerks: perks.length ? [...state.unlockedPerks, ...perks] : state.unlockedPerks,
   };
 }
@@ -53,11 +53,14 @@ export function awardOperationUnlocks(state) {
 export function purchaseUnlock(state, id, catalog, field) {
   if (!Object.hasOwn(catalog, id)) return state;
 
-  const { cost, tier } = catalog[id];
+  const { cost, tier, faction, minimumTrust } = catalog[id];
   const owned = state[field];
   if (owned.includes(id) || state.tierUnlocked < tier || state.currency < cost) return state;
+  if (faction && !(state.factionTrust?.[faction] >= minimumTrust)) return state;
+  if (field === 'unlockedGear' && state.lostExotics?.includes(id)) return state;
 
-  return { ...state, currency: state.currency - cost, [field]: [...owned, id] };
+  const next = { ...state, currency: state.currency - cost };
+  return field === 'unlockedGear' ? grantGear(next, [id]) : { ...next, [field]: [...owned, id] };
 }
 
 export function unlockGear(state, id) {
