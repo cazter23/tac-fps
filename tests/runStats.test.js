@@ -34,7 +34,8 @@ test('collects player shots, actor hits, distinct civilian deaths, and elapsed s
 
   assert.deepEqual(stats.snapshot, {
     missionId: 'rescue-01', timeSeconds: 12.5, shotsFired: 2, hits: 1,
-    civiliansKilled: 2, kills: 1, nonLethalTakedowns: 0, peakAlert: 'unaware',
+    civiliansKilled: 2, kills: 1,
+    killedEntities: ['guard-1', 'hostage-1', 'civilian-1', 'civilian-2'], nonLethalTakedowns: 0, peakAlert: 'unaware',
     ghost: false, strictGhost: false, objectives: [rescue], outcome: undefined,
   });
 });

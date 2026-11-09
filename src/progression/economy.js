@@ -6,6 +6,7 @@ import { isIntelPackage, quoteIntel } from './intel.js';
 import { gearEntry } from './inventory.js';
 import { countGadgets } from './loadoutRules.js';
 import { awardDebrief } from './profile.js';
+import { stealthBonusFraction } from './scoring.js';
 
 export function restockConsumable(profile, id, quantity = 1) {
   const gear = gearEntry(id);
@@ -89,10 +90,11 @@ export function settleContract(profile, result, contract, loadout) {
   const deposit = contract.pay.deposit ?? 0;
   const basePay = success ? contract.pay.base : 0;
   const performanceAward = success ? currencyFor(result) : 0;
+  const stealthBonus = Math.round(basePay * stealthBonusFraction(result));
   const payoutDeduction = success ? Math.min(basePay, contract.settlement.deduction) : 0;
   const cleanBonusWithheld = success && result.objectiveClean && result.civiliansKilled === 0
     && contract.settlement.withholdCleanBonus ? Math.min(scoring.cleanBonus, performanceAward) : 0;
-  const total = success ? basePay + performanceAward - payoutDeduction - cleanBonusWithheld : deposit;
+  const total = success ? basePay + performanceAward + stealthBonus - payoutDeduction - cleanBonusWithheld : deposit;
 
   const inventory = settleInventory(profile, loadout, result, success);
   const beforeTrust = normalizeFactionTrust(profile.factionTrust);
@@ -108,7 +110,7 @@ export function settleContract(profile, result, contract, loadout) {
   return {
     profile: awardDebrief({ ...trusted, purchasedIntel }, result, { paidCredits: total }),
     invoice: {
-      basePay, deposit, performanceAward, payoutDeduction, cleanBonusWithheld,
+      basePay, deposit, performanceAward, stealthBonus, payoutDeduction, cleanBonusWithheld,
       balanceDue: total - deposit, total, intelCost, net: total - intelCost, trustChanges,
       consumablesSpent: inventory.spent, lostExotics: inventory.lostExotics,
     },

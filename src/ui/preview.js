@@ -24,13 +24,16 @@ export function mountPreview(root) {
       return createRng(intelSeed + slot * intelKinds.length + intelKinds.indexOf(kind));
     },
     runMission: (mission, { outcome, consumablesUsed }) => {
-      const { label, peakAlert, kills, nonLethalTakedowns, ...stats } = outcomes[outcome];
+      const { label, peakAlert, ...stats } = outcomes[outcome];
       const objectives = mission.objectives.map(objective => ({
         ...objective, state: outcome === 'success' ? 'complete' : 'failed',
       }));
       return {
-        ...scoreRun({ ...stats, missionId: mission.id, outcome, objectives }),
-        peakAlert, kills, nonLethalTakedowns, consumablesUsed,
+        ...scoreRun({
+          ...stats, missionId: mission.id, outcome, objectives, peakAlert,
+          ghost: peakAlert !== 'alarm', strictGhost: peakAlert === 'unaware',
+        }),
+        consumablesUsed,
       };
     },
   });
