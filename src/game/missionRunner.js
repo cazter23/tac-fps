@@ -3,9 +3,11 @@ import { createObjectives } from '../mission/objectives.js';
 import { createPhases } from '../mission/phases.js';
 import { createRunStats } from '../mission/runStats.js';
 import { createAlertSystem } from '../stealth/alert.js';
+import { stealth as defaultStealth } from '../config/stealth.js';
 
 export function createMissionRunner(g, mission) {
   const { events } = g;
+  const tuning = g.config.stealth ?? defaultStealth;
   const objectives = createObjectives(mission.objectives, events);
   const phases = createPhases(events, { skipRecon: true }); // TODO: run recon when the drone is playable.
   const stats = createRunStats(events, { missionId: mission.id, objectives: mission.objectives, now: () => g.time });
@@ -13,6 +15,10 @@ export function createMissionRunner(g, mission) {
   const extraction = mission.extractionPoint.position;
   const { radius, heightTolerance } = g.config.game.extraction;
   const arrivals = new Set();
+  const reinforcementSpawns = new Map(Object.entries(mission.reinforcementSpawns ?? {}));
+  const defaultReinforcementSite = reinforcementSpawns.keys().next().value;
+  let radio;
+  let deathSource = null;
   let death;
   let outcome;
 
@@ -27,11 +33,30 @@ export function createMissionRunner(g, mission) {
       death ??= payload;
     }
   }));
+  function showRadio(line) {
+    if (line) radio = { line, until: g.time + tuning.handlerLineSeconds };
+  }
+
+  subscriptions.push(
+    events.on('alert-changed', ({ level }) => {
+      if (level !== 'unaware') showRadio(mission.handlerRadio?.[level]);
+    }),
+    events.on('consequence-warning', ({ target }) => {
+      const site = target ?? defaultReinforcementSite;
+      if (reinforcementSpawns.get(site)?.length) showRadio(mission.handlerRadio?.reinforcements?.[site]);
+    }),
+    events.on('player-died', ({ cause }) => {
+      if (cause === 'out-of-bounds') deathSource = cause;
+      else if (cause?.enemyId) {
+        const shooter = g.enemies.list.find(enemy => enemy.id === cause.enemyId);
+        deathSource = shooter?.reinforcement ? 'reinforcement' : 'guard';
+      }
+    }),
+  );
   subscriptions.push(events.on('consequence-triggered', ({ kind, target }) => {
     switch (kind) {
       case 'reinforcements': {
-        const locations = mission.reinforcementSpawns ?? {};
-        const spawns = target === undefined ? Object.values(locations)[0] : locations[target];
+        const spawns = reinforcementSpawns.get(target ?? defaultReinforcementSite);
         for (const spawn of spawns ?? []) g.enemies.spawn(spawn, { reinforcement: true });
         break;
       }
@@ -47,7 +72,7 @@ export function createMissionRunner(g, mission) {
   }));
 
   objectives.activate();
-  const alert = createAlertSystem(events, mission.alertRules, g.config.stealth);
+  const alert = createAlertSystem(events, mission.alertRules, tuning);
   phases.transition('insertion');
   phases.transition('op');
 
@@ -87,6 +112,8 @@ export function createMissionRunner(g, mission) {
     get objectives() { return objectives.objectives; },
     get alertLevel() { return alert.level; },
     get outcome() { return outcome; },
+    get radioLine() { return !outcome && g.time < radio?.until ? radio.line : ''; },
+    get deathSource() { return deathSource; },
     get failureReason() { return death ? death.kind + '-dead' : null; },
     get stats() { return stats.snapshot; },
 

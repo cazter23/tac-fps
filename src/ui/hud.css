@@ -63,11 +63,30 @@
   font-size: 1rem;
 }
 
+.tac-hud__radio {
+  top: calc(var(--hud-inset) + 3.8rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(29rem, calc(100% - 2 * var(--hud-inset)));
+  box-sizing: border-box;
+  color: var(--hud-accent);
+  text-align: center;
+}
+
+.tac-hud__radio:empty { padding: 0; border: 0; }
+
 .tac-hud__mission {
   top: calc(var(--hud-inset) + 3.8rem);
   left: var(--hud-inset);
   max-width: calc(100% - 2 * var(--hud-inset));
   box-sizing: border-box;
+}
+
+@media (max-width: 940px) {
+  .tac-hud:has(.tac-hud__radio:not(:empty)) .tac-hud__mission {
+    top: calc(var(--hud-inset) + 7.5rem);
+  }
 }
 
 .tac-hud__phase, .tac-hud__noise > div {

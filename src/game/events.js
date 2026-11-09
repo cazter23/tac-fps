@@ -43,6 +43,7 @@ export const EVENTS = {
   takedown: 'takedown',                   // { entity, lethal }
   alertCauseUpdated: 'alert-cause-updated', // { cause, position }  a fresh Suspicious stimulus
   alertChanged: 'alert-changed',          // { level, previous, cause }
+  consequenceWarning: 'consequence-warning', // { kind, target? }  advance warning of reinforcements
   consequenceTriggered: 'consequence-triggered', // { kind, target? }
   civilianDied: 'civilian-died',       // { civilian, point }  a civilian or hostage died (entity-died fires too)
 };

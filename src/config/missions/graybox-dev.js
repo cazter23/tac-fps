@@ -21,6 +21,11 @@ export const grayboxDev = {
       failOn: { event: 'entity-died', entity: 'player' },
     },
   ],
+  handlerRadio: {
+    suspicious: "They're looking for something. Stay low.",
+    alarm: "You're made. Expect company.",
+    reinforcements: { 'east-breach': 'Vehicles at the east breach. Two more coming in.' },
+  },
   alertRules: [{ level: 'alarm', effect: 'reinforcements', target: 'east-breach', delaySeconds: 30 }],
   reinforcementSpawns: {
     'east-breach': [{

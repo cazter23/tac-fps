@@ -69,6 +69,10 @@ export const contractMissions = [
       { id: 'service', name: 'Service entrance', exposure: 'low', ...missionAnchor('service-approach') },
     ],
     extractionPoint: missionAnchor('extraction-approach'),
+    handlerRadio: {
+      suspicious: "They're looking for something. Stay low.",
+      alarm: "You're made. Watch the exits.",
+    },
     alertRules: [{ level: 'alarm', effect: 'reinforcements', delaySeconds: 30 }],
     briefingText: 'Recover an aid worker held by militia in a mountain compound.',
     floorPlanId: 'mountain-compound-survey', targetLocation: 'Main building basement',

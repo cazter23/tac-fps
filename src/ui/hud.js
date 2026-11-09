@@ -14,6 +14,8 @@ export function mountHud(host) {
   const phase = element('strong');
   const alert = element('strong');
   const extraction = element('span');
+  const radio = element('div', { className: 'tac-hud__panel tac-hud__radio' });
+  radio.setAttribute('role', 'status');
   const prompt = element('div', { className: 'tac-hud__prompt' });
   const objectives = element('ul', { className: 'tac-hud__objectives' });
   const ammo = element('strong', { className: 'tac-hud__ammo' });
@@ -29,6 +31,7 @@ export function mountHud(host) {
 
   const hud = element('div', { className: 'tac-hud' },
     markers,
+    radio,
     element('div', { className: 'tac-hud__panel tac-hud__heading' },
       element('span', { className: 'tac-hud__label', text: 'Heading' }), bearing,
     ),
@@ -89,6 +92,7 @@ export function mountHud(host) {
       setText(alert, state.alertLevel ?? 'unaware');
       alert.dataset.level = state.alertLevel ?? 'unaware';
       setText(extraction, state.extraction ?? '');
+      setText(radio, state.radioLine ? 'Handler · ' + state.radioLine : '');
       setText(prompt, state.prompt ?? '');
       setText(ammo, state.reloading ? 'Reloading' : `${state.ammo} / ${state.magazine}`);
       setText(weapon, state.weapon ?? '');

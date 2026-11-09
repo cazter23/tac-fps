@@ -245,3 +245,76 @@ test('the live mission uses the injected Suspicious cooldown', () => {
   run(g, 0.2);
   assert.equal(g.missionRunner.alertLevel, 'unaware');
 });
+
+test('the handler names the arrival site three seconds before reinforcements spawn', () => {
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.vision.range = 0;
+  const g = scenario([guard('caller', 3, -8)], { cfg, configure: mission => {
+    mission.alertRules[0] = { level: 'alarm', effect: 'reinforcements', target: 'east-breach', delaySeconds: 6 };
+  } });
+  const { handlerRadio } = g.missionRunner.mission;
+  g.events.emit('checkin-missed', { entity: 'caller', position: { x: 3, y: 0, z: -8 } });
+  assert.equal(g.missionRunner.radioLine, handlerRadio.suspicious);
+  const arrivals = [];
+  g.events.on('enemy-spawned', ({ enemy }) => {
+    if (enemy.reinforcement) arrivals.push({ enemy, time: g.time });
+  });
+  g.player.yaw = Math.PI / 2;
+  fire(g);
+  run(g, cfg.enemies.guard.hearing.callinSeconds);
+  assert.equal(g.missionRunner.radioLine, handlerRadio.alarm);
+  const line = handlerRadio.reinforcements['east-breach'];
+  for (let i = 0; i < 300 && g.missionRunner.radioLine !== line; i++) step(g);
+  assert.equal(g.missionRunner.radioLine, line);
+  const warnedAt = g.time;
+  assert.deepEqual(arrivals, []);
+  run(g, cfg.stealth.reinforcementWarningLeadSeconds - 0.1);
+  assert.deepEqual(arrivals, []);
+  run(g, 0.2);
+  assert.equal(arrivals.length, 2);
+  assert.ok(arrivals.every(({ enemy, time }) => enemy.reinforcement
+    && Math.abs(time - warnedAt - cfg.stealth.reinforcementWarningLeadSeconds) <= g.dt + 1e-8));
+  run(g, cfg.stealth.handlerLineSeconds);
+  assert.equal(g.missionRunner.radioLine, '');
+  g.restart();
+  assert.equal(g.enemies.list.length, 1);
+  assert.equal(g.missionRunner.radioLine, '');
+  run(g, 7);
+  assert.equal(arrivals.length, 2);
+});
+
+test('restarting during a call or after its warning cancels pending events from that attempt', () => {
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.vision.range = 0;
+  const g = scenario([guard('caller', 3, -8)], { cfg, configure: mission => {
+    mission.alertRules[0] = { level: 'alarm', effect: 'reinforcements', target: 'east-breach', delaySeconds: 6 };
+  } });
+  fire(g);
+  g.restart();
+  run(g, 7);
+  assert.equal(g.missionRunner.alertLevel, 'unaware');
+  fire(g);
+  run(g, 5);
+  assert.match(g.missionRunner.radioLine, /east breach/);
+  assert.equal(g.enemies.list.length, 1);
+  g.restart();
+  run(g, 7);
+  assert.equal(g.missionRunner.radioLine, '');
+  assert.equal(g.enemies.list.length, 1);
+});
+
+test('the death recap identifies the guard or reinforcement whose real shot killed the player', () => {
+  for (const reinforcement of [false, true]) {
+    const cfg = structuredClone(config);
+    cfg.enemies.guard.fire.aimError = 0;
+    const g = scenario([], { cfg });
+    g.health.god = false;
+    g.enemies.spawn(guard('shooter', 0, -12, Math.PI), { reinforcement });
+    run(g, 1);
+    assert.equal(g.missionRunner.failureReason, 'player-dead');
+    assert.equal(g.missionRunner.deathSource, reinforcement ? 'reinforcement' : 'guard');
+    assert.equal(g.missionRunner.radioLine, '');
+    g.restart();
+    assert.equal(g.missionRunner.deathSource, null);
+  }
+});

@@ -169,8 +169,14 @@ const health = el('div', 'health');
 hud.appendChild(health);
 const hurt = el('div', 'hurt');
 hud.appendChild(hurt);
-const resultScreen = el('div', 'dead', '<div class="title"></div><div class="hint"></div>');
+const resultScreen = el('div', 'dead', '<div class="title"></div><div class="recap"></div><div class="hint"></div>');
 const resultTitle = resultScreen.querySelector('.title');
+const resultRecap = resultScreen.querySelector('.recap');
+const deathRecaps = {
+  guard: 'Killed by a guard.',
+  reinforcement: 'Killed by a reinforcement.',
+  'out-of-bounds': 'You fell outside the playable area.',
+};
 const debriefButton = el('button', 'button', 'View debrief');
 debriefButton.type = 'button';
 if (deployment) resultScreen.append(debriefButton);
@@ -247,6 +253,7 @@ game.events.on('mission-ended', ({ outcome }) => {
   const titles = mission.resultTitles;
   resultTitle.textContent = titles?.[game.missionRunner.failureReason] ?? titles?.[outcome]
     ?? (success ? 'Operation successful' : 'Operation failed');
+  resultRecap.textContent = deathRecaps[game.missionRunner.deathSource] ?? '';
   resultScreen.classList.toggle('success', success);
   resultScreen.style.display = 'flex';
   if (deployment) {
@@ -302,6 +309,7 @@ function updateHud(pose) {
   missionHud.update({
     phase: runner.phase,
     alertLevel: runner.alertLevel,
+    radioLine: runner.radioLine,
     objectives: runner.objectives.map(({ id, label, state }) => ({ id, label: label ?? id, state })),
     extraction: (mission.extractionPoint.name ?? 'Extraction') + ' · ' + distance + ' m',
     prompt: recruit ? bindingLabel('interact') + ' · Free hostage' : '',

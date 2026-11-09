@@ -34,15 +34,21 @@ export function createAlertSystem(bus, alertRules = [], tuning = defaultStealth)
       if (rule.level !== level) continue;
       const { effect: kind, target, delaySeconds = 0 } = rule;
       const payload = target === undefined ? { kind } : { kind, target };
-      pending.push({ deadline: time + delaySeconds, order, payload });
+      const deadline = time + delaySeconds;
+      const lead = tuning.reinforcementWarningLeadSeconds;
+      if (kind === 'reinforcements' && delaySeconds > 0 && lead > 0) {
+        pending.push({ deadline: Math.max(time, deadline - lead), order, payload, warning: true });
+      }
+      pending.push({ deadline, order, payload });
     }
     pending.sort((a, b) => a.deadline - b.deadline || a.order - b.order);
   }
 
   function emitDueConsequences() {
     while (pending.length && pending[0].deadline <= time) {
-      const { payload } = pending.shift();
-      bus.emit('consequence-triggered', payload);
+      const { payload, warning } = pending.shift();
+      if (warning) bus.emit('consequence-warning', payload);
+      else bus.emit('consequence-triggered', payload);
     }
   }
 

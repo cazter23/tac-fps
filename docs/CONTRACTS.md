@@ -76,6 +76,7 @@ The other guard and takedown producers are scheduled for later milestones. Entit
 | `takedown` | `{ entity, lethal }` | Planned. A player takedown completes on this guard. `lethal` is a boolean. A lethal takedown also produces `entity-died`. |
 | `alert-changed` | `{ level, previous, cause, position? }` | The alert system emits on a tier change. Both tier fields use `AlertLevel`. `cause` is the triggering event name or `quiet-cooldown`. When the cause supplies a world position, the event includes a copy for guard investigation. |
 | `alert-cause-updated` | `{ cause, position }` | A fresh positioned stimulus while already Suspicious. It refreshes the cooldown and investigation assignment. |
+| `consequence-warning` | `{ kind, target? }` | Advance warning for delayed reinforcements, scheduled by the alert system before arrival. |
 | `consequence-triggered` | `{ kind, target? }` | The alert system emits when a mission rule is due. `kind` and `target` follow the rule's `effect` and `target`. |
 
 Emit a call interruption or the guard's death before evaluating completion on the
@@ -106,6 +107,7 @@ and the briefing/loadout UI.
   restrictedGear: ['breaching-charge'], // optional equipment IDs prohibited on this mission
   objectives: [ /* Objective[] — see below */ ],
   enemySpawns:   [ { id, archetype, position, yaw?, patrolRoute? } ],   // patrolRoute: see below
+  handlerRadio?: { suspicious?: string, alarm?: string, reinforcements?: { [locationId]: string } },
   reinforcementSpawns?: { [locationId]: EnemySpawn[] },
   civilianSpawns:[ { id, archetype?, position, yaw?, role?: 'hostage', behavior: 'cower' | 'flee' } ],   // only 'cower' is built (M3); 'flee' acts as 'cower'
   itemSpawns:    [ { id, position } ], // optional objective items
@@ -147,6 +149,10 @@ is available to objectives and their event conditions.
 Each rule schedules once on first entry into its exact tier, including the initial
 Unaware state. The finite, nonnegative `delaySeconds` counts from tier entry and
 defaults to zero. Immediate consequences follow `alert-changed` on transitions.
+Delayed reinforcements emit a warning ahead of their deadline. The runner displays the
+mission's line for the actual reinforcement site when that site has arrivals.
+`missionRunner.radioLine` exposes current text, and `deathSource` identifies `guard`,
+`reinforcement`, or `out-of-bounds` for the result screen, with `null` before a player death.
 Pending consequences survive alert changes and fire in deadline order, with authored
 rule order breaking ties. Ending or disposing the run cancels remaining consequences.
 The runner and objectives consume the consequence events to apply their gameplay effects.
@@ -509,6 +515,7 @@ complete snapshot.
   }],
   phase: 'briefing' | 'recon' | 'insertion' | 'op' | 'extraction' | 'debrief',
   alertLevel: 'unaware' | 'suspicious' | 'alarm',
+  radioLine?: string,           // current handler line from the live runner
   extraction: 'South gate extraction · 21 m', // optional
   prompt: 'F · Free hostage',                 // optional, empty when hidden
   reloading: false,                           // optional
