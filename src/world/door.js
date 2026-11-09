@@ -13,7 +13,7 @@
 //            or closing. Set the moment it is opened/closed, so noise and AI react at once.
 //   angle  : radians the leaf is actually open (0 = shut, tuning.maxAngle = fully open).
 //   box    : the CLOSED slab (kept for footprints: navigation, interaction reach).
-import { forwardFromYaw } from '../core/math.js';
+import { dirFromYawPitch, forwardFromYaw } from '../core/math.js';
 import { circleOverlapsBox, raycast } from './collision.js';
 
 const DEG = Math.PI / 180;
@@ -129,6 +129,12 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
   // The nearest door in reach that the player is roughly facing (horizontal).
   function target(player) {
     const { reach, nearReach, facingDegrees } = stats.interact;
+    const eye = { x: player.pos.x, y: player.pos.y + player.eye, z: player.pos.z };
+    const aimedAt = raycast(world, eye, dirFromYawPitch(player.yaw, player.pitch ?? 0), reach);
+    if (aimedAt) {
+      const leaf = list.find(door => door.open && door.angle > 0 && door.boxes.includes(aimedAt.box));
+      if (leaf) return leaf;
+    }
     const f = forwardFromYaw(player.yaw);
     const cosLimit = Math.cos(facingDegrees * DEG);
     let best = null;
@@ -139,8 +145,7 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
       const dist = Math.hypot(dx, dz);
       if (dist > bestDist) continue;
       if (dist > nearReach && (dx * f.x + dz * f.z) / dist < cosLimit) continue;
-      // Aim at the middle of the doorway so the same check works as the leaf swings.
-      const eye = { x: player.pos.x, y: player.pos.y + player.eye, z: player.pos.z };
+      // The doorway remains a target while the leaf swings.
       const dy = door.height / 2 - eye.y;
       const length = Math.hypot(dx, dy, dz);
       if (length > 0) {

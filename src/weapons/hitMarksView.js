@@ -1,6 +1,7 @@
 // BROWSER SIDE: a dark mark wherever a shot hits ('shot-hit' events). Recycles the oldest
 // marks past config.render.hitMarks.max. Created by main.js.
 import * as THREE from 'three';
+import { createRng } from '../core/math.js';
 
 export function createHitMarksView(scene, events, cfg) {
   const geometry = new THREE.PlaneGeometry(cfg.size, cfg.size);
@@ -16,6 +17,7 @@ export function createHitMarksView(scene, events, cfg) {
   scene.add(mesh);
 
   let next = 0;
+  let rng = createRng(cfg.seed);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const spin = new THREE.Quaternion();
@@ -27,16 +29,21 @@ export function createHitMarksView(scene, events, cfg) {
   events.on('shot-hit', (hit) => {
     normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
     q.setFromUnitVectors(zAxis, normal);
-    spin.setFromAxisAngle(zAxis, Math.random() * Math.PI * 2);   // cosmetic only
+    spin.setFromAxisAngle(zAxis, rng() * Math.PI * 2);
     q.multiply(spin);
     pos.set(hit.point.x, hit.point.y, hit.point.z).addScaledVector(normal, 0.002);
-    const s = 0.8 + Math.random() * 0.4;
+    const s = 0.8 + rng() * 0.4;
     scale.set(s, s, s);
     m.compose(pos, q, scale);
     mesh.setMatrixAt(next, m);
     next = (next + 1) % cfg.max;
     mesh.count = Math.min(mesh.count + 1, cfg.max);
     mesh.instanceMatrix.needsUpdate = true;
+  });
+  events.on('player-respawned', () => {
+    next = 0;
+    mesh.count = 0;
+    rng = createRng(cfg.seed);
   });
 
   return { mesh };

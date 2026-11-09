@@ -33,6 +33,7 @@ export const render = {
     segments: 48,
   },
   hitMarks: {
+    seed: 1,
     max: 256,              // oldest marks are recycled
     size: 0.07,            // metres
     color: 0x101010,
