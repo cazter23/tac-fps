@@ -6,7 +6,11 @@
     <meta name="color-scheme" content="dark">
     <title>Tac FPS · HUD Preview</title>
     <link rel="stylesheet" href="./hudPreview.css">
-    <script type="module" src="./hudPreview.js"></script>
+    <link rel="stylesheet" href="./hud.css">
+    <script type="module">
+      import { mountHudPreview } from './hudPreview.js';
+      mountHudPreview();
+    </script>
   </head>
   <body>
     <main class="preview">
