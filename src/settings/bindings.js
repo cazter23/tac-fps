@@ -1,0 +1,33 @@
+import { controls } from '../config/controls.js';
+
+export function isInputCode(code) {
+  if (typeof code !== 'string' || code === 'Unidentified' || code === 'Escape') return false;
+  if (code.startsWith('Mouse')) return /^Mouse[0-4]$/.test(code);
+  return /^[A-Z][A-Za-z0-9]+$/.test(code);
+}
+
+export function normalizeBindingOverrides(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value)
+    .filter(([action, codes]) => Object.hasOwn(controls, action)
+      && Array.isArray(codes) && Array.from(codes).every(isInputCode))
+    .map(([action, codes]) => [action, [...new Set(codes)]]));
+}
+
+export function resolveBindings(overrides) {
+  const valid = normalizeBindingOverrides(overrides);
+  return Object.fromEntries(Object.entries(controls)
+    .map(([action, defaults]) => [action, valid[action] ?? [...defaults]]));
+}
+
+export function findBindingConflicts(bindings) {
+  const owners = new Map();
+  for (const [action, codes] of Object.entries(bindings)) {
+    for (const code of new Set(codes)) {
+      if (!owners.has(code)) owners.set(code, []);
+      owners.get(code).push(action);
+    }
+  }
+  return [...owners].filter(([, actions]) => actions.length > 1)
+    .map(([code, actions]) => ({ code, actions }));
+}
