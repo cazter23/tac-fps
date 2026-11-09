@@ -44,6 +44,14 @@ window.addEventListener('resize', () => {
 const input = createInput(config.controls);
 input.enabled = false;           // until the pointer is locked
 input.attach(window);
+
+const mouseLabels = { Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click' };
+function bindingLabel(action) {
+  const codes = config.controls[action] ?? [];
+  const labels = codes.map((code) => mouseLabels[code] ?? code.replace(/^(Key|Digit)/, '')
+    .replace(/^(Shift|Control|Alt|Meta)(Left|Right)$/, '$1'));
+  return [...new Set(labels)].join('/') || 'Unbound';
+}
 const game = createGame({ config, input, mission: config.missions[config.game.devMission] });
 
 createWorldView(scene, game.world, config.render);
@@ -57,12 +65,22 @@ const civilianView = createCivilianView(scene, game);
 const overlay = el('div', 'overlay', `
   <div class="title">GRAY BOX</div>
   <div class="hint">Click to play</div>
-  <div class="keys">WASD move · Shift slow-walk · C crouch · Q/E lean · Space vault<br>
-  Click fire · B semi/auto · R reload (or restart when dead) · F open/close door · X kick door (provisional) · Esc release mouse<br>
+  <div class="keys"><div class="movement"></div><div class="combat"></div>
   Debug: F2 spawn guard ahead (unaware) · F7 spawn guard (hostile) · F4 god mode · F6 clear guards · F3 readout</div>`);
+const move = ['move-forward', 'move-left', 'move-back', 'move-right'].map(bindingLabel).join(' ');
+overlay.querySelector('.movement').textContent = [
+  `${move} move`, `${bindingLabel('slow-walk')} slow-walk`, `${bindingLabel('crouch')} crouch`,
+  `${bindingLabel('lean-left')} / ${bindingLabel('lean-right')} lean`, `${bindingLabel('vault')} vault`,
+].join(' · ');
+overlay.querySelector('.combat').textContent = [
+  `${bindingLabel('fire')} fire`, `${bindingLabel('fire-mode')} semi/auto`,
+  `${bindingLabel('reload')} reload or restart`, `${bindingLabel('interact')} open/close door`,
+  `${bindingLabel('kick')} kick door`, 'Esc pause',
+].join(' · ');
 hud.appendChild(overlay);
 
 let locked = false;
+let last = performance.now();
 async function lockPointer() {
   try {
     await canvas.requestPointerLock({ unadjustedMovement: true });   // raw mouse where supported
@@ -76,6 +94,7 @@ document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
   input.releaseAll();
   input.enabled = locked;
+  last = performance.now();
   overlay.style.display = locked ? 'none' : 'flex';
 });
 window.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -88,7 +107,8 @@ const health = el('div', 'health');
 hud.appendChild(health);
 const hurt = el('div', 'hurt');
 hud.appendChild(hurt);
-const deadScreen = el('div', 'dead', '<div class="title">YOU DIED</div><div class="hint">press R</div>');
+const deadScreen = el('div', 'dead', '<div class="title">YOU DIED</div><div class="hint"></div>');
+deadScreen.querySelector('.hint').textContent = `Press ${bindingLabel('reload')} to restart`;
 hud.appendChild(deadScreen);
 game.events.on('player-damaged', () => {
   hurt.style.transition = 'none';
@@ -157,14 +177,13 @@ function render(alpha, frameSeconds) {
 }
 
 let fps = 0;
-let last = performance.now();
 function frame(now) {
-  const frameSeconds = Math.min((now - last) / 1000, config.game.maxFrameSeconds);
+  const frameSeconds = Math.min(Math.max(0, (now - last) / 1000), config.game.maxFrameSeconds);
   last = now;
   if (frameSeconds > 0) fps = fps * 0.95 + (1 / frameSeconds) * 0.05;
   const look = input.consumeLook();          // look first, then the fixed ticks, then render
   if (locked) game.look(look.x, look.y);
-  const alpha = stepper.advance(frameSeconds, (dt) => game.update(dt));
+  const alpha = stepper.advance(locked ? frameSeconds : 0, (dt) => game.update(dt));
   render(alpha, frameSeconds);
   requestAnimationFrame(frame);
 }
