@@ -178,6 +178,11 @@ select {
 
 .unavailable { color: var(--muted); }
 .gadget-option:has(:disabled) { cursor: default; }
+.gear-row > .button { margin-top: 0.4rem; }
+.gear-row .gadget-option > .muted { margin-left: auto; }
+.preview-simulation { margin-top: 1rem; }
+.preview-simulation > label + label { margin-top: 0.7rem; }
+.preview-simulation > label:not([hidden]) { display: block; }
 .gadget-option input { accent-color: var(--accent); margin: 0.25em 0 0; }
 .gadget-option .muted, .loadout-perks .muted { display: block; font-size: 0.9rem; margin-top: 0.25rem; }
 .loadout-perks { display: grid; gap: 0.9rem; margin-top: 0.9rem; }

@@ -1,21 +1,39 @@
-import { actions, button, details, element, screen } from './dom.js';
+import { codenameFor } from '../progression/codename.js';
+import { gearEntry } from '../progression/inventory.js';
+import { actions, details, element, screen } from './dom.js';
 
 const percent = new Intl.NumberFormat('en', { style: 'percent' });
 
 function duration(seconds) {
   const rounded = Math.floor(seconds);
   const minutes = Math.floor(rounded / 60);
-  return `${minutes}m ${rounded % 60}s`;
+  return minutes + 'm ' + rounded % 60 + 's';
 }
 
-export function createDebriefScreen(result, onReturn) {
+function signed(value) {
+  return value > 0 ? '+' + value : String(value);
+}
+
+export function createDebriefScreen(result, { profile, invoice }, briefing, truth, returnButton) {
   const success = result.outcome === 'success';
   const outcome = element('p', {
     className: success ? 'result success' : 'result failure',
     text: success ? 'Operation successful' : 'Operation failed',
   });
+  const intelRows = [
+    ['Hostiles reported', briefing?.estimatedEnemies ?? 'Undisclosed'],
+    ['Actual hostiles', truth.estimatedEnemies],
+    ['Floor plan reported', briefing?.floorPlanId ?? 'Undisclosed'],
+    ['Actual floor plan', truth.floorPlanId ?? 'Unknown'],
+    ['Patrols reported', briefing?.patrolSchedules?.length ?? 'Undisclosed'],
+    ['Actual patrols', truth.patrolSchedules.length],
+    ['Target reported', briefing?.targetLocation ?? 'Undisclosed'],
+    ['Actual target', truth.targetLocation ?? 'Unknown'],
+  ];
+  const lossRows = Object.entries(invoice.consumablesSpent).map(([id, count]) => ['Spent · ' + gearEntry(id).name, count]);
+  for (const id of invoice.lostExotics) lossRows.push(['Exotic lost', gearEntry(id).name]);
 
-  return screen(`After-action report / ${result.missionId}`, 'Mission debrief', 'Review your performance and operation payout.',
+  return screen('After-action report / ' + result.missionId, 'Mission debrief', 'Review your performance and operation invoice.',
     outcome,
     details([
       ['Time in operation', duration(result.timeSeconds)],
@@ -24,8 +42,28 @@ export function createDebriefScreen(result, onReturn) {
       ['Accuracy', percent.format(result.accuracy)],
       ['Civilian casualties', result.civiliansKilled],
       ['Clean objective', result.objectiveClean ? 'Yes' : 'No'],
-      ['Credits earned', result.currencyEarned],
+      ['Codename', codenameFor(profile.career) ?? 'Unassigned'],
     ]),
-    actions(button('Return to mission board', onReturn)),
+    element('h2', { text: 'Contract invoice' }),
+    details([
+      ['Base earned', invoice.basePay],
+      ['Deposit received', invoice.deposit],
+      ['Performance award', invoice.performanceAward],
+      ['Base pay deduction', signed(-invoice.payoutDeduction)],
+      ['Clean bonus withheld', signed(-invoice.cleanBonusWithheld)],
+      ['Balance due at debrief', invoice.balanceDue],
+      ['Credits earned', invoice.total],
+      ['Intel cost', invoice.intelCost],
+      ['Net after intel', signed(invoice.net)],
+      ['Available credits', profile.currency],
+      ...lossRows,
+    ]),
+    element('h2', { text: 'Faction trust' }),
+    details(Object.entries(invoice.trustChanges).map(([faction, delta]) => [
+      faction[0].toUpperCase() + faction.slice(1), profile.factionTrust[faction] + ' (' + signed(delta) + ')',
+    ])),
+    element('h2', { text: 'Intel compared with actual conditions' }),
+    details(intelRows),
+    actions(returnButton),
   );
 }
