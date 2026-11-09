@@ -1,7 +1,7 @@
 import { mapGraph } from '../config/mapGraph.js';
 
 // Follow straight continuations through the centerline of aligned corridors.
-// Side passages interrupt the run at their center along the corridor.
+// Open side passages interrupt the run at their center along the corridor.
 export function longCorridors(rooms, portals) {
   const corridors = new Map();
   for (const room of rooms.values()) {
@@ -23,7 +23,7 @@ export function longCorridors(rooms, portals) {
       const corridor = corridors.get(id);
       if (!corridor) continue;
       if (portal.axis === corridor.axis) {
-        corridor.cuts.push((portal.from + portal.to) / 2);
+        if (portal.kind === 'opening') corridor.cuts.push((portal.from + portal.to) / 2);
         continue;
       }
       const other = corridors.get(otherId);

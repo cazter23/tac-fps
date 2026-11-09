@@ -13,6 +13,32 @@ Format:
 
 ---
 
+## 2026-11-09 — Audit fixes (Codex)
+
+- Contract settlement pays ghost and non-lethal bonuses on base pay. The debrief
+  shows the bonus separately, alongside peak alert and ghost tier. Non-lethal
+  pay requires a completed non-lethal takedown and exempts only designated
+  elimination kills. Failed jobs earn no stealth pay. High-trust deposits still
+  follow the existing failure terms.
+- The HUD demo loads its stylesheet from HTML. Every UI module imports under
+  Node. The peek perks now set `flags.peekStyle`, and loadout validation rejects
+  equipping both.
+- Reproduced and fixed a side door masking a long-corridor warning, partial or
+  unnormalized profile writes, invalid v3 intel surviving a write, and missing
+  controls to unbind an action or restore its second binding. The side-window
+  case already passed, so window handling stayed as it was. The regression test
+  covers both portal kinds.
+- Shared changes. CONTRACTS.md adds `killedEntities` and `nonTargetKills` to
+  DebriefResult and `stealthBonus` to the invoice. It records the peek flag and
+  loadout exclusion, the four live civilian events, the door events in use, and
+  profile save normalization. Progression config renames the perk flag.
+  Settings config keeps two binding slots visible even when empty.
+- Core handoff. The live runner still needs to supply `kind` on legacy
+  `entity-died` events for run stats. Include the mission's objective definitions
+  when creating run stats so scoring can identify designated elimination targets.
+- Verified. All 311 headless tests passed and the production build succeeded
+  with Vite's existing game chunk-size warning.
+
 ## 2026-11-09 — Synthesized audio and audition page (Codex)
 
 - Done. Added browser Web Audio playback with 18 tactical cues, seeded variation,

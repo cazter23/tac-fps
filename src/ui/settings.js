@@ -85,7 +85,19 @@ function bindingPanel(settings) {
     list.replaceChildren(...Object.entries(bindings).map(([action, codes]) => {
       const label = actionLabel(action);
       const status = statusLine();
-      const buttons = (codes.length ? codes : ['Unbound']).map((code, slot) => {
+      function saveBindings(overrides, slot) {
+        try {
+          settings.updateSettings({ keybindings: overrides });
+        } catch {
+          status.textContent = 'Could not save the binding. Try again.';
+          return;
+        }
+        render(action, slot);
+      }
+
+      const slotCount = Math.max(codes.length, settingsConfig.visibleBindingSlots);
+      const buttons = Array.from({ length: slotCount }, (_, slot) => {
+        const code = codes[slot] ?? 'Unbound';
         let capturing = false;
         const control = button(code, event => {
           if (capturing && event.detail) {
@@ -118,7 +130,7 @@ function bindingPanel(settings) {
             status.textContent = `${inputCode} is already assigned to ${label}.`;
             return;
           }
-          nextCodes[slot] = inputCode;
+          nextCodes[Math.min(slot, nextCodes.length)] = inputCode;
           const overrides = { ...keybindings, [action]: nextCodes };
           const conflict = findBindingConflicts(resolveBindings(overrides))
             .find(entry => entry.code === inputCode);
@@ -127,13 +139,7 @@ function bindingPanel(settings) {
             status.textContent = `${inputCode} is already assigned to ${actionLabel(other)}.`;
             return;
           }
-          try {
-            settings.updateSettings({ keybindings: overrides });
-          } catch {
-            status.textContent = 'Could not save the binding. Try again.';
-            return;
-          }
-          render(action, slot);
+          saveBindings(overrides, Math.min(slot, nextCodes.length - 1));
         }
 
         control.addEventListener('blur', cancel);
@@ -158,7 +164,16 @@ function bindingPanel(settings) {
           event.preventDefault();
           assign(`Mouse${event.button}`);
         });
-        return control;
+        if (codes[slot] === undefined) return control;
+        const remove = button('Remove', () => {
+          const { keybindings } = settings.getSettings();
+          const nextCodes = resolveBindings(keybindings)[action];
+          nextCodes.splice(slot, 1);
+          const lastSlot = Math.max(nextCodes.length, settingsConfig.visibleBindingSlots) - 1;
+          saveBindings({ ...keybindings, [action]: nextCodes }, Math.min(slot, lastSlot));
+        }, secondary);
+        remove.setAttribute('aria-label', `Remove ${label} binding ${slot + 1}, ${code}`);
+        return element('span', { className: 'binding-slot' }, control, remove);
       });
       return element('li', { className: 'binding-item' },
         element('strong', { text: label }), element('div', { className: 'actions' }, ...buttons), status);
@@ -181,7 +196,7 @@ function bindingPanel(settings) {
     element('h2', { text: 'Keybindings' }),
     element('p', {
       className: 'muted binding-help',
-      text: 'Select a binding, then press a key or click that button with the mouse button you want. Press Escape to cancel.',
+      text: 'Select a binding, then press a key or click that button with the mouse button you want. Use Remove to clear a binding. Press Escape to cancel.',
     }),
     list, reset, resetStatus);
 }

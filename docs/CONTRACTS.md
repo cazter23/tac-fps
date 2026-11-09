@@ -671,7 +671,9 @@ splits purchased intel bundles into per-kind receipts while preserving their
 disclosures and total paid cost. Old profiles without stock receive one unit per
 owned consumable. Loads migrate in memory.
 Missing, unreadable or unsupported profiles fall back to starting defaults,
-and a supported partial profile falls back field by field.
+and a supported partial profile falls back field by field. `save(state)` migrates
+and normalizes a supported snapshot before writing it, using the same field
+fallbacks as `load()`.
 
 `exportJson()` serializes the loaded snapshot. `importJson(json)` validates a
 complete profile, migrates it if needed, and saves and returns the result.
