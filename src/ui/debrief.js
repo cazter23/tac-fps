@@ -32,8 +32,9 @@ export function createDebriefScreen(result, { profile, invoice }, briefing, trut
   const lossRows = Object.entries(invoice.consumablesSpent).map(([id, count]) => ['Spent · ' + gearEntry(id).name, count]);
   for (const id of invoice.lostExotics) lossRows.push(['Exotic lost', gearEntry(id).name]);
 
-  return screen('After-action report / ' + result.missionId, 'Mission debrief', 'Review your performance and operation invoice.',
+  return screen('After-action report / ' + result.missionId, 'Mission debrief', 'Review your run statistics and contract invoice.',
     outcome,
+    element('h2', { text: 'Run statistics' }),
     details([
       ['Time in operation', duration(result.timeSeconds)],
       ['Shots fired', result.shotsFired],

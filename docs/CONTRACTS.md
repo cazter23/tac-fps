@@ -763,7 +763,7 @@ and `progression/*` (to award currency + unlocks).
   accuracy: 0.80,
   civiliansKilled: 0,
   objectiveClean: true,          // objective met with no civ casualties
-  currencyEarned: 350,
+  currencyEarned: 300,
   consumablesUsed?: { flashbang: 2 }, // nonnegative counts capped by units carried per id
 }
 ```
@@ -776,15 +776,17 @@ no `outcome` field. Time is a finite, nonnegative number of seconds. Counts are
 nonnegative integers and hits cannot exceed shots fired. Objectives are the final
 `Objective[]` snapshot. A `failed` outcome forces a failed result. Success otherwise
 requires at least one required objective and every required objective complete.
-A clean result is a success with zero civilian casualties. Zero shots produce zero
-accuracy. Configured rewards produce a rounded, nonnegative performance award.
-Scoring weights live in `config/scoring.js`.
+A clean result is a success with zero civilian casualties. The performance award
+(`currencyEarned`) pays 200 credits for success and adds 100 for a clean result.
+Failure earns zero. Elapsed time and accuracy are debrief statistics only. Zero
+shots produce zero accuracy. The award amounts live in `config/scoring.js`.
 
 Apply each ordinary run once with `awardDebrief(state, result)`. Contract runs use
 `settleContract(profile, result, contract, loadout)` instead, then save its returned
 profile once. Settlement also returns an invoice with the deposit, balance due,
-a separate `stealthBonus`, deductions, net credits after intel, trust changes,
-and spent or lost gear. The separate `civilianPenalty` is a nonnegative deduction.
+`performanceAward`, a separate `stealthBonus`, deductions, net credits after intel,
+trust changes, and spent or lost gear. The separate `civilianPenalty` is a
+nonnegative deduction.
 On success, settlement rounds the configured fraction of contract base pay
 multiplied by the casualty count and caps it at the unpaid balance after the
 other adjustments. On failure, the penalty is zero.
