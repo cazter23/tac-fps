@@ -8,11 +8,12 @@ export const controls = {
   'move-right':   ['KeyD'],
   'fire':         ['Mouse0'],
   'reload':       ['KeyR'],
+  'fire-mode':    ['KeyB'],  // fire selector: semi ↔ auto
   'slow-walk':    ['ShiftLeft', 'ShiftRight'],
   'lean-left':    ['KeyQ'],
   'lean-right':   ['KeyE'],
   'interact':     ['KeyF'],
-  'kick':         [],        // undecided: hold F or a dedicated key (DESIGN.md → Controls)
+  'kick':         ['KeyX'],  // PROVISIONAL (M2): DESIGN.md hasn't decided hold-F vs a dedicated key
   'crouch':       ['KeyC'],
   'vault':        ['Space'],
 };

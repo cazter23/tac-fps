@@ -1,3 +1,78 @@
-// Enemy archetypes, keyed by id: vision cone, reaction time, accuracy, hearing, health.
-// First archetype arrives in M2.
-export const enemies = {};
+// Enemy archetypes, keyed by id: body, vision cone, reaction time, accuracy, movement,
+// hearing response. Units: metres, seconds, radians (degrees only where the name says so).
+// Mutual lethality: `fire.damage` against the player's health (config/feel.js → health),
+// and weapon damage against `health` here, decide how many hits each side survives.
+export const enemies = {
+  guard: {
+    id: 'guard',
+    health: 100,               // rifle (100) kills in one hit, pistol (60) in two
+    body: {
+      radius: 0.3,
+      height: 1.8,
+      eye: 1.6,                // eye / muzzle height above the feet
+      stepHeight: 0.3,         // obstacles at or below this height don't block horizontal movement
+    },
+    vision: {
+      fovDegrees: 110,         // total horizontal cone
+      range: 35,               // metres
+    },
+    reactionSeconds: 0.4,      // from first sighting to first shot. PLACEHOLDER for an awareness meter: see DESIGN.md → Detection and stealth
+    forgetSeconds: 0.6,        // out of sight this long and the reaction progress resets
+    loseSightSeconds: 1.2,     // engaged but blind this long → go investigate where you were
+    turnRate: 7,               // rad/s
+    moveSpeed: 2.2,            // m/s when investigating
+    fire: {
+      rpm: 300,
+      damage: 50,              // player health 100 → two hits
+      aimError: 0.03,          // radians: shots land inside a cone this wide (random in the disc)
+      range: 60,               // metres
+      facingTolerance: 0.2,    // must be turned this close (rad) to the target before firing
+    },
+    nav: {
+      investigateSnap: 1.0,    // a sound counts as reached when the guard stands within this of it (with a clear line)
+      patrolSnap: 0.3,         // ...and a patrol waypoint within this
+      waypointRadius: 0.2,     // path corner reached
+      goalShift: 0.5,          // a moved target (a new sound) further than this forces a re-route
+      minProgressFraction: 0.25, // movement below this fraction of the intended step counts as stuck
+      stuckSeconds: 0.6,       // not getting anywhere this long -> re-route
+      maxRepaths: 3,           // ...this many times, then give up on the goal
+      doorPauseSeconds: 0.4,   // stand at a shut door this long, then open it
+      doorLookahead: 0.9,      // a door this far ahead on the path counts as in the way
+      doorProbeRadius: 0.35,   // reach around the point ahead when checking for a door
+      doorNearRadius: 0.5,     // also check within this radius of the guard
+    },
+    patrol: {
+      speed: 1.4,              // m/s along a route (slower than investigating)
+      waitSeconds: 2,          // standing time at a waypoint with no `wait` of its own
+      arriveRadius: 0.4,       // close enough to a waypoint
+      turnFirstRadians: 0.8,   // turn in place until facing within this of the waypoint, then walk
+      stuckSeconds: 1.5,       // blocked this long -> skip to the next waypoint
+    },
+    hearing: {
+      alertFacingTolerance: 0.15, // radians from the sound before investigating
+      alertSeconds: 0.4,       // pause facing the sound before moving off to investigate
+      arriveRadius: 0.8,       // close enough to the sound's origin
+      investigateTimeoutSeconds: 30,   // give up walking after this long (routes around walls can be long)
+      lookSeconds: 5,          // sweep the area after arriving
+      lookSweeps: 2,           // sweeps during the search period
+      lookSweep: 0.9,          // radians each side of the arrival facing
+    },
+  },
+
+  // Civilians (enemies/civilian.js): unarmed, cower when it gets loud or they see you close up.
+  civilian: {
+    id: 'civilian',
+    health: 30,                // any bullet kills (pistol 60, rifle 100)
+    body: {
+      radius: 0.3,
+      height: 1.7,
+      eye: 1.55,
+    },
+    cowerHeight: 1.0,          // hit cylinder height when crouched: shots aimed at standing height go over
+    vision: {
+      fovDegrees: 140,
+      range: 7,                // only cowers at the sight of you when you are this close (and in view)
+    },
+    scaredBy: ['gunshot', 'suppressed-shot', 'door-kick'],   // SoundEvent types that send it to the floor (within their radius)
+  },
+};

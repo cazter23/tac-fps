@@ -3,24 +3,209 @@
 // and wired HERE (pushed onto `systems` in the order they should update), never in main.js.
 import { config as defaultConfig } from '../config/index.js';
 import { createEventBus } from './events.js';
+import { nullInput } from '../core/input.js';
+import { createRng, dirFromYawPitch, forwardFromYaw } from '../core/math.js';
+import { fitsAt, raycast, supportHeight } from '../world/collision.js';
+import { hasLineOfSight, yawTo } from '../enemies/ai/perception.js';
+import { createPlayerHealth, onPlayerDown, wirePlayerHealth } from '../player/health.js';
+import { buildWorld } from '../world/blocks.js';
+import { createPlayerStats } from '../player/stats.js';
+import { createPlayerController } from '../player/controller.js';
+import { createRecoil } from '../weapons/recoil.js';
+import { createWeapon } from '../weapons/weaponState.js';
+import { createEnemyManager } from '../enemies/enemyManager.js';
+import { createCivilianManager } from '../enemies/civilianManager.js';
+import { createWeaponNoise } from '../weapons/noise.js';
+import { createFootsteps } from '../player/footsteps.js';
+import { createDoors } from '../world/door.js';
+import { createNavGrid } from '../world/navGrid.js';
 
-export function createGame({ config = defaultConfig } = {}) {
+// options.input: anything with the input interface (core/input.js); tests pass a scripted one.
+// options.map: Map data to load directly (tests); otherwise config.maps[mapId].
+// options.mission: Mission data (CONTRACTS.md) whose enemySpawns are placed at start and again on
+// restart; main.js passes the dev mission, tests usually spawn their own enemies instead.
+export function createGame({ config = defaultConfig, input = nullInput, mapId = config.game.startMap, map, mission = null } = {}) {
   const events = createEventBus();
   const systems = [];   // each: { update(g, dt) } — run in order every tick
+  const rng = createRng(config.game.seed);
+
+  const world = buildWorld(map ?? config.maps[mission?.mapId ?? mapId]);
+  const player = createPlayerController({
+    world,
+    stats: createPlayerStats(config.feel),
+    spawn: world.map.playerSpawn,
+  });
+  const recoil = createRecoil(rng);
+  // What enemies perceive and shoot at. Head = the (leaned) eye, so peeking a corner shows it.
+  const playerTarget = {
+    alive: () => g.state === 'playing',
+    head() {
+      const v = g.viewPose(1);
+      return { x: v.x, y: v.y, z: v.z };
+    },
+    torso: () => ({ x: player.pos.x, y: player.pos.y + player.height() * 0.6, z: player.pos.z }),
+    hitVolumes() {
+      const head = playerTarget.head();
+      const r = player.stats.body.headRadius;
+      return [
+        { x: player.pos.x, z: player.pos.z, r: player.stats.body.radius, y0: player.pos.y, y1: player.pos.y + player.height() },
+        { x: head.x, z: head.z, r, y0: head.y - r, y1: head.y + r },
+      ];
+    },
+  };
+  const stats = player.stats;
+  // Bodies a swinging door must not push through: you and every living enemy.
+  const doors = createDoors({
+    world,
+    events,
+    audio: config.audio,
+    stats,
+    tuning: config.feel.doors,
+    actors: () => [
+      { x: player.pos.x, z: player.pos.z, r: player.stats.body.radius, y0: player.pos.y, y1: player.pos.y + player.height() },
+      ...g.enemies.list.filter((e) => e.alive).map((e) => ({ x: e.position.x, z: e.position.z, r: e.radius, y0: e.position.y, y1: e.position.y + e.height })),
+    ],
+  });
+  // One grid for everything that paths: guard-sized (civilians don't path).
+  const nav = createNavGrid({ world, doors: doors.list, radius: config.enemies.guard.body.radius + config.nav.clearance, cell: config.nav.cell, doorPenalty: config.nav.doorPenalty });
+  const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget, allocateActorId, nav, doors });
+  const civilians = createCivilianManager({ world, events, defs: config.enemies, player: playerTarget, allocateActorId });
+  const nextActorIds = new Map();
+  createWeaponNoise({
+    events,
+    audio: config.audio,
+    weapons: config.weapons,
+    listener: () => ({ x: player.pos.x, y: player.pos.y + 1, z: player.pos.z }),
+  });
+  const footsteps = createFootsteps({ events, audio: config.audio });
+  const weapon = createWeapon({
+    def: config.weapons[config.defaultWeaponId],
+    world,
+    events,
+    recoil,
+    aim: () => g.aim(),
+    applyAim: (dPitch, dYaw) => player.addAim(dPitch, dYaw),
+    canFire: () => !player.vault,
+    targets: () => [...enemies.hitTargets(), ...civilians.hitTargets()],
+  });
 
   const g = {
     config,
     events,
     systems,
+    input,
+    rng,
+    world,
+    player,
+    recoil,
+    weapon,
+    enemies,
+    civilians,
+    doors,
+    nav,
+    health: createPlayerHealth(config.feel.health.max),
+    state: 'playing',   // 'playing' | 'dead' — see player/health.js
     dt: 1 / config.game.tickRate,
     tick: 0,        // fixed ticks run so far
     time: 0,        // simulated seconds
+
+    // Mouse look in raw pixels; main.js calls this once per frame before the ticks.
+    look(dxPixels, dyPixels) {
+      player.addLook(dxPixels, dyPixels);
+    },
+
+    // The camera: player pose (interpolated) + recoil kick.
+    viewPose(alpha = 1) {
+      const pose = player.cameraPose(alpha);
+      const kick = recoil.at(alpha);
+      pose.pitch += kick.pitch;
+      pose.yaw += kick.yaw;
+      return pose;
+    },
+
+    // Where a shot leaves from and goes: the current eye along the current view.
+    aim() {
+      const v = g.viewPose(1);
+      return { origin: { x: v.x, y: v.y, z: v.z }, dir: dirFromYawPitch(v.yaw, v.pitch) };
+    },
+
+    // A fresh attempt restores the player, doors and mission actors.
+    restart() {
+      player.respawn(world.map.playerSpawn);
+      recoil.reset();
+      weapon.reset();
+      doors.reset();
+      g.health.hp = g.health.max;
+      enemies.clear();
+      civilians.clear();
+      spawnMissionActors();
+      g.state = 'playing';
+      events.emit('player-respawned', {});
+    },
+
+    // Debug hooks for main.js's debug keys and for tests. Never used by gameplay.
+    debug: {
+      toggleGod() {
+        g.health.god = !g.health.god;
+        return g.health.god;
+      },
+      // An enemy on the ground ahead of you, in plain view (nearer if something is in the way).
+      // facing 'away' = back turned, unaware; 'player' = looking right at you.
+      spawnEnemy({ archetype = 'guard', distance = 8, facing = 'away' } = {}) {
+        const body = config.enemies[archetype].body;
+        const f = forwardFromYaw(player.yaw);
+        for (let d = distance; d >= 2; d -= 0.5) {
+          const x = player.pos.x + f.x * d;
+          const z = player.pos.z + f.z * d;
+          const y = supportHeight(world, x, z, body.radius, player.pos.y + 0.5);
+          if (y === -Infinity || !fitsAt(world, x, y, z, body.radius, body.height)) continue;
+          const eye = g.aim().origin;
+          if (!hasLineOfSight((o, dir, max) => raycast(world, o, dir, max), eye, { x, y: y + body.eye, z })) continue;
+          const position = { x, y, z };
+          return enemies.spawn({ archetype, position, yaw: facing === 'player' ? yawTo(position, player.pos) : player.yaw });
+        }
+        return null;
+      },
+      clearEnemies: () => enemies.clear(),
+    },
+
     update(dt = g.dt) {
-      for (const system of systems) system.update(g, dt);
+      if (g.state === 'dead' && g.input.actionPressed('reload')) g.restart();   // R after dying
+      for (const system of systems) {
+        if (g.state === 'dead' && system !== enemies && system !== doors) continue;   // dead: only the world carries on
+        system.update(g, dt);
+        if (system === player && player.pos.y < config.game.killPlaneY) onPlayerDown(g, 'out-of-bounds');
+      }
+      g.input.endTick();
       g.tick += 1;
       g.time += dt;
     },
   };
+
+  // Update order: move first, then shoot from where you now are, then settle the kick.
+  systems.push(player, footsteps, doors, weapon, recoil, enemies, civilians);
+
+  function allocateActorId(archetype, requested) {
+    const taken = (id) => id === 'player' || enemies.list.some((enemy) => enemy.id === id)
+      || civilians.list.some((civilian) => civilian.id === id);
+    if (requested != null) {
+      if (taken(requested)) throw new Error(`duplicate actor id: ${requested}`);
+      return requested;
+    }
+
+    let next = nextActorIds.get(archetype) ?? 1;
+    let id = `${archetype}-${next}`;
+    while (taken(id)) id = `${archetype}-${++next}`;
+    nextActorIds.set(archetype, next + 1);
+    return id;
+  }
+
+  function spawnMissionActors() {
+    for (const s of mission?.enemySpawns ?? []) enemies.spawn(s);
+    for (const s of mission?.civilianSpawns ?? []) civilians.spawn(s);
+  }
+  wirePlayerHealth(g);
+  spawnMissionActors();
 
   return g;
 }

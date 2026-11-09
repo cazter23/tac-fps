@@ -18,6 +18,7 @@ No physics engine — raycasts + simple box/capsule collision.
 | The data shapes between modules | `docs/CONTRACTS.md` |
 | Build order + who builds what | `docs/MILESTONES.md` |
 | How we run the agents / tests / git | `docs/WORKFLOW.md` |
+| Models, sounds, licenses ($0 budget) | `docs/ASSETS.md` + `CREDITS.md` |
 | Where we left off | `docs/DEVLOG.md` (read first, update last) |
 
 ## If the repo is empty, your first job is M0 (scaffold)

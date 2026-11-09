@@ -18,10 +18,11 @@ shapes that cross module boundaries.
 
 **Game logic is DOM-free and WebGL-free. It runs headless.**
 
-`src/game/` contains the entire simulation — movement math, shooting resolution, enemy
-AI decisions, the sound model, objective state, scoring. None of it imports Three.js or
-touches the DOM. That means it runs in Node, inside tests, with no browser. `src/main.js`
-is the *only* browser side: renderer, scene, camera, input, HUD, audio, the loop.
+`src/game/createGame.js` wires and ticks the simulation. Logic lives in the systems it
+assembles, including the player controller, weapons, AI, collision, sound and objectives.
+Those systems run in Node without Three.js or the DOM. `src/main.js` is the browser entry
+point and wires the renderer, input, HUD and loop. View, audio and UI modules handle
+their own browser-facing work.
 
 This split is what makes the project testable **and** what lets two agents work in
 parallel — the pure-logic modules have no 3D dependency, so one agent can build and test
@@ -55,24 +56,31 @@ index.html, package.json, vite.config.js, .gitignore, .claude/launch.json (dev p
 src/
   main.js        BROWSER SIDE ONLY: renderer, scene, camera, input, HUD, audio,
                  pointer lock, the loop, a window.__game test hook. No gameplay logic.
-  game/          ALL simulation, DOM-free, headless-testable:
+  game/          simulation wiring and update order, DOM-free and headless-testable:
                    createGame.js  — builds + ticks every system, in order (g.systems)
                    events.js      — the event bus (EVENTS lists every event)
                    missionRunner.js — drives a mission: recon → op → extraction → debrief
   config/        EVERY tunable number. index.js re-exports all as `config`:
-                   game.js (tick rate), render.js (fov/clear color), feel.js, controls.js,
-                   weapons.js, enemies.js, audio.js (loudness), progression.js, missions/
+                   game.js (tick rate, start map, seed), render.js (fov, lights, colours,
+                   view model, hit marks), feel.js (look/move/body/lean/vault), controls.js,
+                   weapons.js, enemies.js, audio.js (loudness), progression.js, missions/,
+                   maps/ (Map data, e.g. graybox.js), assets.js (which model/sound
+                   file each thing uses + how it's fitted; see docs/ASSETS.md)
+  assets/        models.js — BROWSER SIDE: loads .glb/.gltf from public/ (views only)
   core/          loop.js (fixed-step accumulator), input.js (action mapping), math.js
-  player/        controller.js (movement/lean/crouch/vault/stances + camera), stats.js
-  weapons/       weaponState.js, hitscan.js, recoil.js, noise.js
-  enemies/       enemy.js, enemyManager.js, civilian.js, ai/perception.js, ai/stateMachine.js
-  world/         blocks.js (walls/rooms/doorways), door.js, collision.js
+  player/        controller.js (movement/lean/crouch/vault/stances + camera pose), stats.js
+  weapons/       weaponState.js (ammo/cadence/reload, fires), hitscan.js, recoil.js, noise.js,
+                 hitMarksView.js + viewModel.js (browser side)
+  enemies/       enemy.js, enemyManager.js, civilian.js, civilianManager.js (+ *View.js), ai/perception.js, ai/stateMachine.js
+  world/         blocks.js (Map data → boxes), collision.js (rays, cylinder vs boxes), door.js,
+                 worldView.js (browser side)
   drone/         drone.js (recon camera), tagging.js
   sound/         soundModel.js — PURE LOGIC: hearersOf(soundEvent, enemies) (no audio)
   audio/         audioPlayer.js — actual sound playback (browser side)
   mission/       objectives.js (state machine, pure logic), missionLoader.js (validation)
   progression/   profile.js, currency.js, unlocks.js, perks.js (pure logic + data)
   ui/            briefing.js, loadout.js, missionBoard.js, debrief.js (HTML/CSS, DOM)
+public/assets/   outside files served as-is: weapons/*.glb, audio/* (credits: CREDITS.md)
 tests/           *.test.js (node:test) + helpers/headlessGame.js
 tools/           dev scripts (build helpers, etc.)
 docs/            this folder
@@ -83,12 +91,42 @@ access. `main.js` is the only file that may touch `window`/`document` on import;
 `audio/` touch the DOM only inside the functions they export. That keeps every module
 importable in Node.
 
+### Logic vs view inside the 3D-core folders
+
+Each 3D-core folder holds both sides, kept in separate files:
+- **Logic** (`controller.js`, `weaponState.js`, `blocks.js`, `collision.js`, …) — no
+  Three.js, plain `{x,y,z}` objects. Created and wired in `game/createGame.js`. Tested
+  headless.
+- **Views** (`*View.js`, `viewModel.js`) — import Three.js, draw game state, listen to
+  `g.events`. Created in `main.js`. They **never** change the game; if a view needs
+  something to happen, the logic side announces it and the view reacts.
+
+### The game object (`createGame()` → `g`)
+
+`createGame({ config, input, mapId, map, mission })`. `g` holds `world` (boxes), `player`,
+`weapon`, `recoil`, `events`, `input`, `rng` (seeded), `tick`, `time`, and:
+- `g.look(dxPx, dyPx)` — mouse look, called per frame (not per tick) for low latency.
+- `g.viewPose(alpha)` — camera `{x,y,z,yaw,pitch,roll}`: interpolated player pose + recoil.
+- `g.aim()` — `{origin, dir}` for a shot: the current eye along the current view.
+- `g.update(dt)` runs the systems in the order of `systems.push` in `createGame.js`,
+  then calls `input.endTick()`.
+
+### Input interface
+
+Anything with this shape can drive the game (`core/input.js` in the browser;
+`createScriptedInput()` in `tests/helpers/headlessGame.js` in tests):
+`actionDown(a)` (held, or tapped since last tick), `actionPressed(a)` (went down since
+last tick — toggles and semi-auto use this so a quick click between ticks isn't lost),
+`moveAxis()`, `endTick()`.
+
 ### The loop (main.js)
 
 Each animation frame: `input.consumeLook()` → `stepper.advance(frameSeconds, tick)` runs
 zero or more `game.update(dt)` at the fixed `dt = 1 / config.game.tickRate` (real frame time
 clamped to `config.game.maxFrameSeconds`) → `render(alpha)`. `game.update` runs every entry
-in `g.systems` in order, then advances `g.tick` / `g.time`.
+in `g.systems` in order, then advances `g.tick` / `g.time`. When pointer lock is
+released, frames still render and the accumulator receives zero elapsed time until play
+resumes.
 
 ## Why the boundaries fall where they do (the parallel-work seam)
 
@@ -97,8 +135,9 @@ Three groups of code, by how coupled they are to the 3D/browser side:
 - **Pure logic — no Three.js, no DOM.** `sound/soundModel.js`, `mission/objectives.js`,
   `progression/*`, most of `game/`. Fully testable in Node. *Can be built before the 3D
   core exists.*
-- **3D core — needs Three.js.** `player/*`, `weapons/*`, `enemies/*`, `world/*`,
-  `drone/*`. This is the feel work; it's iterated by *playing*, not unit-testing.
+- **3D core.** `player/*`, `weapons/*`, `enemies/*`, `world/*` and `drone/*` contain
+  headless simulation modules and browser views. Test the simulation rules in Node
+  and playtest the feel and rendering in the browser.
 - **UI — needs the DOM, not Three.js.** `ui/*`. Flat screens driven entirely by the
   data shapes in CONTRACTS.md.
 
@@ -116,3 +155,7 @@ Fixed in M0. Don't drift from these.
 - **Pitch:** positive looks up. Camera rotation order is `'YXZ'` (yaw, then pitch).
 - **Positions in logic** are plain `{ x, y, z }` objects (CONTRACTS.md shapes); Three.js
   vectors stay on the 3D side. Ground is y = 0.
+- **The player's `pos` is the feet**, centre of a vertical cylinder (radius / height in
+  `config/feel.js` → body). Eye = feet + `eye` (smoothed between stance heights).
+- **Collision world = axis-aligned boxes**, including the ground (a box whose top is
+  y = 0). Walls, sills, lintels, roofs and crates are all just boxes with a `kind`.
