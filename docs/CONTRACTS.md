@@ -170,6 +170,16 @@ adapter supplies `getItem(key)` and `setItem(key, value)` with the same semantic
 localStorage. Reads fall back to starting defaults for missing or unreadable data.
 Writes propagate storage failures so a caller can retry saving the computed state.
 
+## Mission phases
+
+`createPhases(events)` starts at `briefing`. The runner reads `phases.phase` and
+calls `phases.transition(to)` to advance through briefing → recon → insertion → op →
+extraction → debrief. The runner decides when the requirements for advancing are met.
+Forward `entity-died` payloads to `phases.handleDeath(payload)`. A player or hostage
+death sends any phase before debrief straight to a failed debrief. Both methods
+return whether they changed the phase and emit `phase-changed` on accepted moves.
+Debrief is terminal. Create a new phase machine for a new run.
+
 ## Run stats
 
 `createRunStats(events, { missionId, objectives, now })` subscribes for one mission
