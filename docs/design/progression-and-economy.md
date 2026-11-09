@@ -91,8 +91,8 @@ high-trust job retains its deposit. Payment-on-delivery failures pay zero.
 The v4 profile saves faction trust, per-unit stock, individual intel receipts, exotic
 losses, and career stats alongside balance, ownership, and completed missions. Existing
 v3 intel purchases migrate to four receipts with their original disclosures and total cost. The operations
-preview uses the existing tier gate based on distinct clean clears. Its simulated
-debrief settles contract terms and records trust and career changes. Gadgets and
+room gates offers on distinct clean clears and faction trust. Its Graybox Rescue
+debrief settles the live contract and records trust and career changes. Gadgets and
 perks can still be awarded by milestones. Weighted reputation, the faction
 tradecraft catalog, and per-mission perk slots remain planned.
 

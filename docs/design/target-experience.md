@@ -42,7 +42,8 @@ removes them on death. The stale tag in the scene is an approved design target.
 Decide what stale means and how the marker conveys it before changing tag
 behavior. The live door uses a timed full swing, and live hearing is distance-only.
 Discrete magazines and crouch already work. Rig capacity and gear-gated exact
-ammo are planned. The graybox shows exact ammo today.
+ammo are planned. The live graybox uses the shared HUD for exact ammo,
+objectives, extraction distance and compound alert.
 
 See [TagState](../CONTRACTS.md#tagstate), [stealth](stealth.md),
 [gear](gear-and-operator.md), and [maps](maps.md).

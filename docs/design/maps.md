@@ -76,8 +76,10 @@ branches, or openings to keep individual straight sight lines near the map rule.
 ## Current implementation
 
 The live map registry contains the graybox, built from walls, buildings,
-openings, prop boxes, and hinged doors. The room-graph tools validate maps and
-derive geometry and floor plans. Nightingale has authored room-graph data, a
+openings, prop boxes, and hinged doors. The room-graph tools validate two
+traversable entries per room, with a named reason required for a single-entry
+exception. They derive geometry and floor plans from maps. Missions select
+spawn and route anchors. Nightingale has authored room-graph data, a
 [standalone floor-plan preview](../../src/mapgraph/nightingale.html), and an
 operations offer. Its geometry still needs wiring into the live runner. Other
 preview missions still reference placeholder maps. Live hearing uses distance.

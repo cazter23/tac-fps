@@ -49,7 +49,7 @@ hard way; here it's the starting point.)
 - **One place for player state.** All player stats/flags in one object so perks and gear
   modify them in one place; systems read that object, not config, at runtime.
 
-## Folder map (created in M0; most modules are stubs until their milestone)
+## Folder map
 
 ```
 index.html, package.json, vite.config.js, .gitignore, .claude/launch.json (dev preview)
@@ -75,17 +75,25 @@ src/
                    hostageEscort.js handles recruitment, ground navigation, and escort footsteps
   world/         blocks.js (Map data → boxes), collision.js (rays, cylinder vs boxes), door.js,
                  worldView.js (browser side)
-  drone/         drone.js (recon camera), tagging.js
+  recon/         tagging.js (mission-scoped spotted and identified tags)
+  mapgraph/      validateMap.js, geometry.js, derive.js, corridors.js, floor-plan renderer and preview
   sound/         soundModel.js — PURE LOGIC: hearersOf(soundEvent, enemies) (no audio)
-  audio/         audioPlayer.js — actual sound playback (browser side)
-  mission/       objectives.js (state machine, pure logic), missionLoader.js (validation)
-  progression/   profile.js, currency.js, unlocks.js, perks.js (pure logic + data)
-  ui/            briefing.js, loadout.js, missionBoard.js, debrief.js (HTML/CSS, DOM)
+  audio/         audioPlayer.js, synthesized effects, positional and operations-room ambience
+  mission/       loadMission.js, validateMission.js, deployment.js, objectives.js, phases.js, runStats.js
+  stealth/       alert.js — compound alert state and timed mission consequences
+  progression/   profile.js, contracts.js, economy.js, scoring.js, inventory, intel, factions and perks
+  settings/      saved settings and input bindings
+  ui/            operations page, briefing, loadout, mission board, debrief, settings and live HUD
 public/assets/   outside files served as-is: weapons/*.glb, audio/* (credits: CREDITS.md)
 tests/           *.test.js (node:test) + helpers/headlessGame.js
 tools/           dev scripts (build helpers, etc.)
 docs/            this folder
 ```
+
+The operations page at `/src/ui/index.html` launches the game page using the
+tab's saved deployment record. The game writes the scored result and returns
+to the hub, which saves the profile award and shows the invoice. Direct play
+at `/` uses the configured dev mission when the tab has no deployment.
 
 **Import rule for every module except `main.js`, `audio/` and `ui/`:** no top-level DOM
 access. `main.js` is the only file that may touch `window`/`document` on import; `ui/` and
@@ -136,7 +144,7 @@ Three groups of code, by how coupled they are to the 3D/browser side:
 - **Pure logic — no Three.js, no DOM.** `sound/soundModel.js`, `mission/objectives.js`,
   `progression/*`, most of `game/`. Fully testable in Node. *Can be built before the 3D
   core exists.*
-- **3D core.** `player/*`, `weapons/*`, `enemies/*`, `world/*` and `drone/*` contain
+- **3D core.** `player/*`, `weapons/*`, `enemies/*` and `world/*` contain
   headless simulation modules and browser views. Test the simulation rules in Node
   and playtest the feel and rendering in the browser.
 - **UI — needs the DOM, not Three.js.** `ui/*`. Flat screens driven entirely by the

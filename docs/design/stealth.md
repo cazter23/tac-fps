@@ -95,12 +95,12 @@ wall and door muffling are planned. Frightened civilians cower. Civilian deaths
 forfeit the clean bonus and cost contract pay and faction trust at settlement.
 
 The [compound alert system](../../src/stealth/alert.js) handles all three tiers,
-the Suspicious cooldown, and mission rule scheduling. It emits `alert-changed`
-and `consequence-triggered`. The 3D runner still needs to drive the alert system,
-feed run stats, and apply live consequences. Live emitters are pending for
-`body-found`, `checkin-missed`, `player-sight-lost`, `investigation-ended`,
-`callin-started`, `callin-interrupted`, `callin-completed`,
-`unsuppressed-shot-reacted`, `takedown`, and `guard-bark`.
+the Suspicious cooldown, and mission rule scheduling. The live runner reports peak
+alert to the debrief and current alert to the HUD. Guards search on Suspicious
+and converge on last known positions on Alarm. The graybox schedules east-breach
+reinforcements on Alarm. The game reports sight loss, investigation outcomes and
+guard reactions to unsuppressed fire. Bodies, check-ins, call-ins, takedowns and
+awareness barks are planned.
 
 Contract settlement pays 25% of base for a successful `ghost` run with peak
 alert below Alarm. A successful `strictGhost` run that stays Unaware earns 40%

@@ -10,7 +10,7 @@ export const consequenceTargetRequired = {
   'target-flees': true,
 };
 
-export function createAlertSystem(bus, alertRules = [], _rng) {
+export function createAlertSystem(bus, alertRules = []) {
   let level = 'unaware';
   let time = 0;
   let quietDeadline = Infinity;

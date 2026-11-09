@@ -26,12 +26,12 @@ tense missions makes the hub feel like decompression.
 
 ## Current implementation
 
-The DOM operations preview rotates a seeded board gated by tier and faction
-trust. The board shows credits, clearance, completed operations, and faction
-trust. Players can buy intel in the briefing, select a loadout, and review a
-simulated settlement invoice. The preview saves the resulting profile changes.
-The illustrated desk, hotspots, settlement from live missions, news, intel
-archive, and dedicated career and finance views are planned.
+The operations room plays synthesized ambience and rotates a seeded board gated
+by tier and faction trust. Players can buy intel, choose an insertion and
+loadout for Graybox Rescue, and return from the game page to a real invoice.
+Settlement saves credits, trust, inventory and career changes. The simulated
+board is available in development with its own profile. The illustrated desk,
+hotspots, news, intel archive, and dedicated career and finance views are planned.
 
 See [Contract](../CONTRACTS.md#contract), [progression and economy](progression-and-economy.md),
 and [narrative](narrative.md).

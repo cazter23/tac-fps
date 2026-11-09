@@ -20,10 +20,11 @@ the quietest soundscape for time between jobs.
 
 The graybox uses primitive geometry and the asset pipeline can load weapon
 models. Both configured weapon models currently use geometric stand-ins.
-Gameplay sound has logical events and configured hearing radii. The
-[Web Audio audition page](../../src/audio/demo.html) plays synthesized effects
-and ambience. The graybox still needs playback wiring. The HTML HUD demo has
-a green tint and grain toggle. Live NVG gear and effects, satellite-style map
+Gameplay sound has logical events and configured hearing radii. The graybox
+plays spatial effects, shed-generator and yard-wind ambience. The operations room
+plays a synthesized bed. The [Web Audio audition page](../../src/audio/demo.html)
+lets players audition the cues. The HTML HUD demo has a green tint and grain
+toggle. Live NVG gear and effects, satellite-style map
 capture, and illustrated hub variants are planned.
 
 See [assets and licensing](../ASSETS.md), [SoundEvent](../CONTRACTS.md#soundevent--hearers),
