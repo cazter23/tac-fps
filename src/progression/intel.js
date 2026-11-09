@@ -82,7 +82,7 @@ export function resolveIntelPackage(mission, quote, trust, rng) {
   switch (kind) {
     case 'guards':
       packet.estimatedEnemies = guards.length;
-      if (faction === 'corporate') {
+      if (faction === 'corporate' && trust < factionTrust.high) {
         packet.estimatedEnemies = Math.max(0, guards.length - rules.corporateGuardOmission);
       } else if (misleading) {
         packet.estimatedEnemies = mission.intelMisinformation?.estimatedEnemies

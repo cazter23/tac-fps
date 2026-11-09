@@ -34,6 +34,10 @@ export function mountHub(root, { missions, profile, initialLoadout, outcomes, ge
     const resolve = quote => resolveIntelPackage(mission, quote, trust, intelRng(contract, state, quote.kind));
     const available = quotes.flatMap(quote => {
       const receipt = bought.find(packet => packet.kind === quote.kind);
+      if (receipt && quote.price === 0 && contract.faction === 'corporate') {
+        // High-trust access updates the report. Keep the original charge on the invoice.
+        return [{ ...resolve(quote), price: receipt.price }];
+      }
       if (receipt) return [receipt];
       return quote.price === 0 ? [resolve(quote)] : [];
     });

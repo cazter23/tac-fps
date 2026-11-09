@@ -9,7 +9,7 @@ function takeRandom(offers, rng) {
 
 function resolveOffer(offer, trust, rng) {
   const high = trust >= factionTrust.high;
-  const risk = offer.faction === 'underworld' && trust < rules.underworldRiskBelow;
+  const risk = offer.faction === 'underworld' && trust <= rules.underworldRiskMaxTrust;
   const roll = risk ? rng() : 1;
   const deduction = roll < rules.shortChance ? Math.round(offer.pay.base * rules.shortFraction) : 0;
   const withholdCleanBonus = risk && roll >= rules.shortChance
@@ -23,7 +23,8 @@ function resolveOffer(offer, trust, rng) {
       payoutRisk: risk,
     },
     settlement: { deduction, withholdCleanBonus },
-    intelQuality: rules.intelQuality[offer.faction],
+    intelQuality: high && offer.faction === 'corporate'
+      ? rules.highTrustCorporateIntelQuality : rules.intelQuality[offer.faction],
     support: high ? structuredClone(offer.support ?? []) : [],
   };
 }

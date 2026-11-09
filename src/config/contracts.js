@@ -1,11 +1,12 @@
 export const contractRules = {
   boardSize: 6,
   depositFraction: 0.25,
-  underworldRiskBelow: 40,
+  underworldRiskMaxTrust: 50,
   shortChance: 0.25,
   withholdCleanBonusChance: 0.25,
   shortFraction: 0.25,
   intelQuality: { government: 'reliable', corporate: 'incomplete', underworld: 'unreliable' },
+  highTrustCorporateIntelQuality: 'reliable',
 };
 
 export const contractPool = [
