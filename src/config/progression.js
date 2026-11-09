@@ -34,7 +34,7 @@ export const progression = {
   },
   // Each threshold counts distinct missions cleared cleanly.
   tierCleanClears: { 2: 1, 3: 3 },
-  gadgetSlots: { 1: 1, 2: 2, 3: 2 },
+  gadgetSlots: { 1: 1, 2: 2, 3: 3 },
   gear: {
     flashbang: {
       name: 'Flashbang', description: 'Disorient threats before entry.',

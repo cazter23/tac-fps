@@ -179,7 +179,9 @@ select {
 .unavailable { color: var(--muted); }
 .gadget-option:has(:disabled) { cursor: default; }
 .gear-row > .button { margin-top: 0.4rem; }
-.gear-row .gadget-option > .muted { margin-left: auto; }
+.gear-row .gadget-option { flex-wrap: wrap; cursor: default; }
+.gadget-quantity { display: flex; align-items: center; gap: 0.55rem; margin-left: auto; }
+.preview-simulation input[type="number"] { width: 4rem; }
 .preview-simulation { margin-top: 1rem; }
 .preview-simulation > label + label { margin-top: 0.7rem; }
 .preview-simulation > label:not([hidden]) { display: block; }

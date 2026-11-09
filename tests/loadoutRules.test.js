@@ -6,7 +6,10 @@ import { validateLoadout } from '../src/progression/loadoutRules.js';
 
 const loadout = (gadgets = []) => ({ primary: 'rifle-basic', secondary: 'pistol-basic', gadgets });
 const fresh = progression.startingProfile;
-const equipped = { unlockedGear: [...fresh.unlockedGear, ...Object.keys(progression.gear)] };
+const equipped = {
+  unlockedGear: [...fresh.unlockedGear, ...Object.keys(progression.gear)],
+  consumableStock: { flashbang: 3, 'smoke-grenade': 1, 'breaching-charge': 1 },
+};
 const nightfall = loadMission('rescue-01');
 const coldSignal = loadMission('intel-01');
 
@@ -39,12 +42,33 @@ test('reports slot, budget, and mission violations independently', () => {
   ]);
 });
 
-test('rejects duplicate, unknown and malformed gadget choices and missing limits', () => {
-  assert.deepEqual(validateLoadout(loadout(['flashbang', 'flashbang', 'toString']), equipped, coldSignal).errors, [
-    'Unknown gadget toString.', 'Carry at most one of each gadget.', 'Too many gadgets (3/2 slots).',
+test('rejects duplicate permanent gear, unknown and malformed gadget choices and missing limits', () => {
+  assert.deepEqual(validateLoadout(loadout(['toString', 'rangefinder', 'rangefinder']), equipped, coldSignal).errors, [
+    'Unknown gadget toString.', 'Carry at most one Rangefinder.', 'Too many gadgets (3/2 slots).',
   ]);
   assert.deepEqual(validateLoadout(loadout(null), fresh, nightfall).errors,
     ['Choose gadgets from the equipment list.']);
   assert.deepEqual(validateLoadout(loadout(), fresh, { difficulty: 99 }).errors,
     ['This operation has no loadout limits configured.']);
+});
+
+test('three units of one consumable fit tier three and each counts towards budget and slots', () => {
+  const three = loadout(['flashbang', 'flashbang', 'flashbang']);
+  const tierThree = loadMission('hvt-01');
+  assert.deepEqual(validateLoadout(three, equipped, tierThree), {
+    errors: [], cost: 7, budget: 8, gadgetsUsed: 3, gadgetSlots: 3,
+  });
+  const lowStock = { ...equipped, consumableStock: { flashbang: 2 } };
+  assert.deepEqual(validateLoadout(three, lowStock, coldSignal).errors, [
+    'Not enough Flashbang stock (3/2).', 'Too many gadgets (3/2 slots).',
+  ]);
+  assert.deepEqual(validateLoadout(loadout(['breaching-charge', 'breaching-charge']),
+    { ...equipped, consumableStock: { 'breaching-charge': 2 } }, tierThree).errors, [
+    'Equipment budget exceeded (10/8 points).',
+  ]);
+});
+
+test('rejects a repeated exotic even if slots and budget permit it', () => {
+  assert.deepEqual(validateLoadout(loadout(['arc-prototype', 'arc-prototype']), equipped, loadMission('hvt-01')).errors,
+    ['Carry at most one Arc prototype.']);
 });

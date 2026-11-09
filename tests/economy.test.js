@@ -68,6 +68,27 @@ test('high-trust failure keeps the deposit and carried exotics are permanently l
   assert.strictEqual(unlockGear(before, 'not-a-gear-id'), before);
 });
 
+test('settlement spends used quantities on success and all carried quantities on failure', () => {
+  const before = restockConsumable(profileWithStock(), 'flashbang', 3);
+  const contract = offer(before);
+  const packed = carry('flashbang', 'flashbang', 'flashbang');
+  const usage = { consumablesUsed: { flashbang: 2 } };
+  const success = settleContract(before, result(contract, usage), contract, packed);
+  const failure = settleContract(before, result(contract, { ...usage, outcome: 'failed' }), contract, packed);
+  assert.deepEqual(success.invoice.consumablesSpent, { flashbang: 2 });
+  assert.equal(success.profile.consumableStock.flashbang, 2);
+  assert.deepEqual(failure.invoice.consumablesSpent, { flashbang: 3 });
+  assert.equal(failure.profile.consumableStock.flashbang, 1);
+  assert.equal(before.consumableStock.flashbang, 4);
+  assert.throws(() => settleContract(before, result(contract, { consumablesUsed: { flashbang: 4 } }),
+    contract, packed), /exceeds deployed loadout/);
+  assert.throws(() => settleContract(before, result(contract), contract,
+    carry('flashbang', 'flashbang', 'flashbang', 'flashbang', 'flashbang')), /stock/);
+  const withExotic = unlockGear({ ...before, factionTrust: { ...before.factionTrust, underworld: 80 } }, 'arc-prototype');
+  assert.throws(() => settleContract(withExotic, result(contract), contract, carry('arc-prototype', 'arc-prototype')),
+    /only be carried once/);
+});
+
 test('settlement rejects invalid use, unavailable stock, and mismatched missions', () => {
   const before = profileWithStock();
   const contract = offer(before);

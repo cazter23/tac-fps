@@ -365,7 +365,7 @@ Produced by: the loadout UI. Consumed by: the mission runner (what the player sp
 {
   primary: 'rifle-basic',        // weapon id from config/weapons.js
   secondary: 'pistol-basic',
-  gadgets: ['flashbang']         // ids from config; each gadget may be carried once
+  gadgets: ['flashbang', 'flashbang'] // one id per carried unit
 }
 ```
 
@@ -375,7 +375,10 @@ means the loadout is valid. Both weapon slots are required. Weapons use the slot
 assignments and equipment costs in `config/loadout.js`. Gadget costs and slot
 limits live in `config/progression.js`. All selected gear must be owned, fit the
 mission difficulty's equipment budget and slot limit, and satisfy any
-`mission.restrictedGear` exclusions.
+`mission.restrictedGear` exclusions. Each entry uses one slot and its per-unit
+equipment cost. Consumable IDs may repeat up to the profile's stock for that ID.
+Permanent and exotic IDs can appear at most once. The runner should count each
+array entry when granting carried gear.
 
 ### Operator equipment and attachments (planned)
 
@@ -397,8 +400,7 @@ until the gear framework is wired.
 Operator slots reference gear IDs. The belt slot supplies the utility item alongside
 the existing sidearm. Empty slots represent bare equipment where allowed. The rig
 determines magazine and gadget capacity. Equipped perks use the approved two or three
-mission slots. The existing unique-ID gadget list stays valid. Per-unit stocking
-and consumption are part of the future economy integration.
+mission slots. The gadget array carries one entry per unit as described above.
 
 Each populated gunsmith slot references an attachment definition. Weapon definitions
 can add optional `gunsmithSlots`, keyed by slot with the compatible attachment IDs.
@@ -568,7 +570,7 @@ and `progression/*` (to award currency + unlocks).
   civiliansKilled: 0,
   objectiveClean: true,          // objective met with no civ casualties
   currencyEarned: 350,
-  consumablesUsed?: { flashbang: 1 }, // counts by carried consumable id
+  consumablesUsed?: { flashbang: 2 }, // nonnegative counts capped by units carried per id
 }
 ```
 
