@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nightingale floor plan</title>
+  <style>
+    :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #181e25; color: #edf1f5; }
+    main { max-width: 66rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { margin-bottom: .5rem; }
+    header, ul { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    header { justify-content: space-between; margin-bottom: 1rem; }
+    select { font: inherit; margin-inline-start: .4rem; }
+    ul { padding: 0; list-style: none; }
+    li::before { content: ''; display: inline-block; margin-inline-end: .35rem; width: .65rem; height: .65rem; background: var(--swatch); }
+    svg { display: block; width: 100%; height: min(68vh, 42rem); background: #11171d; border: 1px solid #39434d; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Nightingale floor plan</h1>
+    <header>
+      <label>Floor <select id="floor"></select></label>
+      <span>↑ North</span>
+    </header>
+    <div id="plan"></div>
+    <ul id="legend" aria-label="Plan legend"></ul>
+    <p id="validation" role="status"></p>
+  </main>
+  <script type="module" src="./nightingaleDemo.js"></script>
+</body>
+</html>
