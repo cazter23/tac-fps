@@ -13,6 +13,42 @@ refine them *here*, deliberately, not by quietly diverging in two places.
 
 ---
 
+## Events
+
+The bus delivers payloads synchronously via `emit(name, payload)`. Subscribing with
+`on(name, listener)` returns an unsubscribe function. The catalog below covers the
+events declared or emitted in `ui-logic` and the current `core` checkout. Positions
+and directions use plain `{ x, y, z }` objects.
+
+| Event | Payload | Producer / status |
+| --- | --- | --- |
+| `shot-fired` | `{ weaponId, origin, dir, ammo }` | Player weapon fires a round. `ammo` is rounds left in the magazine. |
+| `actor-hit` | `{ weaponId, actorId, damage, point, distance }` | Player bullet hits an actor, once per round that hits. This is the existing event for the requested `hit`. |
+| `shot-hit` | `{ weaponId, point, normal, distance, kind }` | Player or enemy round hits world geometry. `kind` is the collision box kind. Used for hit marks. |
+| `entity-died` | `{ entity, kind }` | Death of an entity by ID. Add `kind` to existing core emitters as `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Existing emitters currently send `{ entity }`, with `'player'` as the player ID. |
+| `door-opened` | `{ id }` | Proposed for a door opened normally. The current bus emits `door-changed` and `sound` with type `door-open` on open or close. |
+| `door-kicked` | `{ id }` | Proposed for a closed door kicked open. The current bus emits `door-changed` and `sound` with type `door-kick`. |
+| `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. |
+| `sound` | `SoundEvent` | See [SoundEvent](#soundevent--hearers). Current core emitters can include `source`. |
+| `objective-changed` | `{ id, state }` | Objective tracker publishes the new Objective state after a change. Added in this lane. |
+| `entity-reached` | `{ entity, zone }` | Entity and zone IDs. Declared in the bus and used by objective conditions. The live runner still needs to emit it. |
+| `tag-placed` | `{ entity, position }` | Proposed for drone recon tagging an entity by ID at a world position. |
+| `phase-changed` | `{ from, to, outcome?, reason? }` | Phase machine emits after a transition. `outcome` is `'success'\| 'failed'` on entry to debrief. `reason` is `'player-dead'\| 'hostage-dead'` on a death transition. |
+| `mission-ended` | `{ outcome }` | Runner emits once, after final objective changes, with `'success'\| 'failed'`. This closes run stats. |
+| `dry-fire` | `{ weaponId }` | Player pulls the trigger with an empty magazine. |
+| `reload-start` | `{ weaponId, seconds }` | Player reload starts with the reload duration in seconds. |
+| `reload-done` | `{ weaponId }` | Player reload finishes. |
+| `fire-mode` | `{ weaponId, mode }` | Player switches selector to `'semi'\| 'auto'`. |
+| `player-vault` | `{ from, to }` | Player vault starts, with start and destination positions. |
+| `enemy-shot` | `{ enemyId, origin, dir, end, hitPlayer }` | Enemy fires. `hitPlayer` is a boolean. |
+| `player-hit` | `{ enemyId, damage, point }` | Enemy bullet strikes the player. |
+| `player-damaged` | `{ amount, hp, max, cause }` | Player health changes after damage. `cause` carries context such as `{ enemyId }`. |
+| `player-died` | `{ cause }` | Player dies. Core also emits `entity-died` for that death. |
+| `player-respawned` | `{}` | Core restarts the player. |
+| `enemy-spawned` | `{ enemy }` | Enemy added. `enemy` is the live core enemy record. |
+| `enemy-removed` | `{ enemy }` | Enemy cleared or despawned. |
+| `enemy-died` | `{ enemy }` | Enemy dies. Core also emits `entity-died` for that death. |
+
 ## Mission
 
 Produced by: `config/missions/<id>.js` (data). Consumed by: the mission runner (3D core)
@@ -70,6 +106,7 @@ listens for "I heard something at X" and reacts.
 // emitted onto the event bus as a 'sound' event:
 {
   position: { x, y, z },
+  source: 'player',              // optional emitter entity ID
   loudness: 18,                  // effective hearing radius in metres
   type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload'
 }
