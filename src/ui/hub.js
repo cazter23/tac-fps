@@ -9,7 +9,10 @@ import { button, element } from './dom.js';
 import { createLoadoutScreen } from './loadout.js';
 import { createMissionBoard } from './missionBoard.js';
 
-export function mountHub(root, { missions, profile, initialLoadout, outcomes, generateBoard, intelRng, runMission }) {
+export function mountHub(root, {
+  missions, profile, initialLoadout, outcomes, generateBoard, intelRng, runMission,
+  deployment, deploy, settle, clearDeployment, resume,
+}) {
   let state = profile.load();
   let loadout = initialLoadout;
 
@@ -72,10 +75,44 @@ export function mountHub(root, { missions, profile, initialLoadout, outcomes, ge
       outcomes,
       onBack: () => openBriefing(contract),
       onBuy: buyGear,
-      onDeploy: (selection, simulation) => {
+      onDeploy: (selection, { insertionId, ...simulation }) => {
         if (!root.contains(screen) || (!outcomes && deploymentBlock(mission))) return;
+        if (deploy) {
+          try {
+            deploy({ contract, insertionId, loadout: selection, briefing, truth });
+          } catch {
+            const error = screen.querySelector('.deployment-error');
+            error.textContent = 'Could not save the deployment. Try again.';
+          }
+          return;
+        }
         const result = runMission(mission, simulation);
-        const settlement = settleContract(state, result, contract, selection);
+        openDebrief(result, () => {
+          const settlement = settleContract(state, result, contract, selection);
+          save(settlement.profile);
+          return settlement;
+        }, selection, briefing, truth);
+      },
+    });
+    if (deploy) {
+      const error = element('p', { className: 'deployment-error' });
+      error.setAttribute('role', 'alert');
+      screen.append(error);
+    }
+    show(screen);
+  }
+
+  function openDebrief(result, apply, selection, briefing, truth) {
+    const host = element('section', { className: 'screen' }, element('h1', { text: 'Saving debrief' }));
+    const error = element('p', { text: 'Could not save your profile. Retry to keep this result.' });
+    error.setAttribute('role', 'alert');
+    const retry = button('Retry profile save', saveResult);
+
+    async function saveResult() {
+      retry.disabled = true;
+      try {
+        const settlement = await apply();
+        state = settlement.profile;
         const { unlockedGear, consumableStock } = settlement.profile;
         const remaining = { ...consumableStock };
         loadout = {
@@ -88,39 +125,34 @@ export function mountHub(root, { missions, profile, initialLoadout, outcomes, ge
             return true;
           }),
         };
-        openDebrief(result, settlement, briefing, truth);
-      },
-    });
-    show(screen);
-  }
-
-  function openDebrief(result, settlement, briefing, truth) {
-    const returnButton = button('Return to mission board', () => openBoard());
-    returnButton.disabled = true;
-    const debrief = createDebriefScreen(result, settlement, briefing, truth, returnButton);
-    const error = element('p', { text: 'Could not save your profile. Retry to keep this result.' });
-    error.setAttribute('role', 'alert');
-    const retry = button('Retry profile save', saveResult);
-
-    function saveResult() {
-      try {
-        save(settlement.profile);
+        const returnButton = button('Return to mission board', () => {
+          if (deployment) clearDeployment();
+          openBoard();
+        });
+        show(createDebriefScreen(result, settlement, briefing, truth, returnButton));
       } catch {
-        if (!debrief.contains(retry)) debrief.append(error, retry);
+        host.append(error, retry);
+        retry.disabled = false;
         retry.focus();
-        return;
-      }
-      returnButton.disabled = false;
-      if (debrief.contains(retry)) {
-        returnButton.focus();
-        error.remove();
-        retry.remove();
       }
     }
 
-    show(debrief);
-    saveResult();
+    show(host, false);
+    void saveResult();
   }
 
-  openBoard(false);
+  if (deployment?.result) {
+    openDebrief(deployment.result, () => settle(deployment), deployment.loadout, deployment.briefing, deployment.truth);
+  } else if (deployment) {
+    show(element('section', { className: 'screen' },
+      element('h1', { text: 'Deployment in progress' }),
+      button('Resume deployment', resume),
+      button('Abandon deployment', () => {
+        clearDeployment();
+        openBoard();
+      }, 'button secondary'),
+    ), false);
+  } else {
+    openBoard(false);
+  }
 }

@@ -174,9 +174,16 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
     return !submit.disabled;
   }
 
+  const insertion = element('select');
+  for (const point of mission.insertionPoints) {
+    const option = element('option', { text: point.name });
+    option.value = point.id;
+    insertion.append(option);
+  }
+  const insertionField = element('label', {}, element('span', { text: 'Insertion' }), insertion);
   form.append(element('div', { className: 'briefing-layout' },
     element('fieldset', { className: 'panel' },
-      element('legend', { text: 'Weapons' }), primary.field, secondary.field),
+      element('legend', { text: 'Weapons and insertion' }), primary.field, secondary.field, insertionField),
     gadgets,
   ), simulation, issues, actions(button('Back to briefing', onBack, 'button secondary'), submit));
   form.addEventListener('change', () => updateValidation());
@@ -186,7 +193,7 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
     if (!updateValidation(selection)) return;
     const consumablesUsed = Object.fromEntries([...usage]
       .map(([id, use]) => [id, use.input.valueAsNumber]).filter(([, count]) => count > 0));
-    onDeploy(selection, { outcome: outcome.value, consumablesUsed });
+    onDeploy(selection, { insertionId: insertion.value, outcome: outcome.value, consumablesUsed });
   });
   updateValidation();
 

@@ -46,6 +46,7 @@ export const EVENTS = {
 export function createEventBus() {
   const listeners = new Map();   // name -> Set<fn>
   return {
+    clear() { listeners.clear(); },
     on(name, fn) {
       if (!listeners.has(name)) listeners.set(name, new Set());
       listeners.get(name).add(fn);

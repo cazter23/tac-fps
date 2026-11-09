@@ -9,7 +9,10 @@ import { mountSettings } from './ui/settings.js';
 import { starterLoadout } from './config/loadout.js';
 import { config } from './config/index.js';
 import { createGame } from './game/createGame.js';
+import { createDeploymentStore } from './mission/deployment.js';
 import { loadMission } from './mission/loadMission.js';
+import { scoreRun } from './progression/scoring.js';
+import { deploymentBlock } from './config/maps/index.js';
 import { createFixedStep } from './core/loop.js';
 import { createInput } from './core/input.js';
 import { createWorldView } from './world/worldView.js';
@@ -21,6 +24,13 @@ import { createCivilianView } from './enemies/civilianView.js';
 
 const app = document.getElementById('app');
 const hud = document.getElementById('hud');
+const hubUrl = new URL('./src/ui/index.html', window.location.href);
+const deployments = createDeploymentStore();
+const deployment = deployments.read();
+const lifecycle = new AbortController();
+const listen = { signal: lifecycle.signal };
+let animationFrame;
+let disposed = false;
 
 // --- renderer, scene, camera -------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -44,14 +54,14 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-});
+}, listen);
 
 // --- game + views ------------------------------------------------------------------
 const settings = createSettings();
 let bindings = resolveBindings(getSettings().keybindings);
 const input = createInput(bindings);
 input.enabled = false;           // until the pointer is locked
-input.attach(window);
+input.attach(window, listen);
 
 const mouseLabels = { Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click' };
 function bindingLabel(action) {
@@ -60,10 +70,13 @@ function bindingLabel(action) {
     .replace(/^(Shift|Control|Alt|Meta)(Left|Right)$/, '$1'));
   return [...new Set(labels)].join('/') || 'Unbound';
 }
-const mission = loadMission(config.game.devMission);
+const mission = loadMission(deployment?.missionId ?? config.game.devMission);
+if (deploymentBlock(mission)) throw new Error('This mission is unavailable');
 const requestedInsertion = new URLSearchParams(window.location.search).get('insertion');
-const insertionId = mission.insertionPoints.find(point => point.id === requestedInsertion)?.id;
-const game = createGame({ config, input, mission, insertionId, loadout: starterLoadout });
+const insertionId = deployment?.insertionId
+  ?? mission.insertionPoints.find(point => point.id === requestedInsertion)?.id;
+const game = createGame({ config, input, mission, insertionId, loadout: deployment?.loadout ?? starterLoadout });
+document.title = mission.name + ' · Tac FPS';
 
 let listenerPose = { ...game.viewPose(), floor: 0 };
 const audio = createAudio(game.events, () => listenerPose, { getSettings });
@@ -71,7 +84,7 @@ audio.setAmbience({ emitters: game.world.map.ambientEmitters });
 
 createWorldView(scene, game.world, config.render);
 createHitMarksView(scene, game.events, config.render.hitMarks);
-const viewModel = createViewModel(camera, game, config.render, config.assets);
+const viewModel = createViewModel(camera, game, config.render, config.assets, lifecycle.signal);
 const enemyView = createEnemyView(scene, game);
 const doorView = createDoorView(scene, game.doors, config.render);
 const civilianView = createCivilianView(scene, game);
@@ -89,10 +102,12 @@ scene.add(extractionRing);
 
 // --- pointer lock --------------------------------------------------------------------
 const overlay = el('div', 'overlay', `
-  <div class="title">GRAYBOX HOSTAGE RESCUE</div>
-  <div class="hint">Click to play · Find the hostage in house B</div>
+  <div class="title"></div>
+  <div class="hint"></div>
   <div class="keys"><div class="movement"></div><div class="combat"></div>
   Debug: F2 spawn guard ahead (unaware) · F7 spawn guard (hostile) · F4 god mode · F6 clear guards · F3 readout</div>`);
+overlay.querySelector('.title').textContent = mission.name;
+overlay.querySelector('.hint').textContent = 'Click to play · ' + mission.briefingText;
 function refreshHints() {
   const move = ['move-forward', 'move-left', 'move-back', 'move-right'].map(bindingLabel).join(' ');
   overlay.querySelector('.movement').textContent = [
@@ -105,11 +120,17 @@ function refreshHints() {
     `${bindingLabel('switch-weapon')} switch weapon`,
     `${bindingLabel('kick')} kick door`, 'Esc pause',
   ].join(' · ');
-  resultScreen.querySelector('.hint').textContent = 'Press ' + bindingLabel('reload') + ' to restart';
+  if (!deployment) resultScreen.querySelector('.hint').textContent = 'Press ' + bindingLabel('reload') + ' to restart';
 }
 const settingsButton = el('button', 'button', 'Settings');
 settingsButton.type = 'button';
-overlay.append(settingsButton);
+const hubButton = el('button', 'button secondary', 'Operations room');
+hubButton.type = 'button';
+hubButton.addEventListener('click', event => {
+  event.stopPropagation();
+  leaveForHub();
+}, listen);
+overlay.append(settingsButton, hubButton);
 hud.appendChild(overlay);
 const settingsPanel = el('div', 'pause-settings');
 settingsPanel.hidden = true;
@@ -117,6 +138,7 @@ settingsPanel.hidden = true;
 let locked = false;
 let last = performance.now();
 async function lockPointer() {
+  if (disposed || (deployment && game.missionRunner.outcome)) return;
   void audio.unlock();
   applySettings(getSettings());
   try {
@@ -125,16 +147,16 @@ async function lockPointer() {
     try { await canvas.requestPointerLock(); } catch { /* user can click again */ }
   }
 }
-overlay.addEventListener('click', lockPointer);
-canvas.addEventListener('click', () => { if (!locked) lockPointer(); });
+overlay.addEventListener('click', lockPointer, listen);
+canvas.addEventListener('click', () => { if (!locked) lockPointer(); }, listen);
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
   input.releaseAll();
   input.enabled = locked;
   last = performance.now();
-  overlay.style.display = locked ? 'none' : 'flex';
-});
-window.addEventListener('contextmenu', (e) => e.preventDefault());
+  overlay.style.display = locked || (deployment && game.missionRunner.outcome) ? 'none' : 'flex';
+}, listen);
+window.addEventListener('contextmenu', (e) => e.preventDefault(), listen);
 
 // --- HUD -----------------------------------------------------------------------------
 hud.appendChild(el('div', 'crosshair'));
@@ -148,6 +170,9 @@ const missionStatus = el('div', 'mission');
 const interactionPrompt = el('div', 'prompt');
 const resultScreen = el('div', 'dead', '<div class="title"></div><div class="hint"></div>');
 const resultTitle = resultScreen.querySelector('.title');
+const debriefButton = el('button', 'button', 'View debrief');
+debriefButton.type = 'button';
+if (deployment) resultScreen.append(debriefButton);
 hud.append(missionStatus, interactionPrompt, resultScreen, settingsPanel);
 
 function applySettings(snapshot) {
@@ -188,12 +213,12 @@ settingsButton.addEventListener('click', event => {
   mountSettings(settingsPanel, { settings: liveSettings, profile: null });
   const back = el('button', 'button back-to-game', 'Back to game');
   back.type = 'button';
-  back.addEventListener('click', closeSettings);
+  back.addEventListener('click', closeSettings, listen);
   settingsPanel.prepend(back);
   overlay.style.display = 'none';
   settingsPanel.hidden = false;
   back.focus();
-});
+}, listen);
 
 game.events.on('player-damaged', () => {
   hurt.style.transition = 'none';
@@ -202,12 +227,34 @@ game.events.on('player-damaged', () => {
   hurt.style.transition = 'opacity 0.7s ease-out';
   hurt.style.opacity = '0';
 });
+let result = deployment?.result;
+function saveResult() {
+  try {
+    deployments.finish(deployment.id, result);
+    resultScreen.querySelector('.hint').textContent = '';
+    debriefButton.textContent = 'View debrief';
+    return true;
+  } catch {
+    resultScreen.querySelector('.hint').textContent = 'Could not save the result. Try again.';
+    debriefButton.textContent = 'Retry result save';
+    return false;
+  }
+}
+debriefButton.addEventListener('click', () => { if (saveResult()) leaveForHub(); }, listen);
 game.events.on('mission-ended', ({ outcome }) => {
   const success = outcome === 'success';
-  resultTitle.textContent = success ? 'HOSTAGE EXTRACTED'
-    : game.missionRunner.failureReason === 'hostage-dead' ? 'HOSTAGE LOST' : 'YOU DIED';
+  const titles = mission.resultTitles;
+  resultTitle.textContent = titles?.[game.missionRunner.failureReason] ?? titles?.[outcome]
+    ?? (success ? 'Operation successful' : 'Operation failed');
   resultScreen.classList.toggle('success', success);
   resultScreen.style.display = 'flex';
+  if (deployment) {
+    result = { ...scoreRun(game.missionRunner.stats), consumablesUsed: { ...game.consumablesUsed } };
+    saveResult();
+    overlay.style.display = 'none';
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    debriefButton.focus();
+  }
 });
 game.events.on('player-respawned', () => { resultScreen.style.display = 'none'; });
 const debug = el('div', 'debug');
@@ -232,17 +279,16 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     debug.style.display = debug.style.display === 'none' ? 'block' : 'none';
   }
-});
+}, listen);
 
 function updateHud() {
   const runner = game.missionRunner;
   const { pos } = game.player;
-  const objectiveLabels = { rescue: 'Rescue hostage', extract: 'Reach extraction together' };
   const distance = Math.round(Math.hypot(extraction.x - pos.x, extraction.z - pos.z));
   missionStatus.textContent = [
     'Alert: ' + runner.alertLevel.toUpperCase(),
-    ...runner.objectives.map(objective => objectiveLabels[objective.type] + ' · ' + objective.state),
-    'South gate extraction · ' + distance + ' m',
+    ...runner.objectives.map(objective => (objective.label ?? objective.id) + ' · ' + objective.state),
+    (mission.extractionPoint.name ?? 'Extraction') + ' · ' + distance + ' m',
   ].join('\n');
   const recruit = locked && runner.phase === 'op' && game.civilians.recruitTarget(game.player);
   interactionPrompt.textContent = recruit ? bindingLabel('interact') + ' · Free hostage' : '';
@@ -290,14 +336,56 @@ function frame(now) {
   if (frameSeconds > 0) fps = fps * 0.95 + (1 / frameSeconds) * 0.05;
   const look = input.consumeLook();          // look first, then the fixed ticks, then render
   if (locked) game.look(look.x, look.y);
-  const alpha = stepper.advance(locked ? frameSeconds : 0, (dt) => game.update(dt));
+  const alpha = stepper.advance(locked ? frameSeconds : 0, dt => {
+    if (!deployment || !game.missionRunner.outcome) game.update(dt);
+  });
   render(alpha, frameSeconds);
-  requestAnimationFrame(frame);
+  animationFrame = requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+animationFrame = requestAnimationFrame(frame);
 
 // Test/debug hook: poke the running game from the console or a browser test.
 window.__game = { game, scene, camera, renderer, input, audio };
+
+function dispose() {
+  if (disposed) return;
+  disposed = true;
+  cancelAnimationFrame(animationFrame);
+  lifecycle.abort();
+  input.enabled = false;
+  input.releaseAll();
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+  game.missionRunner?.dispose();
+  void audio.dispose();
+  game.events.clear();
+  const resources = new Set();
+  scene.traverse(object => {
+    if (object.geometry) resources.add(object.geometry);
+    if (object.isInstancedMesh) resources.add(object);
+    for (const material of [object.material].flat()) {
+      if (!material) continue;
+      resources.add(material);
+      for (const value of Object.values(material)) {
+        if (value?.isTexture) resources.add(value);
+      }
+    }
+  });
+  for (const resource of resources) resource.dispose();
+  scene.clear();
+  renderer.dispose();
+  canvas.remove();
+  hud.replaceChildren();
+  delete window.__game;
+}
+
+function leaveForHub() {
+  dispose();
+  window.location.assign(hubUrl);
+}
+
+window.addEventListener('pagehide', dispose, listen);
+window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
+if (deployment?.result) leaveForHub();
 
 function el(tag, className, html = '') {
   const node = document.createElement(tag);

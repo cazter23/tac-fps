@@ -1,4 +1,4 @@
-import { contractPool } from '../config/contracts.js';
+import { contractPool, operationsSeeds } from '../config/contracts.js';
 import { intelPackages } from '../config/intel.js';
 import { operationsPreview, previewLoadout } from '../config/uiPreview.js';
 import { createRng } from '../core/math.js';
@@ -9,12 +9,13 @@ import { scoreRun } from '../progression/scoring.js';
 import { mountHub } from './hub.js';
 
 export function mountPreview(root) {
-  const { boardSeed, intelSeed, outcomes } = operationsPreview;
+  const { boardSeed, intelSeed } = operationsSeeds;
+  const { outcomes, profileKey } = operationsPreview;
   const intelKinds = Object.keys(intelPackages);
   const missions = Object.fromEntries(contractPool.map(({ missionId }) => [missionId, loadMission(missionId)]));
   mountHub(root, {
     missions,
-    profile: createProfile(),
+    profile: createProfile(undefined, profileKey),
     initialLoadout: previewLoadout,
     outcomes,
     generateBoard: state => generateContractBoard(contractPool, missions, state, createRng(boardSeed + state.career.runs)),

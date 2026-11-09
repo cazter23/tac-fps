@@ -28,8 +28,7 @@ export const hudPreview = {
 };
 
 export const operationsPreview = {
-  boardSeed: 12,
-  intelSeed: 37,
+  profileKey: 'tac-fps-preview-profile',
   outcomes: {
     success: {
       label: 'Success · quiet clear',

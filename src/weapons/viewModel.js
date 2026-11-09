@@ -7,13 +7,13 @@ import * as THREE from 'three';
 import { damp } from '../core/math.js';
 import { loadModel } from '../assets/models.js';
 
-export function createViewModel(camera, game, render, assets) {
+export function createViewModel(camera, game, render, assets, signal) {
   const views = Object.values(game.weapons).filter(Boolean)
-    .map(weapon => createWeaponView(camera, game, render, assets, weapon));
+    .map(weapon => createWeaponView(camera, game, render, assets, weapon, signal));
   return { update: dt => views.forEach(view => view.update(dt)) };
 }
 
-function createWeaponView(camera, game, render, assets, weapon) {
+function createWeaponView(camera, game, render, assets, weapon, signal) {
   const cfg = render.viewModel;
   const flashCfg = render.muzzleFlash;
   const weaponId = weapon.def.id;
@@ -33,11 +33,14 @@ function createWeaponView(camera, game, render, assets, weapon) {
 
   if (fit?.model) {
     loadModel(fit.model).then((model) => {
+      if (signal?.aborted) return;
       model.rotation.set(fit.rotation.x, fit.rotation.y, fit.rotation.z);
       model.scale.setScalar(fit.scale);
       model.position.set(fit.offset.x, fit.offset.y, fit.offset.z);
       model.traverse((o) => { o.frustumCulled = false; });   // it's always in view; skip bounds checks
       group.remove(standIn);
+      standIn.geometry.dispose();
+      standIn.material.dispose();
       group.add(model);
       // Flash at the model's 'muzzle' node if it has one, else at the configured point.
       model.updateMatrixWorld(true);

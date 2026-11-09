@@ -65,8 +65,8 @@ function normalizeProfile(saved, defaults, { strict = false } = {}) {
   });
 }
 
-export function createProfile(storage) {
-  const record = createJsonStorage(progression.storageKey, storage);
+export function createProfile(storage, key = progression.storageKey) {
+  const record = createJsonStorage(key, storage);
   const startingState = () => structuredClone(progression.startingProfile);
 
   function load() {
@@ -79,7 +79,20 @@ export function createProfile(storage) {
   }
 
   function save(state) {
-    record.write(normalizeProfile(migrateProfile(state), startingState()));
+    write(state, record.read()?.settlementReceipts);
+  }
+
+  function write(state, settlementReceipts) {
+    record.write({ ...normalizeProfile(migrateProfile(state), startingState()), settlementReceipts });
+  }
+
+  function settlementReceipt(id) {
+    const receipts = record.read()?.settlementReceipts;
+    return receipts && Object.hasOwn(receipts, id) ? receipts[id] : null;
+  }
+
+  function saveSettlement(state, id, invoice) {
+    write(state, { ...record.read()?.settlementReceipts, [id]: invoice });
   }
 
   function exportJson() {
@@ -88,7 +101,7 @@ export function createProfile(storage) {
 
   function importJson(json) {
     const state = normalizeProfile(migrateProfile(JSON.parse(json)), startingState(), { strict: true });
-    record.write(state);
+    write(state, record.read()?.settlementReceipts);
     return state;
   }
 
@@ -98,7 +111,7 @@ export function createProfile(storage) {
     return state;
   }
 
-  return { load, save, exportJson, importJson, reset };
+  return { load, save, exportJson, importJson, reset, settlementReceipt, saveSettlement };
 }
 
 export function awardDebrief(state, result, { paidCredits = result.currencyEarned } = {}) {
