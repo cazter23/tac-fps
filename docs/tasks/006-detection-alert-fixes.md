@@ -54,6 +54,18 @@ The review (H1, H2, H3, M3, M4, L4, L9, R1, R4, R5), `docs/design/stealth.md`,
 - **Guard bullets can hit any civilian** (review Q11), not just hostages. Deaths a guard causes
   are recorded as collateral: they show on the debrief, but only civilians the player kills
   cost trust and pay. Add a `collateralCivilians` field to run stats and DebriefResult.
+- **Tell the player what the compound is doing** (owner playtest, 2026-11-09: killed all four
+  guards, then died "out of nowhere" to the Alarm reinforcements). Add the first piece of handler
+  radio chatter: a one-way text line at the top of the screen, short, timed, no response, with
+  the lines in mission data. Minimum set: when the compound goes Suspicious ("They're looking
+  for something. Stay low."), when it goes to Alarm ("You're made. Expect company."), and when
+  reinforcements spawn, naming the direction ("Vehicles at the east breach. Two more coming
+  in."). Fire the reinforcement line a few seconds before they enter, not at the moment they
+  spawn.
+- **Readability: who's who.** Guards must read as armed (a visible weapon on the model).
+  Civilians read as unarmed: hands raised when cowering. The hostage stays visually distinct.
+  The player should be able to tell a guard from a civilian at a glance in the night render
+  before deciding to shoot.
 - **R4:** add `stealth` to the config index; `createAlertSystem` takes tuning as a parameter
   (the current file stays the default); the runner passes `g.config.stealth`.
 
@@ -79,3 +91,6 @@ Finish with `playtest-prep`, `session-handoff` and `integrate-branch`.
 - Crouch-walking past a guard's back is quieter than walking.
 - A guard's stray bullet can kill a civilian; the debrief shows it as collateral and it doesn't
   cost you trust.
+- After an Alarm, the handler warns you before reinforcements arrive and says where from. No
+  death should come from a source the game never mentioned.
+- In the night render, a cowering civilian is obviously not a guard.

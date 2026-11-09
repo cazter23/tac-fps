@@ -5,7 +5,8 @@ this for context but **must not edit it**. A fresh director chat starts by readi
 this file, `docs/design/` (the canonical design), `docs/MILESTONES.md`, and the newest
 `docs/DEVLOG.md` entries.
 
-Last updated: 2026-11-09, after the Checkpoint A review of the integration milestone.
+Last updated: 2026-11-09 evening. The integration milestone (Checkpoints A-C plus task 005) is merged
+to main; tasks 001 and 005 are done; 004, 006, 007 and 009 are ready.
 
 ---
 
@@ -18,9 +19,14 @@ Last updated: 2026-11-09, after the Checkpoint A review of the integration miles
   the design, not just "do the tests pass." Tests prove the code does what the agent intended,
   not what we intended. Pull out agents' self-made design calls (DEVLOG "decisions" and
   "ambiguities") for the owner to approve or reverse.
-- **Does not build.** The director doesn't edit tracked repo files. On 2026-11-08 an
-  out-of-band write clobbered a doc. The director may add new files; agents edit and commit
-  tracked files.
+- **Does not build.** The director never edits code, tests, config or agent-owned docs. On
+  2026-11-08 an out-of-band write clobbered a doc. Since 2026-11-09 the director **commits its own
+  files** (DIRECTION, PLAYBOOK, brainstorm files, docs/tasks/, docs/art/) directly on main, in
+  the main folder, as soon as it writes them, so they never sit uncommitted. It never touches
+  other files in those commits, and it never commits while an agent is working in the main folder.
+- **One director at a time.** On 2026-11-09 a second director chat wrote task 009 and the hub art
+  prompts in parallel. They were good and were kept, but two directors writing at once is how
+  decisions diverge: keep one director chat active.
 
 ## How the owner and director work
 
@@ -109,11 +115,29 @@ director-verified), approved 2026-11-09, briefed as tasks 005, 006 and 007:
 - Checkpoint C uses two pages (hub, game) handing off through saved data.
 - Guard state colours stay until task 003, then become debug-only.
 
+From the owner's first real playtest (2026-11-09): he died "out of nowhere" to Alarm
+reinforcements spawning 19 m from the hostage room, and found the game very hard. Added to task
+006: handler radio lines (Suspicious, Alarm, reinforcements incoming), reinforcements spawning
+outside the compound, a death recap, and guards and civilians that are readable at a glance.
+Approved difficulty design (brainstorm-session-2, task 008): hard but fair, learning by
+retrying, deterministic missions per contract, instant restarts, bought intel kept on retry,
+Recruit/Professional/Elite never changing lethality. Director calls pending owner confirmation:
+dying is retryable with no trust hit (only objective failure or abandoning fails a contract);
+Elite pays a bonus. **Don't judge difficulty again until 003 and 006 land**; today's
+hardness comes mostly from missing systems.
+
+Visuals (2026-11-09): a "Look and feel" phase was added to the playbook plan (phase 5, after hub
+and before content): restyle the builder's look, rigged low-poly characters with animations,
+lighting, flashlights, NVG. Early pieces: task 009 (CC0 gun models via the existing asset
+pipeline) and hub art made by the owner with Gemini before ~2026-11-13
+(`docs/art/hub-art-prompts.md`).
+
 ## Open threads
 
-- Integration milestone (Codex, branch `integration`): Checkpoint A done and reviewed. The fix
-  message (alert response + hostage catch-up/doors) goes in before B. Then B (weapons, settings,
-  audio), C (one app, real debrief, reproduce-first bugs, merge to main).
+- Integration milestone: **done and merged to main** (graybox rescue playable from the hub with a
+  real invoice). The main folder `C:\Users\User\Projects\tac-fps` was on the stale `core`
+  branch until 2026-11-09 evening; it's on `main` now. Play from there.
+- The director hasn't yet reviewed Checkpoint C and task 005 against the design. Do that next.
 - Owner's Checkpoint A playtest: is the escort tense, does Alarm show on an unsuppressed shot,
   is the 4 m extraction radius right?
 - **Briefs now live in `docs/tasks/`** (numbered, with design checks; the README has the
