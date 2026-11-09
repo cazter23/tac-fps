@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { missions } from '../src/config/missions/index.js';
+import { loadMission } from '../src/mission/loadMission.js';
+
+test('loads every registered mission and covers all three operation types', () => {
+  const catalog = Object.keys(missions).map(loadMission);
+  assert.deepEqual(new Set(catalog.map(mission => mission.objectives[0].type)),
+    new Set(['rescue', 'hvt', 'intel']));
+});
+
+test('mission copies are isolated from subsequent loads', () => {
+  const mission = loadMission('rescue-01');
+  mission.objectives[0].state = 'failed';
+  assert.equal(loadMission(mission.id).objectives[0].state, 'pending');
+});
+
+test('rejects unknown IDs and reports invalid registered data', () => {
+  assert.throws(() => loadMission('toString'), /Unknown mission/);
+  missions.invalid = { ...missions['rescue-01'], extractionPoint: null };
+  try {
+    assert.throws(() => loadMission('invalid'), /Invalid mission "invalid".*extractionPoint/);
+  } finally {
+    delete missions.invalid;
+  }
+});
