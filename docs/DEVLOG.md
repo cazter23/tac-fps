@@ -13,6 +13,44 @@ Format:
 
 ---
 
+## 2026-11-09 — Compound alert and stealth debrief (Codex)
+
+- Done. Added the compound alert dial, interruptible call-ins, scheduled mission
+  consequences, and run stats for peak alert, both ghost tiers, kills, and
+  non-lethal takedowns. Alarm schedules Nightingale reinforcements after 30
+  seconds, Lullaby's target flight immediately, and Ledger's intel wipe immediately.
+- Shared files touched. CONTRACTS.md specifies alert events, mission rules,
+  and debrief fields. Stealth config sets the 20-second cooldown and preview
+  rules. Scoring config sets ghost at 25%, strict ghost at 40% in place of ghost,
+  and the clean non-lethal bonus at 15% of contract base pay. AGENTS.md lists
+  `src/stealth/*` in the logic lane.
+- Settlement handoff. Use `Math.round(contract.pay.base * stealthBonusFraction(result))`
+  once in the successful performance award. The helper is in
+  `src/progression/scoring.js`.
+- Claude's 3D event wiring, with mission-scoped IDs
+  - `body-found { entity, foundBy }` when a guard discovers a dead or unconscious guard.
+  - `checkin-missed { entity }` when a guard's scheduled radio check-in passes unanswered.
+  - `investigation-ended { entity, foundCause }` when a guard finishes investigating.
+    Use `foundCause: false` if it did not find the cause.
+  - `player-sight-lost { entity }` when a guard loses sight after a glimpse before
+    confirming the player sighting.
+  - `unsuppressed-shot-reacted { entity }` when a guard reacts to an unsuppressed gunshot.
+  - `callin-started { entity }` when a guard starts its interruptible radio action.
+  - `callin-interrupted { entity }` when an active call is stopped. Deliver the
+    interruption or death before evaluating completion in the same tick.
+  - `callin-completed { entity }` when the living guard finishes its active call uninterrupted.
+  - `takedown { entity, lethal }` when a player takedown completes on a guard.
+    Lethal takedowns also emit `entity-died`.
+  - `entity-died { entity, kind }` when an entity dies. Supply `enemy`,
+    `civilian`, `hostage`, or `player` as `kind`.
+  - `mission-ended { outcome }` once after final gameplay events and objective
+    changes, with `success` or `failed`.
+- Runner handoff. Attach consequence listeners before creating the alert system,
+  pass `mission.alertRules`, and call `alert.update(dt)` with elapsed simulation
+  seconds. Consume `alert-changed` and `consequence-triggered` for gameplay effects.
+- Verified. All 251 tests passed after integrating the latest main. The production
+  build succeeded with Vite's existing chunk-size warning.
+
 ## 2026-11-08 — Factions and economy fix pass (Codex)
 
 - Done. Consumables can occupy several loadout slots. The preview has quantity
