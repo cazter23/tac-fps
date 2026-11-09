@@ -41,7 +41,9 @@ export function createCivilianView(scene, game) {
         const c = v.civilian;
         v.group.position.set(c.position.x, c.position.y, c.position.z);
         v.group.rotation.y = c.yaw;
-        v.body.material.color.setHex(COLOURS[c.state] ?? COLOURS.calm);
+        const color = c.alive && c.role === 'hostage' ? game.config.render.colors.hostage
+          : COLOURS[c.state] ?? COLOURS.calm;
+        v.body.material.color.setHex(color);
         if (c.alive) {
           v.group.scale.y = c.height / c.def.body.height;   // crouches when cowering
         } else {

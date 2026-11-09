@@ -25,6 +25,13 @@
         gap: 8px; background: rgba(20, 0, 0, 0.55); text-align: center; pointer-events: none; }
       #hud .dead .title { font-size: 34px; letter-spacing: 0.3em; color: #e0453a; }
       #hud .dead .hint { font-size: 16px; color: #fff; }
+      #hud .mission { position: absolute; right: 16px; top: 16px; max-width: min(340px, 75vw);
+        background: rgba(0, 0, 0, 0.55); padding: 8px 12px; white-space: pre-line; text-align: right; }
+      #hud .prompt { position: absolute; left: 50%; top: calc(50% + 22px); transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.65); padding: 4px 8px; }
+      #hud .prompt:empty { display: none; }
+      #hud .dead.success { background: rgba(0, 25, 20, 0.55); }
+      #hud .dead.success .title { color: #57d6ad; }
       #hud .debug { position: absolute; left: 12px; top: 10px; white-space: pre; background: rgba(0, 0, 0, 0.45); padding: 6px 8px; }
     </style>
   </head>
