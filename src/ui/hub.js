@@ -1,3 +1,4 @@
+import { deploymentBlock } from '../config/maps/index.js';
 import { purchaseIntel, restockConsumable, settleContract } from '../progression/economy.js';
 import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../progression/intel.js';
 import { gearEntry } from '../progression/inventory.js';
@@ -42,7 +43,9 @@ export function mountHub(root, { missions, profile, initialLoadout, outcomes, ge
       return quote.price === 0 ? [resolve(quote)] : [];
     });
     const { briefing, truth } = buildBriefingIntel(mission, available);
+    const unavailable = deploymentBlock(mission);
     show(createBriefingScreen(mission, {
+      unavailable,
       contract, quotes, briefing, currency: state.currency,
       onBack: openBoard,
       onBuy: quote => {
@@ -52,7 +55,7 @@ export function mountHub(root, { missions, profile, initialLoadout, outcomes, ge
         openBriefing(contract);
         return true;
       },
-      onContinue: () => openLoadout(contract, mission, briefing, truth),
+      onContinue: unavailable && !outcomes ? null : () => openLoadout(contract, mission, briefing, truth),
     }));
   }
 
@@ -70,7 +73,7 @@ export function mountHub(root, { missions, profile, initialLoadout, outcomes, ge
       onBack: () => openBriefing(contract),
       onBuy: buyGear,
       onDeploy: (selection, simulation) => {
-        if (!root.contains(screen)) return;
+        if (!root.contains(screen) || (!outcomes && deploymentBlock(mission))) return;
         const result = runMission(mission, simulation);
         const settlement = settleContract(state, result, contract, selection);
         const { unlockedGear, consumableStock } = settlement.profile;

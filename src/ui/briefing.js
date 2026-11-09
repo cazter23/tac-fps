@@ -72,7 +72,7 @@ function intelSection({ quotes, briefing, currency, onBuy }) {
 }
 
 export function createBriefingScreen(mission, options) {
-  const { contract, briefing, onBack, onContinue } = options;
+  const { contract, briefing, onBack, onContinue, unavailable } = options;
   const objectives = element('ul', { className: 'objective-list' }, ...mission.objectives.map(objective =>
     element('li', {},
       element('div', {},
@@ -101,6 +101,7 @@ export function createBriefingScreen(mission, options) {
         objectives,
       ),
     ),
+    unavailable ? element('p', { className: 'muted', text: unavailable }) : '',
     actions(button('Mission board', () => onBack(), 'button secondary'),
       button(briefing.length ? 'Configure loadout' : 'Skip intel and configure loadout', onContinue)),
   );

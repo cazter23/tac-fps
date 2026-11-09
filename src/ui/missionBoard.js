@@ -1,3 +1,4 @@
+import { deploymentBlock } from '../config/maps/index.js';
 import { button, details, element, screen } from './dom.js';
 
 export function createMissionBoard(offers, missions, state, onSelect) {
@@ -12,6 +13,7 @@ export function createMissionBoard(offers, missions, state, onSelect) {
 
   const cards = offers.map(offer => {
     const mission = missions[offer.missionId];
+    const unavailable = deploymentBlock(mission);
     const record = state.completedOps.find(op => op.missionId === mission.id);
     const status = record ? (record.cleanClear ? 'Clean clear' : 'Completed') : 'New operation';
     const rows = [
@@ -29,6 +31,7 @@ export function createMissionBoard(offers, missions, state, onSelect) {
       element('p', { className: 'muted', text: ['Tier ' + mission.difficulty, mission.timeOfDay, mission.environment].join(' · ') }),
       element('p', { className: 'mission-status', text: status }),
       details(rows),
+      unavailable ? element('p', { className: 'muted', text: unavailable }) : '',
       button('Open briefing', () => onSelect(offer)),
     );
   });

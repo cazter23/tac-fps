@@ -6,8 +6,8 @@ const position = value => record(value) && ['x', 'y', 'z'].every(axis => Number.
 
 export function validateMission(mission) {
   const errors = [];
-  const ids = new Set();
-  const entities = new Set();
+  const ids = new Set(['player']);
+  const entities = new Set(['player']);
   const objectives = new Set();
   const check = (valid, path, expected) => {
     if (!valid) errors.push(`${path}: ${expected}`);
@@ -71,6 +71,9 @@ export function validateMission(mission) {
     id(row.id, `${path}.id`, ids);
     check(position(row.position), `${path}.position`, 'expected finite x, y and z coordinates');
     check(string(row.name), `${path}.name`, 'expected a nonempty name');
+    if (row.yaw !== undefined) {
+      check(Number.isFinite(row.yaw), `${path}.yaw`, 'expected a finite heading');
+    }
     check(string(row.exposure), `${path}.exposure`, 'expected a nonempty exposure');
   }, true);
   if (check(record(mission.extractionPoint), 'extractionPoint', 'expected an extraction point')) {
@@ -95,7 +98,7 @@ export function validateMission(mission) {
   });
   rows(mission.objectives, 'objectives', (row, path) => {
     id(row.id, `${path}.id`, objectives);
-    check(['rescue', 'hvt', 'intel', 'sabotage'].includes(row.type), `${path}.type`, 'unknown objective type');
+    check(['rescue', 'hvt', 'intel', 'sabotage', 'extract'].includes(row.type), `${path}.type`, 'unknown objective type');
     check(entities.has(row.target), `${path}.target`, 'expected a declared entity id');
     check(typeof row.optional === 'boolean', `${path}.optional`, 'expected a boolean');
     check(['pending', 'active', 'complete', 'failed'].includes(row.state), `${path}.state`, 'unknown objective state');

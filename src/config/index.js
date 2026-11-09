@@ -8,11 +8,10 @@ import { enemies } from './enemies.js';
 import { audio } from './audio.js';
 import { progression } from './progression.js';
 import { missions } from './missions/index.js';
-import { grayboxDev } from './missions/graybox-dev.js';
 import { maps } from './maps/index.js';
 import { assets } from './assets.js';
 import { nav } from './nav.js';
 
 export const config = {
-  game, render, feel, controls, weapons, defaultWeaponId, enemies, audio, progression, missions: { ...missions, [grayboxDev.id]: grayboxDev }, maps, assets, nav,
+  game, render, feel, controls, weapons, defaultWeaponId, enemies, audio, progression, missions, maps, assets, nav,
 };
