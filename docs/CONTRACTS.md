@@ -223,6 +223,70 @@ Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
 //   sill = 0 / absent → doorway; sill > 0 → window (top at `height`).
 ```
 
+## MapGraph
+
+Authored data for the room-graph builder, validator, navigation and floor-plan views.
+The existing graybox uses [Map](#map-draft--added-in-m1-claude-lane-will-grow-doorszonesspawn-points).
+
+```ts
+type Footprint = { minX: number, minZ: number, maxX: number, maxZ: number }
+type Position = { x: number, y: number, z: number }
+type Anchor = { roomId: string, position: Position }
+type PatrolAnchor = Anchor & { wait?: number, yaw?: number }
+type WallGap = { id: string, rooms: [string, string], at: number, width: number, top: number }
+type Connection =
+  | WallGap & { kind: 'door', hinge: 'min' | 'max' }
+  | WallGap & { kind: 'opening' }
+  | WallGap & { kind: 'window', sill: number }
+  | { id: string, kind: 'stairs', lower: Anchor, upper: Anchor, width: number }
+
+type MapGraph = {
+  id: string, name: string, wallThickness: number,
+  floors: { floor: number, y: number }[],
+  rooms: { id: string, floor: number, footprint: Footprint, ceilingHeight: number, tags: string[] }[],
+  connections: Connection[],
+  cover: { id: string, roomId: string, footprint: Footprint, height: number, standable: boolean }[],
+  enemySpawns: (Anchor & { id: string, archetype: string, yaw?: number, patrolRoute?: PatrolAnchor[] })[],
+  civilianSpawns: (Anchor & { id: string, archetype?: string, yaw?: number, behavior: 'cower' | 'flee' })[],
+  insertionPoints: (Anchor & { id: string, name: string, exposure: string })[],
+  extractionPoint: Anchor,
+  ambientEmitters: AmbientEmitter[],
+}
+```
+
+Coordinates use world X/Z in metres with −Z north. Floor indices are integers and
+their base Y values increase with floor index. Floor 0 is at Y = 0. Rooms use the
+same world axes on every floor. Their footprints meet at wall centrelines, and
+ceiling height is relative to the floor base. Exactly one of `interior` and
+`exterior` classifies the room. Optional tags include `corridor`, `stairwell`, and
+`open-boundary` (exterior only). The latter omits walls on edges with no neighbor.
+An exterior room has no roof. Its ceiling height specifies its enclosing wall height.
+
+Same-floor neighbors must share a positive-length edge for a wall gap. `at`
+is its world X coordinate on an X-running wall or world Z on a Z-running wall.
+`top` and `sill` are measured above the floor. A door hinges at the min or max
+end along the wall axis, matching the legacy door convention. A full-width,
+full-height opening can join outdoor room tiles without a wall. Stair landings
+are on distinct floors and define an axis-aligned run from lower to upper.
+Cover bases are at their room's floor elevation. Anchors belong to their named
+room and use world Y equal to the floor base. Yaw and wait follow the Mission
+conventions. Every list is present, with empty lists allowed except for floors,
+rooms and insertion points.
+
+### AmbientEmitter
+
+This is the shared emitter schema for map authoring and the audio and masking systems.
+
+```ts
+type AmbientEmitter =
+  | { id: string, kind: 'generator' | 'tv', position: Position, radius: number, gain?: number }
+  | { id: string, kind: 'rain' | 'wind', floor: number, footprint: Footprint, gain?: number }
+```
+
+Point sources use world metres and a positive radius. Area sources use the
+world X/Z footprint on the named floor. Gain is a finite, nonnegative multiplier
+and defaults to 1 when omitted.
+
 ## Objective (a state machine)
 
 The objective system (pure logic, `mission/objectives.js`) owns these. Each objective is
@@ -250,6 +314,8 @@ terminal. When given the bus, the tracker emits `objective-changed` on activatio
 completion, and failure. The runner and UI can read the snapshot via `tracker.objectives`.
 
 ## SoundEvent → hearers
+
+For continuous map ambience and masking, see [AmbientEmitter](#ambientemitter).
 
 The heart of the game. Produced by: anything noisy (weapons, player movement, doors).
 Consumed by: `sound/soundModel.js` (pure logic), which returns who can hear it. Enemy AI
