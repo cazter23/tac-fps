@@ -40,6 +40,9 @@ trust tracks against the category.
 
 ### How trust works
 - Completing a mission adjusts trust based on the client's faction and how clean the op was.
+  Each civilian killed costs the client 10 trust, capped at 30 per job. This replaces
+  the client's gain on success and adds to its normal loss on failure. Government
+  loses an extra 5 trust per civilian, capped at 15 per job, regardless of who hired you.
 - Trust gates which contracts appear on the board and which gear is available.
 - High government trust = better briefings with real floor plans, guard schedules, confirmed
   locations. High underworld trust = suppressors, exotic weapons, experimental gear.

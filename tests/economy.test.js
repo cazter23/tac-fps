@@ -9,6 +9,7 @@ import { quoteIntel, resolveIntelPackage } from '../src/progression/intel.js';
 import { createProfile } from '../src/progression/profile.js';
 import { scoreRun } from '../src/progression/scoring.js';
 import { unlockGear } from '../src/progression/unlocks.js';
+import { createDebriefScreen } from '../src/ui/debrief.js';
 
 const fresh = () => ({ ...structuredClone(progression.startingProfile), currency: 2500, tierUnlocked: 2 });
 const profileWithStock = () => unlockGear(unlockGear(fresh(), 'flashbang'), 'smoke-grenade');
@@ -35,6 +36,48 @@ test('successful settlement pays base and performance once and spends only used 
   assert.deepEqual(profile.completedOps, [{ missionId: contract.missionId, bestScore: 350, cleanClear: true }]);
   assert.equal(invoice.trustChanges.government, 20);
   assert.deepEqual(before.consumableStock, { flashbang: 1, 'smoke-grenade': 1 });
+});
+
+test('civilian casualty deductions are itemized, scale from base pay, and protect deposits', () => {
+  for (const highTrust of [false, true]) {
+    const before = fresh();
+    if (highTrust) before.factionTrust.government = 80;
+    const contract = offer(before);
+    const deposit = highTrust ? 125 : 0;
+    for (const [civiliansKilled, penalty] of [[1, 75], [2, 150], [20, 850 - deposit]]) {
+      const debrief = result(contract, { civiliansKilled, objectiveClean: false });
+      const { profile, invoice } = settleContract(before, debrief, contract, carry());
+      assert.equal(invoice.performanceAward, 350);
+      assert.equal(invoice.civilianPenalty, penalty);
+      assert.equal(invoice.total, 850 - penalty);
+      assert.equal(invoice.balanceDue, 850 - penalty - deposit);
+      assert.equal(profile.currency, before.currency + invoice.total);
+    }
+    const failed = result(contract, { outcome: 'failed', civiliansKilled: 20 });
+    const { invoice } = settleContract(before, failed, contract, carry());
+    assert.equal(invoice.civilianPenalty, 0);
+    assert.equal(invoice.total, deposit);
+  }
+});
+
+test('the debrief displays the casualty deduction as its own signed invoice line', t => {
+  const before = fresh();
+  const contract = offer(before);
+  const debrief = result(contract, { civiliansKilled: 1, objectiveClean: false });
+  const settlement = settleContract(before, debrief, contract, carry());
+
+  globalThis.document = {
+    createElement: tag => ({
+      tag, children: [],
+      append(...children) { this.children.push(...children); },
+    }),
+  };
+  t.after(() => { delete globalThis.document; });
+  const screen = createDebriefScreen(debrief, settlement, [], {}, {});
+  const headingIndex = screen.children.findIndex(node => node.textContent === 'Contract invoice');
+  const invoice = screen.children[headingIndex + 1];
+  const row = invoice.children.find(node => node.children[0].textContent === 'Civilian casualty penalty');
+  assert.equal(row.children[1].textContent, '-75');
 });
 
 test('ordinary failure pays zero and spends all carried consumables while keeping permanent gear', () => {
@@ -175,8 +218,10 @@ for (const [name, fields, fraction] of [
     const bonus = Math.round(contract.pay.base * fraction);
     const ordinaryPay = debrief.outcome === 'success' ? contract.pay.base + debrief.currencyEarned : 0;
     assert.equal(invoice.stealthBonus, bonus);
-    assert.equal(invoice.total, ordinaryPay + bonus);
-    assert.equal(profile.currency, before.currency + ordinaryPay + bonus);
+    const casualtyPenalty = fields.civiliansKilled === 1 ? 75 : 0;
+    assert.equal(invoice.civilianPenalty, casualtyPenalty);
+    assert.equal(invoice.total, ordinaryPay + bonus - casualtyPenalty);
+    assert.equal(profile.currency, before.currency + ordinaryPay + bonus - casualtyPenalty);
   });
 }
 

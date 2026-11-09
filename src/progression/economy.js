@@ -94,7 +94,12 @@ export function settleContract(profile, result, contract, loadout) {
   const payoutDeduction = success ? Math.min(basePay, contract.settlement.deduction) : 0;
   const cleanBonusWithheld = success && result.objectiveClean && result.civiliansKilled === 0
     && contract.settlement.withholdCleanBonus ? Math.min(scoring.cleanBonus, performanceAward) : 0;
-  const total = success ? basePay + performanceAward + stealthBonus - payoutDeduction - cleanBonusWithheld : deposit;
+  const earned = success ? basePay + performanceAward + stealthBonus - payoutDeduction - cleanBonusWithheld : deposit;
+  const civilianPenalty = Math.min(
+    Math.round(basePay * scoring.civilianPenaltyFraction * (result.civiliansKilled ?? 0)),
+    Math.max(0, earned - deposit),
+  );
+  const total = earned - civilianPenalty;
 
   const inventory = settleInventory(profile, loadout, result, success);
   const beforeTrust = normalizeFactionTrust(profile.factionTrust);
@@ -110,7 +115,7 @@ export function settleContract(profile, result, contract, loadout) {
   return {
     profile: awardDebrief({ ...trusted, purchasedIntel }, result, { paidCredits: total }),
     invoice: {
-      basePay, deposit, performanceAward, stealthBonus, payoutDeduction, cleanBonusWithheld,
+      basePay, deposit, performanceAward, stealthBonus, payoutDeduction, cleanBonusWithheld, civilianPenalty,
       balanceDue: total - deposit, total, intelCost, net: total - intelCost, trustChanges,
       consumablesSpent: inventory.spent, lostExotics: inventory.lostExotics,
     },

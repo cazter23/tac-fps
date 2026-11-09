@@ -53,6 +53,7 @@ export function createDebriefScreen(result, { profile, invoice }, briefing, trut
       ['Stealth bonus', invoice.stealthBonus],
       ['Base pay deduction', signed(-invoice.payoutDeduction)],
       ['Clean bonus withheld', signed(-invoice.cleanBonusWithheld)],
+      ['Civilian casualty penalty', signed(-invoice.civilianPenalty)],
       ['Balance due at debrief', invoice.balanceDue],
       ['Credits earned', invoice.total],
       ['Intel cost', invoice.intelCost],
