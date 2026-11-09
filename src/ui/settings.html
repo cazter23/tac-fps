@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Tac FPS · Settings</title>
+    <link rel="stylesheet" href="./operations.css">
+    <link rel="stylesheet" href="./settings.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell">
+        <span class="wordmark">TAC<span> / </span>FPS</span>
+        <a class="topbar-link" href="./index.html">Operations</a>
+      </div>
+    </header>
+    <main id="settings" class="shell"></main>
+    <script type="module">
+      import { mountSettings } from './settings.js';
+      mountSettings(document.querySelector('#settings'));
+    </script>
+  </body>
+</html>

@@ -45,6 +45,7 @@ button, select, input { font: inherit; }
 .wordmark span, .kicker { color: var(--accent); }
 .preview-label, .kicker, dt, .status { font-size: 0.78rem; }
 .preview-label, .muted, dt, .lede { color: var(--muted); }
+.topbar-link { color: var(--accent); font-weight: 650; }
 .screen { padding: clamp(2rem, 5vw, 4rem) 0; }
 .screen > * + * { margin-top: 1.5rem; }
 .screen-header > * + * { margin-top: 0.5rem; }
