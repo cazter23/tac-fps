@@ -9,6 +9,10 @@ export function createPlayerController({ world, stats, spawn }) {
   const vel = { x: 0, y: 0, z: 0 };
   const prev = { x: pos.x, y: pos.y, z: pos.z, eye: stats.body.standEye, lean: 0, leanReach: 0 };
 
+  let invertY = false;
+  let leanMode = 'hold';
+  let leanToggle = 0;
+
   const p = {
     stats,
     pos,
@@ -29,11 +33,21 @@ export function createPlayerController({ world, stats, spawn }) {
       return p.crouched ? stats.body.crouchHeight : stats.body.standHeight;
     },
 
+    applySettings(settings) {
+      stats.look.sensitivity = settings.mouseSensitivity;
+      invertY = settings.invertY;
+      const crouchToggle = settings.crouchMode === 'toggle';
+      if (stats.body.crouchToggle !== crouchToggle) p.wantCrouch = false;
+      stats.body.crouchToggle = crouchToggle;
+      if (leanMode !== settings.leanMode) leanToggle = 0;
+      leanMode = settings.leanMode;
+    },
+
     // Mouse look, applied per frame (not per tick) for the lowest latency.
     addLook(dxPixels, dyPixels) {
       const s = stats.look;
       p.yaw -= dxPixels * s.sensitivity;
-      p.pitch = clamp(p.pitch - dyPixels * s.sensitivity, -s.pitchLimit, s.pitchLimit);
+      p.pitch = clamp(p.pitch - dyPixels * s.sensitivity * (invertY ? -1 : 1), -s.pitchLimit, s.pitchLimit);
     },
 
     // Moves the aim itself, in radians (permanent recoil climb).
@@ -53,6 +67,7 @@ export function createPlayerController({ world, stats, spawn }) {
       p.wantCrouch = false;
       p.onGround = true;
       p.eye = prev.eye = stats.body.standEye;
+      leanToggle = 0;
       p.lean = prev.lean = 0;
       p.leanReach = prev.leanReach = 0;
       p.vault = null;
@@ -163,7 +178,12 @@ export function createPlayerController({ world, stats, spawn }) {
 
   function updateLean(input, dt) {
     const l = stats.lean;
-    const want = p.vault ? 0 : (input.actionDown('lean-right') ? 1 : 0) - (input.actionDown('lean-left') ? 1 : 0);
+    if (leanMode === 'toggle' && !p.vault) {
+      const pressed = Number(input.actionPressed('lean-right')) - Number(input.actionPressed('lean-left'));
+      if (pressed) leanToggle = leanToggle === pressed ? 0 : pressed;
+    }
+    const held = Number(input.actionDown('lean-right')) - Number(input.actionDown('lean-left'));
+    const want = p.vault ? 0 : leanMode === 'toggle' ? leanToggle : held;
     p.lean = damp(p.lean, want, l.rate, dt);
     if (Math.abs(p.lean) < 1e-3) {
       p.leanReach = 0;

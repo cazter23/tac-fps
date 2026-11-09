@@ -10,6 +10,11 @@ export const graybox = {
   size: 120,
   playerSpawn: { x: 0, z: 34, yaw: 0 },
 
+  ambientEmitters: [
+    { id: 'shed-generator', kind: 'generator', position: { x: 12, y: 0, z: 12 }, radius: 12 },
+    { id: 'yard-wind', kind: 'wind', floor: 0, footprint: { minX: -22, minZ: -22, maxX: 22, maxZ: 22 }, gain: 0.55 },
+  ],
+
   reinforcementSpawns: {
     'east-breach': [{
       archetype: 'guard',

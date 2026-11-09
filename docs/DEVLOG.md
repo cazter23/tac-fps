@@ -13,6 +13,48 @@ Format:
 
 ---
 
+## 2026-11-09 — Graybox integration, Checkpoint B (Codex)
+
+- Checkpoint A review. Suspicious orders non-engaged guards to investigate the
+  reported world position, search, and resume their patrol after cooldown.
+  Alarm orders guards and arriving reinforcements to the latest player
+  sighting, or the hostage's position until a player sighting exists.
+  Reinforcements take that order from the east edge. Escorted hostages hurry
+  when lagging, with a capped pace and louder footsteps. The shut-door test
+  failed before the fix. Escorts now approach, wait outside the swing path,
+  then continue through the door when it opens.
+- Guard events. The game emits investigation-ended and player-sight-lost
+  from the real guard state transitions, with the cause or sighting position.
+  Takedowns, body discovery, check-ins, call-ins, and awareness barks are
+  deferred. Drone recon and tags still have no live producers.
+- Loadout. V switches between the carbine and sidearm. Switching cancels the
+  reload before any magazine transfer. Both weapons keep their ammo, partial
+  mags, and selector. Carried gadgets are counted per ID and usage starts at
+  zero. Default weapon controls leave 1 through 4 available for gadget use.
+- Settings and audio. Escape, then Settings opens the live controls. Saves
+  apply to the current camera, player and input. The browser starts audio on
+  the play gesture, updates the listener from the rendered pose, and plays
+  shed-generator and yard-wind ambience on floor 0. Check levels in the pause
+  panel and try moving toward and away from the shed.
+- Core changes. enemies/enemyManager.js and enemies/ai/stateMachine.js handle
+  compound orders and report guard transitions. enemies/hostageEscort.js
+  handles catch-up and shut doors. game/createGame.js equips weapons and counts
+  gadgets. weapons/weaponState.js cancels reloads and weapons/viewModel.js
+  renders the active slot. player/controller.js and core/input.js apply saved
+  settings. main.js and index.html wire the pause UI and Web Audio.
+- Shared changes. CONTRACTS.md records positional alert and guard events,
+  carried gadget and weapon state, hurry footsteps and flat-map ambience.
+  Config adds alert and catch-up tuning, V, the starter loadout, a sidearm
+  stand-in and graybox emitters. Existing custom V bindings take precedence.
+- Verified. Node tests cover guard orders and events, the escort cap and
+  shut-door crossing, reload cancellation, bindings and stance modes.
+  Headless Chrome verified live FOV, invert Y, the switched weapon HUD and
+  Web Audio cue playback in the built game. It used the input hook for the
+  switch because headless pointer lock was unavailable. The sound mix and
+  native pointer lock remain manual checks.
+- Next. Stop at B. C connects the live hub, debrief and saved settlement,
+  then reproduces the four audit reports before any fixes.
+
 ## 2026-11-09 — Graybox integration, Checkpoint A (Codex)
 
 - Playable rescue. From the integration worktree run npm run dev and open the root.

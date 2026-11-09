@@ -15,7 +15,8 @@ export function axisFromActions(actionDown) {
   return { x, z };
 }
 
-export function createInput(bindings) {
+export function createInput(initialBindings) {
+  let bindings = initialBindings;
   const down = new Set();      // codes held: KeyboardEvent.code and 'Mouse0'..'Mouse2'
   const pressed = new Set();   // codes that went down since the last tick
   let lookX = 0;
@@ -61,6 +62,10 @@ export function createInput(bindings) {
       lookX = 0;
       lookY = 0;
       return look;
+    },
+    setBindings(next) {
+      input.releaseAll();
+      bindings = next;
     },
     releaseAll() {
       down.clear();

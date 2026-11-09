@@ -55,8 +55,9 @@ plain `{ x, y, z }` objects.
 
 ### Stealth events
 
-The alert system and run stats consume the 3D inputs below. The live guard and
-takedown producers still need wiring. Entity references are mission-scoped IDs.
+The alert system and run stats consume the 3D inputs below. The live game emits
+investigation-ended, player-sight-lost, and unsuppressed-shot-reacted. The other
+guard and takedown producers are scheduled for later milestones. Entity references are mission-scoped IDs.
 
 | Event | Payload | Producer and timing |
 | --- | --- | --- |
@@ -256,7 +257,8 @@ Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
     interior: [ { x1, z1, x2, z2, openings } ] // building-local, axis-aligned
   } ],
   boxes: [ { x, z, y?, width, depth, height, kind: 'prop' } ],  // x/z = centre, y = base
-  reinforcementSpawns?: { [locationId]: EnemySpawn[] }, // flat-world arrival routes
+  ambientEmitters?: AmbientEmitter[], // flat-world playback uses floor 0
+  reinforcementSpawns?: { [locationId]: EnemySpawn[] }, // flat-world arrival spawns
   doors: [ { id, x, z, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' } ]
                                                // (added M2; hinge + swing added M3) a leaf sitting in a
                                                // doorway; x/z = centre of the CLOSED slab, axis = way the
@@ -421,6 +423,7 @@ uses the radius to recognize legacy slow-walk events when pace is absent. Player
 publish the cue through `shot-fired` and identify the matching hearing event with
 `source: 'player'`. Escorted hostages emit footstep events with their own ID as
 the source. Their configured loudness multiplier applies to both walk and slow-walk.
+A lagging escort uses the configured hurry pace and additional loudness multiplier.
 
 **Planned.** Add `'takedown'` to `SoundEvent.type`. Lethal and non-lethal
 takedowns emit a quiet sound at the action position with its emitter as `source`.
