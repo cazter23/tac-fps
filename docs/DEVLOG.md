@@ -13,6 +13,49 @@ Format:
 
 ---
 
+## 2026-11-08 — Mission events, phases, and debrief scoring (Codex)
+
+- Did: Verified `main` was already merged into `ui-logic`. Cataloged the event bus,
+  collected run stats from it, and added the briefing → recon → insertion → op →
+  extraction → debrief sequence. Player or hostage death leads to a failed debrief.
+  Tests drive the objective tracker, phase machine, and scoring through successful
+  extraction and a player death after the rescue objective is complete.
+- Next: Wire a live mission runner. Create run stats with a monotonic simulation
+  clock in seconds and pass the same bus to the objective tracker and phase machine.
+  Forward the mission's condition events to the objective tracker and forward
+  `entity-died` to `phases.handleDeath`. Finish processing the triggering event
+  and any objective changes before emitting `mission-ended`. Then call
+  `scoreRun(stats.snapshot)` and pass the result to the debrief and profile award.
+- Half-finished / watch out: The operations preview still uses its demo stats. The
+  browser game needs the live runner and the producer wiring below. The event
+  inventory includes events from the current core checkout that have yet to land
+  on `main`. Elapsed time starts when the runner creates the collector.
+- Shared files touched: `docs/CONTRACTS.md` documents the event inventory, adds
+  `kind` to the death payload, documents the existing optional sound `source`,
+  and specifies phase, stats, and scoring APIs. Scoring accepts the optional
+  run outcome. The DebriefResult shape stays the same. `docs/DEVLOG.md` records
+  the handoff.
+
+### Game event wiring for Claude
+
+| Game emits | Payload and when |
+| --- | --- |
+| `shot-fired` | `{ weaponId, origin, dir, ammo }` once per player round. Already emitted in core. |
+| `actor-hit` | `{ weaponId, actorId, damage, point, distance }` once per player round that hits an actor. Already used for enemies in core. Use this for the requested `hit`. `shot-hit` is a separate world-impact event. |
+| `entity-died` | `{ entity, kind }` once per death, with `kind` set to `enemy`, `civilian`, `hostage`, or `player`. Add `kind` to the existing enemy and player emissions. Use `entity: 'player'` for the player. |
+| `entity-reached` | `{ entity, zone }` when an objective entity or item reaches the named zone, such as the hostage or the radio ledger at `extraction`. |
+| `mission-ended` | `{ outcome: 'success' \| 'failed' }` once per run, after the terminal phase and all final objective updates. |
+| `sound` | `{ position, loudness, type, source? }` for gunfire, movement, doors, and reloads. The existing core emits this for hearing. |
+| `door-opened` | `{ id }` when a closed door is opened normally. Proposed event. Keep the existing `door-changed` and `sound` emissions. |
+| `door-kicked` | `{ id }` when a closed door is kicked open. Proposed event. Keep the existing `door-changed` and `sound` emissions. |
+| `tag-placed` | `{ entity, position }` when drone recon tags an entity. Proposed event. |
+
+The tracker emits `objective-changed { id, state }` and the phase machine emits
+`phase-changed { from, to, outcome?, reason? }` on the same bus.
+
+Try it from `ui-logic` with `node --test tests/runStats.test.js tests/phases.test.js
+tests/missionDebrief.test.js`, or run `npm test` for the full suite.
+
 ## 2026-11-08 — Validated missions, scoring, and persistent hub (Codex)
 
 - Did: Merged main into the ui-logic worktree (already up to date). Added a mission
