@@ -287,6 +287,32 @@ Point sources use world metres and a positive radius. Area sources use the
 world X/Z footprint on the named floor. Gain is a finite, nonnegative multiplier
 and defaults to 1 when omitted.
 
+### Derived MapGraph data
+
+Call these pure functions with a graph that passes `validateMap(graph)`. It
+returns separate `{ errors: string[], warnings: string[] }` lists.
+
+- `deriveWalls(graph) → { segments, portals }`. A wall segment is
+  `{ floor, axis, at, from, to, minY, maxY, thickness, roomIds, part }`.
+  `from` and `to` are increasing along-axis world coordinates, `at` is the
+  perpendicular centreline, and Y bounds are absolute. `part` is
+  `'wall' | 'sill' | 'lintel'`. Shared walls are emitted once, to the taller
+  neighbor's ceiling. A wall portal has
+  `{ id, kind, rooms, floor, axis, at, from, to, minY, maxY, width, thickness, hinge? }`.
+  Stair portals have `{ id, kind: 'stairs', lower, upper, width }` with world-space
+  landing anchors. The builder creates slabs, stairs, cutouts, and door leaves.
+- `deriveWalkableOutline(graph) → { rooms, obstacles, links }`. Rooms return
+  `{ id, floor, y, outline }` and cover obstacles return
+  `{ id, roomId, floor, outline, height, standable }`. Each outline is four
+  `{x,z}` corners, closed implicitly. Links use the traversable subset of the
+  portal records. Consumers apply agent-specific clearance and capabilities.
+- `derivePlan(graph, floor = 0)` returns 2D shapes in X/Z. The shape's `type`
+  selects a footprint (`exterior`, `room`, `cover`), line with `from` and `to`
+  points (`wall`, `door`, `opening`, `window`, `stairs-up`, `stairs-down`),
+  or `position` marker (`insertion`, `extraction`). Shapes may carry their
+  source ID. `renderPlanSvg(shapes, title?)` returns standalone SVG markup
+  using +X right and +Z down.
+
 ## Objective (a state machine)
 
 The objective system (pure logic, `mission/objectives.js`) owns these. Each objective is
