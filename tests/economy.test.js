@@ -1,0 +1,246 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { contractPool } from '../src/config/contracts.js';
+import { missions } from '../src/config/missions/index.js';
+import { progression } from '../src/config/progression.js';
+import { generateContractBoard } from '../src/progression/contracts.js';
+import { purchaseIntel, restockConsumable, settleContract } from '../src/progression/economy.js';
+import { quoteIntel, resolveIntelPackage } from '../src/progression/intel.js';
+import { createProfile } from '../src/progression/profile.js';
+import { scoreRun } from '../src/progression/scoring.js';
+import { unlockGear } from '../src/progression/unlocks.js';
+import { createDebriefScreen } from '../src/ui/debrief.js';
+
+const fresh = () => ({ ...structuredClone(progression.startingProfile), currency: 2500, tierUnlocked: 2 });
+const profileWithStock = () => unlockGear(unlockGear(fresh(), 'flashbang'), 'smoke-grenade');
+const offer = (state, id = 'nightingale') =>
+  generateContractBoard(contractPool, missions, state, () => 0).find(entry => entry.missionId === id);
+const result = (contract, fields = {}) => ({
+  missionId: contract.missionId, outcome: 'success', objectiveClean: true, civiliansKilled: 0,
+  currencyEarned: 350, ...fields,
+});
+const carry = (...gadgets) => ({ primary: 'rifle-basic', secondary: 'pistol-basic', gadgets });
+
+test('successful settlement pays base and performance once and spends only used consumables', () => {
+  const before = profileWithStock();
+  before.factionTrust.government = 80;
+  const contract = offer(before);
+  const debrief = result(contract, { consumablesUsed: { flashbang: 1, 'smoke-grenade': 0 } });
+  const { profile, invoice } = settleContract(before, debrief, contract, carry('flashbang', 'smoke-grenade'));
+  assert.equal(invoice.total, 850);
+  assert.equal(invoice.deposit, 125);
+  assert.equal(invoice.balanceDue, 725);
+  assert.equal(profile.currency, before.currency + 850);
+  assert.deepEqual(invoice.consumablesSpent, { flashbang: 1 });
+  assert.deepEqual(profile.consumableStock, { flashbang: 0, 'smoke-grenade': 1 });
+  assert.deepEqual(profile.completedOps, [{ missionId: contract.missionId, bestScore: 350, cleanClear: true }]);
+  assert.equal(invoice.trustChanges.government, 20);
+  assert.deepEqual(before.consumableStock, { flashbang: 1, 'smoke-grenade': 1 });
+});
+
+test('civilian casualty deductions are itemized, scale from base pay, and protect deposits', () => {
+  for (const highTrust of [false, true]) {
+    const before = fresh();
+    if (highTrust) before.factionTrust.government = 80;
+    const contract = offer(before);
+    const deposit = highTrust ? 125 : 0;
+    for (const [civiliansKilled, penalty] of [[1, 75], [2, 150], [20, 850 - deposit]]) {
+      const debrief = result(contract, { civiliansKilled, objectiveClean: false });
+      const { profile, invoice } = settleContract(before, debrief, contract, carry());
+      assert.equal(invoice.performanceAward, 350);
+      assert.equal(invoice.civilianPenalty, penalty);
+      assert.equal(invoice.total, 850 - penalty);
+      assert.equal(invoice.balanceDue, 850 - penalty - deposit);
+      assert.equal(profile.currency, before.currency + invoice.total);
+    }
+    const failed = result(contract, { outcome: 'failed', civiliansKilled: 20 });
+    const { invoice } = settleContract(before, failed, contract, carry());
+    assert.equal(invoice.civilianPenalty, 0);
+    assert.equal(invoice.total, deposit);
+  }
+});
+
+test('the debrief displays the casualty deduction as its own signed invoice line', t => {
+  const before = fresh();
+  const contract = offer(before);
+  const debrief = result(contract, { civiliansKilled: 1, objectiveClean: false });
+  const settlement = settleContract(before, debrief, contract, carry());
+
+  globalThis.document = {
+    createElement: tag => ({
+      tag, children: [],
+      append(...children) { this.children.push(...children); },
+    }),
+  };
+  t.after(() => { delete globalThis.document; });
+  const screen = createDebriefScreen(debrief, settlement, [], {}, {});
+  const headingIndex = screen.children.findIndex(node => node.textContent === 'Contract invoice');
+  const invoice = screen.children[headingIndex + 1];
+  const row = invoice.children.find(node => node.children[0].textContent === 'Civilian casualty penalty');
+  assert.equal(row.children[1].textContent, '-75');
+});
+
+test('ordinary failure pays zero and spends all carried consumables while keeping permanent gear', () => {
+  const before = unlockGear(profileWithStock(), 'rangefinder');
+  const contract = offer(before);
+  const { profile, invoice } = settleContract(before,
+    result(contract, { outcome: 'failed', consumablesUsed: { flashbang: 0 } }),
+    contract, carry('flashbang', 'rangefinder'));
+  assert.equal(profile.currency, before.currency);
+  assert.equal(invoice.total, 0);
+  assert.deepEqual(profile.consumableStock, { flashbang: 0, 'smoke-grenade': 1 });
+  assert.deepEqual(profile.unlockedGear, before.unlockedGear);
+  assert.deepEqual(profile.completedOps, []);
+  assert.deepEqual(invoice.trustChanges, { government: -5, corporate: 0, underworld: 0 });
+});
+
+test('high-trust failure keeps the deposit and carried exotics are permanently lost', () => {
+  const before = profileWithStock();
+  before.factionTrust.underworld = 80;
+  const owned = unlockGear(before, 'arc-prototype');
+  const contract = offer(owned, 'ledger');
+  const { profile, invoice } = settleContract(owned, result(contract, { outcome: 'failed' }),
+    contract, carry('flashbang', 'arc-prototype'));
+  assert.equal(invoice.total, 200);
+  assert.equal(invoice.balanceDue, 0);
+  assert.equal(profile.currency, owned.currency + 200);
+  assert.equal(profile.factionTrust.underworld, 75);
+  assert.equal(profile.consumableStock.flashbang, 0);
+  assert.deepEqual(invoice.lostExotics, ['arc-prototype']);
+  assert.ok(!profile.unlockedGear.includes('arc-prototype'));
+  assert.strictEqual(unlockGear(profile, 'arc-prototype'), profile);
+  assert.strictEqual(unlockGear(before, 'not-a-gear-id'), before);
+});
+
+test('settlement spends used quantities on success and all carried quantities on failure', () => {
+  const before = restockConsumable(profileWithStock(), 'flashbang', 3);
+  const contract = offer(before);
+  const packed = carry('flashbang', 'flashbang', 'flashbang');
+  const usage = { consumablesUsed: { flashbang: 2 } };
+  const success = settleContract(before, result(contract, usage), contract, packed);
+  const failure = settleContract(before, result(contract, { ...usage, outcome: 'failed' }), contract, packed);
+  assert.deepEqual(success.invoice.consumablesSpent, { flashbang: 2 });
+  assert.equal(success.profile.consumableStock.flashbang, 2);
+  assert.deepEqual(failure.invoice.consumablesSpent, { flashbang: 3 });
+  assert.equal(failure.profile.consumableStock.flashbang, 1);
+  assert.equal(before.consumableStock.flashbang, 4);
+  assert.throws(() => settleContract(before, result(contract, { consumablesUsed: { flashbang: 4 } }),
+    contract, packed), /exceeds deployed loadout/);
+  assert.throws(() => settleContract(before, result(contract), contract,
+    carry('flashbang', 'flashbang', 'flashbang', 'flashbang', 'flashbang')), /stock/);
+  const withExotic = unlockGear({ ...before, factionTrust: { ...before.factionTrust, underworld: 80 } }, 'arc-prototype');
+  assert.throws(() => settleContract(withExotic, result(contract), contract, carry('arc-prototype', 'arc-prototype')),
+    /only be carried once/);
+});
+
+test('settlement rejects invalid use, unavailable stock, and mismatched missions', () => {
+  const before = profileWithStock();
+  const contract = offer(before);
+  for (const consumablesUsed of [{ flashbang: 2 }, { 'smoke-grenade': 1 }, { flashbang: -1 }, { flashbang: 0.5 }, []]) {
+    assert.throws(() => settleContract(before, result(contract, { consumablesUsed }), contract, carry('flashbang')), RangeError);
+  }
+  assert.throws(() => settleContract({ ...before, consumableStock: {} }, result(contract), contract, carry('flashbang')), /stock/);
+  assert.throws(() => settleContract(before, result(contract, { missionId: 'other' }), contract, carry()), /differ/);
+});
+
+test('restocks, gated gear, and intel purchases charge only when eligible', () => {
+  const before = profileWithStock();
+  assert.strictEqual(unlockGear(before, 'arc-prototype'), before);
+  const restocked = restockConsumable(before, 'flashbang', 2);
+  assert.equal(restocked.currency, before.currency - 2 * progression.gear.flashbang.restockCost);
+  assert.equal(restocked.consumableStock.flashbang, 3);
+  assert.strictEqual(restockConsumable(before, 'flashbang', 0), before);
+  assert.strictEqual(restockConsumable(before, 'breaching-charge'), before);
+
+  const contract = offer(restocked, 'ledger');
+  const [quote, patrolQuote] = quoteIntel(contract, restocked.factionTrust.underworld);
+  const packet = resolveIntelPackage(missions.ledger, quote, 40, () => 0);
+  const patrols = resolveIntelPackage(missions.ledger, patrolQuote, 40);
+  const broke = { ...restocked, currency: 0 };
+  assert.strictEqual(purchaseIntel(broke, contract, packet), broke);
+  assert.strictEqual(restockConsumable(broke, 'flashbang'), broke);
+  const bought = purchaseIntel(restocked, contract, packet);
+  assert.equal(bought.currency, restocked.currency - quote.price);
+  assert.strictEqual(purchaseIntel(bought, contract, packet), bought);
+  const withPatrols = purchaseIntel(bought, contract, patrols);
+  assert.equal(withPatrols.currency, bought.currency - patrolQuote.price);
+  assert.deepEqual(withPatrols.purchasedIntel[contract.id], [packet, patrols]);
+  assert.strictEqual(purchaseIntel(withPatrols, contract, { ...patrols, price: 0 }), withPatrols);
+  assert.strictEqual(purchaseIntel(restocked, contract, { ...patrols, price: 0 }), restocked);
+  const { profile, invoice } = settleContract(withPatrols, result(contract), contract, carry());
+  assert.equal(invoice.intelCost, quote.price + patrolQuote.price);
+  assert.equal(invoice.net, invoice.total - quote.price - patrolQuote.price);
+  assert.equal(profile.currency, restocked.currency + invoice.net);
+  assert.deepEqual(profile.purchasedIntel, {});
+});
+
+test('invoice honors the frozen base deduction or clean-bonus withholding', () => {
+  const before = fresh();
+  before.factionTrust.underworld = 39;
+  const short = offer(before, 'ledger');
+  assert.equal(settleContract(before, result(short), short, carry()).invoice.payoutDeduction, 200);
+  const withhold = generateContractBoard(contractPool, missions, before, () => 0.3)
+    .find(entry => entry.missionId === 'ledger');
+  assert.equal(settleContract(before, result(withhold), withhold, carry()).invoice.cleanBonusWithheld, 100);
+  assert.equal(settleContract(before, result(withhold, { objectiveClean: false }),
+    withhold, carry()).invoice.cleanBonusWithheld, 0);
+});
+
+test('legacy owners receive one unit and saved empty stock never refills on load', () => {
+  let value = JSON.stringify({
+    ...fresh(), version: 2, unlockedGear: [...fresh().unlockedGear, 'flashbang'], consumableStock: undefined,
+  });
+  const store = createProfile({ getItem: () => value, setItem: (_key, json) => { value = json; } });
+  const migrated = store.load();
+  assert.deepEqual(migrated.consumableStock, { flashbang: 1 });
+  const contract = offer(migrated);
+  const failed = settleContract(migrated, result(contract, { outcome: 'failed' }), contract, carry('flashbang')).profile;
+  store.save(failed);
+  assert.deepEqual(store.load().consumableStock, { flashbang: 0 });
+  assert.deepEqual(store.importJson(store.exportJson()), failed);
+});
+
+for (const [name, fields, fraction] of [
+  ['ghost only', { ghost: true, kills: 1 }, 0.25],
+  ['strict ghost', { ghost: true, strictGhost: true, kills: 1 }, 0.40],
+  ['non-lethal only', { nonLethalTakedowns: 1 }, 0.15],
+  ['ghost plus non-lethal', { ghost: true, nonLethalTakedowns: 1 }, 0.40],
+  ['strict ghost plus non-lethal', { strictGhost: true, nonLethalTakedowns: 1 }, 0.55],
+  ['ghost with zero takedowns', { ghost: true }, 0.25],
+  ['non-lethal takedown with a civilian casualty', { nonLethalTakedowns: 1, civiliansKilled: 1 }, 0],
+  ['failed run', { outcome: 'failed', strictGhost: true, nonLethalTakedowns: 1 }, 0],
+]) {
+  test('settlement pays the expected stealth bonus for ' + name, () => {
+    const before = fresh();
+    const contract = offer(before);
+    const debrief = result(contract, { kills: 0, nonLethalTakedowns: 0, ...fields });
+    const { profile, invoice } = settleContract(before, debrief, contract, carry());
+    const bonus = Math.round(contract.pay.base * fraction);
+    const ordinaryPay = debrief.outcome === 'success' ? contract.pay.base + debrief.currencyEarned : 0;
+    assert.equal(invoice.stealthBonus, bonus);
+    const casualtyPenalty = fields.civiliansKilled === 1 ? 75 : 0;
+    assert.equal(invoice.civilianPenalty, casualtyPenalty);
+    assert.equal(invoice.total, ordinaryPay + bonus - casualtyPenalty);
+    assert.equal(profile.currency, before.currency + ordinaryPay + bonus - casualtyPenalty);
+  });
+}
+
+test('only a designated elimination kill is exempt from the non-lethal rule', () => {
+  const before = fresh();
+  const mission = missions['hvt-01'];
+  const contract = { ...offer(before), missionId: mission.id };
+  const stats = {
+    missionId: mission.id, timeSeconds: 200, shotsFired: 1, hits: 1, civiliansKilled: 0,
+    objectives: mission.objectives.map(objective => ({ ...objective, state: 'complete' })),
+    nonLethalTakedowns: 1,
+  };
+  for (const [killedEntities, expected] of [
+    [['commander'], Math.round(contract.pay.base * 0.15)],
+    [['commander', 'gate-guard'], 0],
+  ]) {
+    const debrief = scoreRun({ ...stats, kills: killedEntities.length, killedEntities });
+    const { invoice } = settleContract(before, debrief, contract, carry());
+    assert.deepEqual(debrief.killedEntities, killedEntities);
+    assert.equal(invoice.stealthBonus, expected);
+  }
+});

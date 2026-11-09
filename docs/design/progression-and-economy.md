@@ -12,27 +12,36 @@ baseline. The approved gear design adds limited, paid hit protection through arm
 
 ### Money
 
-Contracts pay out through the debrief invoice. Money drains through the following purchases.
+Contracts pay out through the debrief invoice. A civilian casualty forfeits the
+clean bonus. On success, each civilian killed adds 15% of base pay to the
+itemized casualty deduction, capped at the unpaid balance to protect the deposit.
+Money drains through the following purchases.
 
 - **Weapons & attachments** — permanent unlocks once bought.
-- **Consumable gadgets** — flashbangs, breaching charges, IEDs bought in stock, spent per mission.
-  The loadout screen becomes an economic decision: three breaching charges on an 8k job is a real
-  choice.
-- **Purchasable intel** — before a mission, spend money on intel packages (guard count, patrol
-  schedules, floor plans). Government jobs with high trust give this free. Dirty jobs with bad
-  clients? Pay a fixer out of pocket to find out what you're actually walking into, or go in
-  blind and keep the margin. Turns "unreliable intel" from a punishment into a priced gamble.
+- **Consumable gadgets** — buy stock and choose how many units to carry. Each unit uses one
+  gadget slot and its equipment cost. The preview allows one, two, and three slots in tiers
+  1, 2, and 3 respectively. Permanent and exotic items each have a limit of one per loadout.
+- **Purchasable intel** — buy any subset of guard count, patrol schedules and radio check-ins,
+  floor plan, and objective location. Prices vary by faction. Every high-trust client includes
+  all four packages, and Nightingale includes them at any trust level. A purchased packet
+  stays available until that contract settles, even after a reload.
+- **Intel quality** — Government reports are accurate. Corporate can undercount guards below
+  high trust and gives accurate reports at high trust. Underworld intel is cheaper, and its
+  guard count and floor plan can each be wrong. Each purchase freezes its own seeded roll.
+  Patrol schedules can be bought on their own. If the briefing also has a guard count, it
+  only shows patrols for the guards covered by that count. Debrief compares acquired packages
+  with actual conditions.
 
 ### Faction trust
 
 Government, Corporate, and Underworld trust gate the contract board and gear catalogs.
 Trust also changes the terms and quality of an offer.
 
-- **High trust:** better upfront payment (or deposit — failure still nets you something), more
-  accurate intel included free, and faction support options on missions.
-- **Low trust:** payment on delivery only, worse intel, no support. Underworld specifically:
-  low-trust clients may short you on payout or withhold the "clean work bonus."
-  Higher Underworld trust makes both the intel and the payout more reliable.
+- **High trust:** at 75 trust, offers include a deposit, all intel packages, and any authored
+  faction support.
+- **Below high trust:** payment on delivery. An Underworld client at 50 trust or below may
+  short the base payout or withhold the clean bonus. This includes the starting trust of 40.
+  The offer's seeded terms determine whether a deduction applies at settlement.
 - **Faction support** (high trust, per faction):
   - Government: sniper covering extraction, QRF on standby (faster reinforcement timer for you)
   - Corporate: cameras disabled for X seconds, electronic locks pre-bypassed, target location
@@ -60,37 +69,34 @@ of operator you become.
 One outfit-level number: total contracts weighted by how clean they ran. Unlocks contract tiers
 (difficulty levels). Display it as a business metric.
 
-**Codename system (from MGS).** The planned debrief classifies runs as ghost, clean,
-loud, messy, lethal, or non-lethal.
-Aggregate those results across the career. Three ghost clears earn “the Phantom.” All-loud
-earns “the Hurricane.” Codenames are flavor computed from the run record.
+**Codename system (from MGS).** Career stats aggregate ghost clears, alert, lethal and
+non-lethal actions, and civilian casualties. Three ghost clears earn “the Phantom.”
+Three alert-rated runs that were all loud earn “the Hurricane.” An earned title changes
+only when a higher-priority title qualifies. The preview supplies simulated run metrics.
 
 ## Failure cost
 
-- Death fails the contract. Ordinary failure pays nothing, spent gadgets are lost, and trust takes a small hit.
+- Death fails the contract. Any deposit is retained, carried consumables are lost, and trust takes a small hit.
+  Successful runs spend only the consumable units used.
 - Weapons and permanent gear are kept — the basic rifle stays with you.
 - **Exception: limited-stock black market exotics are irreplaceable.** Bringing the experimental
   energy weapon on a risky job is genuinely tense. This is the one Tarkov-like element.
 - Retry is free (no monetary cost to attempt again), but consumables must be re-bought.
 
-The brainstorm also allows high-trust deposits that pay something on failure.
-Decide whether a deposit is retained and how it appears on the invoice when
-contract terms are implemented.
+The invoice lists the deposit and remaining balance separately. A failed
+high-trust job retains its deposit. Payment-on-delivery failures pay zero.
 
 ## Current implementation
 
-The v2 profile saves balance, unlocked items, and distinct completed missions.
-The existing tier gate counts distinct clean clears. Awards use the best
-successful payout and retain clean-clear status. Scoring uses success, civilian
-deaths, accuracy, and time. Failure currently pays zero. The preview can grant
-gadgets and perks as milestone awards, and purchase logic uses tier and currency.
-Gadget ownership persists, without per-unit stock or consumption. The perk helper
-already supports ordered, stackable stat multipliers and flags. The faction
-tradecraft catalog and per-mission perk slots are planned. Trust, reputation
-weighting, contract terms, spendable intel, failure inventory loss, and career
-style classification are planned as well.
+The v4 profile saves faction trust, per-unit stock, individual intel receipts, exotic
+losses, and career stats alongside balance, ownership, and completed missions. Existing
+v3 intel purchases migrate to four receipts with their original disclosures and total cost. The operations
+preview uses the existing tier gate based on distinct clean clears. Its simulated
+debrief settles contract terms and records trust and career changes. Gadgets and
+perks can still be awarded by milestones. Weighted reputation, the faction
+tradecraft catalog, and per-mission perk slots remain planned.
 
 See [ProgressionState](../CONTRACTS.md#progressionstate-the-saved-profile),
-[Contract](../CONTRACTS.md#contract-planned),
-[IntelPackage](../CONTRACTS.md#intelpackage-planned), and
+[Contract](../CONTRACTS.md#contract),
+[IntelPackage](../CONTRACTS.md#intelpackage), and
 [the faction rules](setting-and-factions.md).

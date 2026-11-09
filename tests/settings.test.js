@@ -70,6 +70,20 @@ test('partial updates persist independently of profile data and copy binding lis
   assert.deepEqual(profile.load(), progress);
 });
 
+test('older settings keep master volume and gain independent effects and ambience defaults', () => {
+  const storage = memoryStorage();
+  storage.setItem(settingsConfig.storageKey, JSON.stringify({ volume: 0.35 }));
+  const settings = createSettings(storage);
+  const { volume, effectsVolume, ambienceVolume } = settings.getSettings();
+  assert.deepEqual({ volume, effectsVolume, ambienceVolume }, {
+    volume: 0.35, effectsVolume: 1, ambienceVolume: 1,
+  });
+  settings.updateSettings({ effectsVolume: 0.4, ambienceVolume: 0 });
+  assert.deepEqual(createSettings(storage).getSettings(), {
+    ...settingsConfig.defaults, volume: 0.35, effectsVolume: 0.4, ambienceVolume: 0,
+  });
+});
+
 test('settings write failures propagate without reporting a saved change', () => {
   const storage = memoryStorage();
   const settings = createSettings(storage);

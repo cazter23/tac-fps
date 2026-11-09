@@ -21,6 +21,7 @@
 .binding-item > p { grid-column: 1 / -1; }
 .binding-item > p:empty { display: none; }
 .binding-item .button { padding-inline: 0.65rem; }
+.binding-slot { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
 .settings-message { color: var(--danger); overflow-wrap: anywhere; }
 .binding-help { line-height: 1.5; }
 .profile-panel textarea {

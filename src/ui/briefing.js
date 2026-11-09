@@ -1,4 +1,6 @@
+import { intelPackages } from '../config/intel.js';
 import { actions, button, details, element, screen } from './dom.js';
+import { patrolDetails } from './intelDetails.js';
 
 function schematic(mission) {
   const sites = [
@@ -38,12 +40,46 @@ function schematic(mission) {
   );
 }
 
-export function createBriefingScreen(mission, onBack, onContinue) {
+function intelSection({ quotes, briefing, currency, onBuy }) {
+  const status = element('p', { className: 'muted', text: 'Available credits · ' + currency });
+  status.setAttribute('role', 'status');
+  const rows = quotes.map(quote => {
+    const { label, field } = intelPackages[quote.kind];
+    const packet = briefing.find(entry => entry.kind === quote.kind);
+    if (packet) {
+      const access = packet.price ? 'Purchased · ' + packet.price + ' credits' : 'Included';
+      const disclosure = quote.kind === 'patrols'
+        ? patrolDetails(packet[field], 'Reported patrols')
+        : details([[quote.kind === 'guards' ? 'Estimated hostiles' : label, packet[field] ?? 'Undisclosed']]);
+      return element('li', { className: 'intel-package' },
+        element('strong', { text: label }), element('p', { className: 'muted', text: access }), disclosure,
+      );
+    }
+
+    const buy = currency < quote.price ? null : () => {
+      try {
+        if (!onBuy(quote)) status.textContent = 'Intel could not be purchased.';
+      } catch {
+        status.textContent = 'Could not save the purchase. Try again.';
+      }
+    };
+    return element('li', { className: 'intel-package' }, button('Buy ' + label + ' · ' + quote.price + ' credits', buy));
+  });
+  return element('div', {},
+    element('h2', { text: 'Field intelligence' }), status,
+    element('ul', { className: 'intel-packages' }, ...rows),
+  );
+}
+
+export function createBriefingScreen(mission, options) {
+  const { contract, briefing, onBack, onContinue } = options;
   const objectives = element('ul', { className: 'objective-list' }, ...mission.objectives.map(objective =>
     element('li', {},
       element('div', {},
         element('strong', {
-          text: `${objective.completeOn.event === 'tag-placed' ? 'identify' : objective.type} · ${objective.target}`,
+          text: ({
+            'tag-placed': 'identify', 'entity-captured': 'capture',
+          }[objective.completeOn.event] ?? objective.type) + ' · ' + objective.target,
         }),
         element('p', { className: 'muted', text: objective.optional ? 'Optional objective' : 'Required objective' }),
       ),
@@ -51,20 +87,21 @@ export function createBriefingScreen(mission, onBack, onContinue) {
     ),
   ));
 
-  return screen(`Mission briefing / ${mission.id}`, mission.name, mission.intel.notes,
+  return screen('Mission briefing / ' + contract.client, mission.name, mission.briefingText ?? mission.intel.notes,
     element('div', { className: 'briefing-layout' },
       schematic(mission),
       element('section', { className: 'panel' },
-        element('h2', { text: 'Field intelligence' }),
         details([
-          ['Difficulty', `Tier ${mission.difficulty}`],
+          ['Difficulty', 'Tier ' + mission.difficulty],
           ['Light conditions', mission.timeOfDay],
-          ['Estimated hostiles', mission.intel.estimatedEnemies],
+          ['Intel quality', contract.intelQuality],
         ]),
+        intelSection(options),
         element('h2', { text: 'Objectives' }),
         objectives,
       ),
     ),
-    actions(button('Mission board', onBack, 'button secondary'), button('Configure loadout', onContinue)),
+    actions(button('Mission board', () => onBack(), 'button secondary'),
+      button(briefing.length ? 'Configure loadout' : 'Skip intel and configure loadout', onContinue)),
   );
 }

@@ -13,6 +13,227 @@ Format:
 
 ---
 
+## 2026-11-09 — Design alignment (Codex)
+
+- Civilian casualties now cost client and Government trust. Contract settlement
+  itemizes the casualty deduction as 15% of base pay per civilian on success,
+  capped at the unpaid balance to protect deposits.
+- Audited the design status sections and recorded the gear and progression
+  handoff for rig capacity, faction-taught perks, and protection tuning.
+- Shared changes. Progression config adds the per-casualty trust losses and
+  their caps. Scoring config replaces the flat civilian deduction with a
+  base-pay fraction. CONTRACTS.md documents both rules and adds
+  `civilianPenalty` to the invoice contract.
+- 3D handoff. Wire the mission runner to compound alert and run stats. Supply
+  typed deaths, the outstanding guard and takedown events, and apply the
+  scheduled consequences in the live game.
+- Verified. The 314 headless tests cover trust scaling, payout caps, and the
+  signed invoice line. The production build succeeds with Vite's existing
+  game chunk-size warning.
+
+## 2026-11-09 — Audit fixes (Codex)
+
+- Contract settlement pays ghost and non-lethal bonuses on base pay. The debrief
+  shows the bonus separately, alongside peak alert and ghost tier. Non-lethal
+  pay requires a completed non-lethal takedown and exempts only designated
+  elimination kills. Failed jobs earn no stealth pay. High-trust deposits still
+  follow the existing failure terms.
+- The HUD demo loads its stylesheet from HTML. Every UI module imports under
+  Node. The peek perks now set `flags.peekStyle`, and loadout validation rejects
+  equipping both.
+- Reproduced and fixed a side door masking a long-corridor warning, partial or
+  unnormalized profile writes, invalid v3 intel surviving a write, and missing
+  controls to unbind an action or restore its second binding. The side-window
+  case already passed, so window handling stayed as it was. The regression test
+  covers both portal kinds.
+- Shared changes. CONTRACTS.md adds `killedEntities` and `nonTargetKills` to
+  DebriefResult and `stealthBonus` to the invoice. It records the peek flag and
+  loadout exclusion, the four live civilian events, the door events in use, and
+  profile save normalization. Progression config renames the perk flag.
+  Settings config keeps two binding slots visible even when empty.
+- Core handoff. The live runner still needs to supply `kind` on legacy
+  `entity-died` events for run stats. Include the mission's objective definitions
+  when creating run stats so scoring can identify designated elimination targets.
+- Verified. All 311 headless tests passed and the production build succeeded
+  with Vite's existing game chunk-size warning.
+
+## 2026-11-09 — Synthesized audio and audition page (Codex)
+
+- Done. Added browser Web Audio playback with 18 tactical cues, seeded variation,
+  HRTF positioning, independent saved mix controls, MapGraph point and floor-area
+  ambience, and the operations-room bed. Merged audio-synth after the alert and
+  MapGraph integrations. Legacy graybox audio can be wired in immediately.
+- Shared files touched. AGENTS.md and CLAUDE.md assign playback to Codex and
+  game wiring to Claude. CONTRACTS.md adds playback hints to SoundEvent,
+  the guard-bark event, and the Effects and Ambience settings. Added audio bank
+  and demo tuning, settings config, and the Vite preview entry. MapGraph's
+  AmbientEmitter records pass directly to playback.
+- Verified. All 283 headless tests passed and the production build succeeded
+  with the existing Vite game chunk-size warning. Chrome verified gesture
+  activation, every cue button, listener movement and heading, door speed,
+  the four map emitter toggles, and the hub toggle. Checked the merged
+  Nightingale emitter against the playback reader.
+- Try it. From the audio-synth worktree, run `npm run dev` and open
+  [the audio audition page](http://localhost:5173/src/audio/demo.html).
+
+### Claude handoff for `src/main.js`
+
+Add these imports.
+
+```js
+import { createAudio } from './audio/audioPlayer.js';
+import { getSettings } from './settings/settings.js';
+```
+
+Add this immediately after `createGame`.
+
+```js
+let listenerPose = game.viewPose();
+const audio = createAudio(game.events, () => listenerPose, { getSettings });
+```
+
+In `render(alpha, frameSeconds)`, add these lines after
+`const pose = game.viewPose(alpha);`.
+
+```js
+listenerPose = pose;
+audio.update();
+```
+
+Add this as the first line of `lockPointer()`, in the click handler's activation
+window before the first `canvas.requestPointerLock()`.
+
+```js
+void audio.unlock();
+```
+
+When the live runner selects a MapGraph, pass its emitters and use the runner's
+active floor index in the pose assignment above.
+
+```js
+audio.setAmbience({ emitters: mapGraph.ambientEmitters });
+// In render(), in place of listenerPose = pose
+listenerPose = { ...pose, floor: activeFloor };
+```
+
+Use `audio.setAmbience({ hub: true })` on entering the operations room and
+`audio.setAmbience()` to clear ambience. The awareness producer can emit
+`guard-bark` with a world position and `mutter`, `question`, or `shout` intensity.
+The door and footstep producers can opt into the documented playback hints.
+
+## 2026-11-09 — MapGraph and Nightingale (Codex)
+
+- Done. Merged four MapGraph implementation commits into main. Nightingale
+  validates with no errors or warnings and has two traversable entrances per
+  room, two separate basement stairs, and the preview mission's nine guards,
+  patrols, and entry and extraction coordinates. The graph places the hostage
+  in the main building's holding room at floor −1, Y = −3.2 m.
+- Shared files touched. CONTRACTS.md owns MapGraph, its derived records, and the
+  AmbientEmitter schema. Generators and TVs use a position and radius. Rain
+  and wind use a floor and footprint. Omitted gain defaults to 1. AGENTS.md
+  lists the mapgraph lane. Config sets the corridor warning limit and authors
+  the graph and its preview mission placement data.
+- Builder handoff. Validate the graph, then use `deriveWalls` for wall boxes.
+  Segments give world-space axis, centreline, length bounds, thickness and Y
+  bounds. Place hinged leaves from door portals and keep sills and lintels
+  from the wall output. Use floor outlines and cover footprints for slabs and
+  props. Use stair portal landings and width for the stair run and cutouts.
+  The current builder assembles shells and building-local partitions, with a
+  single ground box, door slabs based at Y = 0, and navigation at one height.
+  The graph builder needs floor-aware slabs with a basement opening,
+  vertically offset door colliders and sound origins, and navigation keyed by
+  floor with stair links. Use `standable` to preserve the authored cover intent
+  when adapting props to collision. Feed the shared emitters to the audio adapter.
+- Verified. All 271 tests passed after integrating the stealth work. The
+  production build passed with the existing Vite chunk-size warning. Both
+  preview floors rendered in Chrome with the expected stairs and markers.
+- Try it. Run `npm run dev` and open `/src/mapgraph/nightingale.html`. Use the
+  floor selector to switch between the compound and the basement.
+
+## 2026-11-09 — Compound alert and stealth debrief (Codex)
+
+- Done. Added the compound alert dial, interruptible call-ins, scheduled mission
+  consequences, and run stats for peak alert, both ghost tiers, kills, and
+  non-lethal takedowns. Alarm schedules Nightingale reinforcements after 30
+  seconds, Lullaby's target flight immediately, and Ledger's intel wipe immediately.
+- Shared files touched. CONTRACTS.md specifies alert events, mission rules,
+  and debrief fields. Stealth config sets the 20-second cooldown and preview
+  rules. Scoring config sets ghost at 25%, strict ghost at 40% in place of ghost,
+  and the clean non-lethal bonus at 15% of contract base pay. AGENTS.md lists
+  `src/stealth/*` in the logic lane.
+- Settlement handoff. Use `Math.round(contract.pay.base * stealthBonusFraction(result))`
+  once in the successful performance award. The helper is in
+  `src/progression/scoring.js`.
+- Claude's 3D event wiring, with mission-scoped IDs
+  - `body-found { entity, foundBy }` when a guard discovers a dead or unconscious guard.
+  - `checkin-missed { entity }` when a guard's scheduled radio check-in passes unanswered.
+  - `investigation-ended { entity, foundCause }` when a guard finishes investigating.
+    Use `foundCause: false` if it did not find the cause.
+  - `player-sight-lost { entity }` when a guard loses sight after a glimpse before
+    confirming the player sighting.
+  - `unsuppressed-shot-reacted { entity }` when a guard reacts to an unsuppressed gunshot.
+  - `callin-started { entity }` when a guard starts its interruptible radio action.
+  - `callin-interrupted { entity }` when an active call is stopped. Deliver the
+    interruption or death before evaluating completion in the same tick.
+  - `callin-completed { entity }` when the living guard finishes its active call uninterrupted.
+  - `takedown { entity, lethal }` when a player takedown completes on a guard.
+    Lethal takedowns also emit `entity-died`.
+  - `entity-died { entity, kind }` when an entity dies. Supply `enemy`,
+    `civilian`, `hostage`, or `player` as `kind`.
+  - `mission-ended { outcome }` once after final gameplay events and objective
+    changes, with `success` or `failed`.
+- Runner handoff. Attach consequence listeners before creating the alert system,
+  pass `mission.alertRules`, and call `alert.update(dt)` with elapsed simulation
+  seconds. Consume `alert-changed` and `consequence-triggered` for gameplay effects.
+- Verified. All 251 tests passed after integrating the latest main. The production
+  build succeeded with Vite's existing chunk-size warning.
+
+## 2026-11-08 — Factions and economy fix pass (Codex)
+
+- Done. Consumables can occupy several loadout slots. The preview has quantity
+  controls and records units used. Briefings offer four independent intel purchases.
+  The v4 migration preserves old reports and total cost. Fixed the Underworld
+  risk cutoff and high-trust Corporate accuracy.
+- Next. Have the live runner count each entry in the gadget array, record actual
+  units used, and pass the selected intel packets and support through deployment.
+- Shared contract changes. Loadout.gadgets now represents units. Debrief usage
+  is capped per carried ID. IntelPackage has a kind, and the saved profile stores
+  an array of receipts per contract. Config sets the tier 3 limit to three slots,
+  splits faction intel prices, and sets inclusive Underworld payout risk at 50.
+- Decisions. Keep the equipment point budget per unit. Preserve each former
+  bundle's combined price. When both guards and patrols are present, scope patrols
+  to the reported guards. High-trust Corporate access refreshes the briefing
+  report while retaining any prior purchase cost on the invoice.
+- Verified. Ran tests and the production build before each commit. Chrome
+  verified the fresh-profile risk, independent Ledger purchases across reload,
+  patrol scoping and actual conditions, the Corporate accuracy upgrade, and
+  packing three flashbangs with different success and failure costs. Vite's
+  existing game chunk-size warning remains.
+
+## 2026-11-08 — Factions and economy preview (Codex)
+
+- Done. Fast-forwarded `ui-logic` to `main`, then added faction trust and profile migration,
+  eight rotating contracts, paid and included intel, contract settlement and inventory,
+  career codenames, and the operations preview flow. The board uses the existing clearance tier.
+- Next. Connect the live mission runner to the accepted offer, support modifiers, actual
+  consumable usage, and debrief. Live deployment can post the deposit and settle only the
+  remaining balance. The synchronous preview records both parts in one save.
+- Half-finished / watch out. Sample environments and floor plans are preview references.
+  Lullaby uses a preview capture event pending the live capture mechanic. The desk scene,
+  weighted reputation, live support effects, and live collection of style metrics are separate work.
+- Shared files touched. Added contract, intel, codename, and preview config and extended the
+  progression and mission catalogs. CONTRACTS.md now specifies the v3 trust, inventory and
+  career data, Contract, IntelPackage, and optional debrief usage and style fields.
+- Design decisions. Neutral trust is 40 and Underworld payout risk starts below it. Rival
+  wins cost 16 trust, and alternating clean jobs settle at 68/68. High-trust failures keep
+  the deposit. Successful runs consume reported usage, failed runs lose what was carried,
+  and lost exotics cannot be repurchased. Codenames promote by priority.
+- Verified. Ran the tests and production build before each implementation commit. The
+  headless Chrome walkthrough verified Ledger's four reported versus nine actual guards,
+  purchased intel across reload, stock consumption, both failure payment terms, the Phantom
+  codename, and a settlement save retry that credited the deposit once. Vite still reports
+  its existing game chunk-size warning.
+
 ## 2026-11-08 — Publish the approved design (Codex)
 
 - Done. Restored the regressed local DESIGN.md to HEAD, committed the approved

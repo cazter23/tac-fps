@@ -75,13 +75,15 @@ branches, or openings to keep individual straight sight lines near the map rule.
 
 ## Current implementation
 
-The graybox is built from walls, buildings, openings, prop boxes, and hinged
-doors. The operations catalog has placeholder missions that refer to
-`compound-a`. The live map registry currently contains the graybox. Preserve the
-existing Map input as the room-graph builder comes online. Hearing currently
-uses distance. Wall and door muffling, concrete echoes, and local masking are
-planned. A live civilian cowers when scared. Residential sound between floors
-and Proxy's fleeing lab techs are authored targets for future systems.
+The live map registry contains the graybox, built from walls, buildings,
+openings, prop boxes, and hinged doors. The room-graph tools validate maps and
+derive geometry and floor plans. Nightingale has authored room-graph data, a
+[standalone floor-plan preview](../../src/mapgraph/nightingale.html), and an
+operations offer. Its geometry still needs wiring into the live runner. Other
+preview missions still reference placeholder maps. Live hearing uses distance.
+Wall and door muffling, concrete echoes, and local masking are planned. A live
+civilian cowers when scared. Residential sound between floors and Proxy's
+fleeing lab techs are authored targets for future systems.
 
 See [Map data](../CONTRACTS.md#map-draft--added-in-m1-claude-lane-will-grow-doorszonesspawn-points)
 and [sample missions](narrative.md#sample-missions).

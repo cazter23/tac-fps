@@ -1,7 +1,7 @@
 import { loadoutConfig } from '../config/loadout.js';
 import { progression } from '../config/progression.js';
 import { weapons } from '../config/weapons.js';
-import { validateLoadout } from '../progression/loadoutRules.js';
+import { countGadgets, validateLoadout } from '../progression/loadoutRules.js';
 import { unmetOperationRequirements } from '../progression/unlocks.js';
 import { actions, button, details, element, screen } from './dom.js';
 
@@ -39,38 +39,116 @@ function catalogDetails(name, description, note) {
   );
 }
 
-export function createLoadoutScreen(mission, loadout, state, onBack, onContinue) {
+export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack, onBuy, onDeploy }) {
   const form = element('form');
   const owned = new Set(state.unlockedGear);
   const restricted = new Set(mission.restrictedGear);
   const primary = weaponSelect('Primary weapon', 'primary', loadout.primary, owned, restricted);
   const secondary = weaponSelect('Secondary weapon', 'secondary', loadout.secondary, owned, restricted);
-  let selectedGadgets = [...loadout.gadgets];
+  const gearRows = [];
+  const quantities = countGadgets(loadout.gadgets);
+  const usage = new Map();
+
+  const outcome = element('select');
+  for (const [value, { label }] of Object.entries(outcomes)) {
+    const option = element('option', { text: label });
+    option.value = value;
+    outcome.append(option);
+  }
+  const simulation = element('fieldset', { className: 'panel preview-simulation' },
+    element('legend', { text: 'Simulated deployment' }),
+    element('label', { className: 'weapon-field' }, 'Preview outcome', outcome),
+  );
 
   const counter = element('p', { className: 'muted' });
   counter.setAttribute('aria-live', 'polite');
   const gadgets = element('fieldset', { className: 'panel' }, element('legend', { text: 'Gadgets' }), counter);
-  const gadgetIds = new Set([...Object.keys(progression.gear), ...selectedGadgets]);
-  for (const id of gadgetIds) {
-    const gadget = Object.hasOwn(progression.gear, id) ? progression.gear[id] : null;
-    const notes = [];
-    if (!gadget) notes.push('Remove this unavailable gadget');
-    else if (!owned.has(id)) notes.push(unlockNote(state, gadget));
-    if (restricted.has(id)) notes.push('Prohibited on this operation');
+  const purchaseStatus = element('p', { className: 'muted' });
+  purchaseStatus.setAttribute('role', 'status');
+  gadgets.append(purchaseStatus);
 
-    const input = element('input');
-    input.type = 'checkbox';
-    input.value = id;
-    input.checked = selectedGadgets.includes(id);
-    input.disabled = notes.length > 0 && !input.checked;
-    input.addEventListener('change', () => {
-      selectedGadgets = input.checked ? [...selectedGadgets, id] : selectedGadgets.filter(selected => selected !== id);
-      input.disabled = notes.length > 0 && !input.checked;
-    });
-    const name = gadget ? `${gadget.name} · ${gadget.loadoutCost} pts` : id;
-    gadgets.append(element('label', { className: notes.length ? 'gadget-option unavailable' : 'gadget-option' },
-      input, catalogDetails(name, gadget?.description, notes.join(' · ')),
-    ));
+  for (const [id, gadget] of Object.entries(progression.gear)) {
+    function changeQuantity(amount) {
+      quantities.set(id, (quantities.get(id) ?? 0) + amount);
+      updateValidation();
+    }
+    const remove = button('−', () => changeQuantity(-1), 'button secondary');
+    remove.setAttribute('aria-label', 'Remove ' + gadget.name);
+    const add = button('+', () => changeQuantity(1), 'button secondary');
+    add.setAttribute('aria-label', 'Add ' + gadget.name);
+    const quantity = element('span');
+    const note = element('span', { className: 'muted' });
+    const label = element('div', { className: 'gadget-option' },
+      catalogDetails(gadget.name + ' · ' + gadget.loadoutCost + ' pts each', gadget.description, ''), note,
+      element('div', { className: 'gadget-quantity' }, remove, quantity, add),
+    );
+    const purchase = button('', () => {
+      try {
+        const next = onBuy(id);
+        if (!next) {
+          purchaseStatus.textContent = 'This purchase is unavailable.';
+          return;
+        }
+        state = next;
+        purchaseStatus.textContent = gadget.name + ' purchased. Available credits · ' + state.currency;
+        updateValidation();
+        if ((purchase.hidden || purchase.disabled) && !add.disabled) add.focus();
+      } catch {
+        purchaseStatus.textContent = 'Could not save the purchase. Try again.';
+      }
+    }, 'button secondary');
+    gadgets.append(element('div', { className: 'gear-row' }, label, purchase));
+    gearRows.push({ id, gadget, add, remove, quantity, label, note, purchase });
+
+    if (gadget.kind === 'consumable') {
+      const used = element('input');
+      used.type = 'number';
+      used.min = '0';
+      used.value = '0';
+      const field = element('label', {}, 'Units used · ' + gadget.name + ' ', used);
+      usage.set(id, { input: used, field });
+      simulation.append(field);
+    }
+  }
+
+  function refreshGear(gadgetsUsed, gadgetSlots) {
+    for (const { id, gadget, add, remove, quantity, label, note, purchase } of gearRows) {
+      const owned = state.unlockedGear.includes(id);
+      const stock = state.consumableStock[id] ?? 0;
+      const consumable = gadget.kind === 'consumable';
+      const prohibited = restricted.has(id);
+      const lost = state.lostExotics.includes(id);
+      const tierMet = state.tierUnlocked >= gadget.tier;
+      const trustMet = !gadget.faction || state.factionTrust[gadget.faction] >= gadget.minimumTrust;
+      const available = owned && !prohibited && (!consumable || stock > 0);
+      const count = quantities.get(id) ?? 0;
+      const canRestock = owned && consumable;
+      const price = canRestock ? gadget.restockCost : gadget.cost;
+
+      const notes = [];
+      if (lost) notes.push('Permanently lost');
+      else if (owned && consumable) notes.push('In stock · ' + stock);
+      else if (!owned && gadget.operationRequirements) notes.push(unlockNote(state, gadget));
+      else if (!owned && !tierMet) notes.push('Requires tier ' + gadget.tier);
+      if (!trustMet && !owned && !lost) notes.push('Requires ' + gadget.minimumTrust + ' ' + gadget.faction + ' trust');
+      if (prohibited) notes.push('Prohibited on this operation');
+      note.textContent = notes.join(' · ');
+      quantity.textContent = String(count);
+      remove.disabled = count === 0;
+      add.disabled = !available || !(gadgetsUsed < gadgetSlots) || count >= (consumable ? stock : 1);
+      label.classList.toggle('unavailable', !available);
+      purchase.hidden = lost || prohibited || (owned && !canRestock);
+      purchase.disabled = state.currency < price || (!canRestock && (!tierMet || !trustMet));
+      purchase.textContent = (canRestock ? 'Restock' : 'Buy') + ' ' + gadget.name + ' · ' + price + ' credits';
+
+      const use = usage.get(id);
+      if (use) {
+        use.field.hidden = count === 0 || outcome.value !== 'success';
+        use.input.disabled = use.field.hidden;
+        use.input.max = String(count);
+        use.input.value = String(use.field.hidden ? 0 : Math.min(count, Math.max(0, Math.trunc(use.input.valueAsNumber || 0))));
+      }
+    }
   }
 
   const submit = element('button', { className: 'button', text: 'Deploy' });
@@ -81,11 +159,15 @@ export function createLoadoutScreen(mission, loadout, state, onBack, onContinue)
   submit.setAttribute('aria-describedby', issues.id);
 
   function currentLoadout() {
-    return { primary: primary.select.value, secondary: secondary.select.value, gadgets: selectedGadgets };
+    return {
+      primary: primary.select.value, secondary: secondary.select.value,
+      gadgets: [...quantities].flatMap(([id, count]) => Array(count).fill(id)),
+    };
   }
 
   function updateValidation(selection = currentLoadout()) {
     const { errors, cost, budget, gadgetsUsed, gadgetSlots } = validateLoadout(selection, state, mission);
+    refreshGear(gadgetsUsed, gadgetSlots);
     counter.textContent = `${gadgetsUsed} / ${gadgetSlots ?? '—'} gadget slots · ${cost} / ${budget ?? '—'} equipment points`;
     issues.replaceChildren(...errors.map(text => element('li', { text })));
     submit.disabled = errors.length > 0;
@@ -96,12 +178,15 @@ export function createLoadoutScreen(mission, loadout, state, onBack, onContinue)
     element('fieldset', { className: 'panel' },
       element('legend', { text: 'Weapons' }), primary.field, secondary.field),
     gadgets,
-  ), issues, actions(button('Back to briefing', onBack, 'button secondary'), submit));
+  ), simulation, issues, actions(button('Back to briefing', onBack, 'button secondary'), submit));
   form.addEventListener('change', () => updateValidation());
   form.addEventListener('submit', event => {
     event.preventDefault();
     const selection = currentLoadout();
-    if (updateValidation(selection)) onContinue(selection);
+    if (!updateValidation(selection)) return;
+    const consumablesUsed = Object.fromEntries([...usage]
+      .map(([id, use]) => [id, use.input.valueAsNumber]).filter(([, count]) => count > 0));
+    onDeploy(selection, { outcome: outcome.value, consumablesUsed });
   });
   updateValidation();
 

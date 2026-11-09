@@ -31,9 +31,19 @@ export const hudPreview = {
   ],
 };
 
-export const previewRunStats = {
-  timeSeconds: 214,
-  shotsFired: 41,
-  hits: 33,
-  civiliansKilled: 0,
+export const operationsPreview = {
+  boardSeed: 12,
+  intelSeed: 37,
+  outcomes: {
+    success: {
+      label: 'Success · quiet clear',
+      timeSeconds: 214, shotsFired: 0, hits: 0, civiliansKilled: 0,
+      peakAlert: 'unaware', kills: 0, nonLethalTakedowns: 1,
+    },
+    failed: {
+      label: 'Failure · compound alarm',
+      timeSeconds: 95, shotsFired: 12, hits: 4, civiliansKilled: 0,
+      peakAlert: 'alarm', kills: 1, nonLethalTakedowns: 0,
+    },
+  },
 };

@@ -26,10 +26,12 @@ tense missions makes the hub feel like decompression.
 
 ## Current implementation
 
-The DOM operations preview already takes the player from board to briefing,
-loadout, and a simulated debrief, then saves the award. The background scene,
-hotspots, live contract rotation and payouts, standings and news, intel archive,
-career display, and finances are planned.
+The DOM operations preview rotates a seeded board gated by tier and faction
+trust. The board shows credits, clearance, completed operations, and faction
+trust. Players can buy intel in the briefing, select a loadout, and review a
+simulated settlement invoice. The preview saves the resulting profile changes.
+The illustrated desk, hotspots, settlement from live missions, news, intel
+archive, and dedicated career and finance views are planned.
 
-See [Contract](../CONTRACTS.md#contract-planned), [progression and economy](progression-and-economy.md),
+See [Contract](../CONTRACTS.md#contract), [progression and economy](progression-and-economy.md),
 and [narrative](narrative.md).
