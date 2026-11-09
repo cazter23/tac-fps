@@ -28,7 +28,7 @@ plain `{ x, y, z }` objects.
 | `actor-hit` | `{ weaponId, actorId, damage, point, distance }` | Player bullet hits an actor, once per round that hits. This is the existing event for the requested `hit`. |
 | `shot-resolved` | `{ weaponId, origin, hit }` | Player hitscan and damage have resolved. `hit` is the hitscan result or `null`. |
 | `shot-hit` | `{ weaponId, point, normal, distance, kind }` | Player or enemy round hits world geometry. `kind` is the collision box kind. Used for hit marks. |
-| `entity-died` | `{ entity, kind }` | Emit when an entity dies. `kind` is `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Any death clears a call-in for that ID. |
+| `entity-died` | `{ entity, kind, source? }` | Emit when an entity dies. `kind` is `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Any death clears a call-in for that ID. For civilian and hostage gunshot deaths, `source` is `'player'` or the firing guard's ID. |
 | `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. Normal opening and closing emit `sound` with type `door-open`. A kick emits `sound` with type `door-kick`. |
 | `sound` | `SoundEvent` | See [SoundEvent](#soundevent--hearers). Current core emitters can include `source`. |
 | `objective-changed` | `{ id, state }` | Objective tracker publishes the new Objective state after a change. Added in this lane. |
@@ -745,10 +745,12 @@ run. Create it before activating objectives or emitting gameplay events. Pass a
 monotonic simulation clock `now()` in seconds, with elapsed time measured from
 construction. `stats.snapshot` returns a copy of the scoring input, including the
 latest objective states. It counts player rounds from `shot-fired`, actor hits from
-`actor-hit`, and distinct civilian IDs from typed `entity-died` events. It counts
+`actor-hit`, and distinct player-caused civilian deaths from typed `entity-died` events.
+Guard-caused civilian and hostage deaths are counted separately as collateral. A hostage
+death still fails the rescue objective. It counts
 distinct enemy IDs across lethal `takedown` and typed enemy `entity-died` events
 and counts every completed non-lethal `takedown`. `killedEntities` lists distinct
-IDs from typed non-player deaths and lethal takedowns. `peakAlert` starts at Unaware and
+IDs from typed non-player deaths and lethal takedowns, excluding collateral. `peakAlert` starts at Unaware and
 tracks the highest `alert-changed.level`, even after cooldown. End the run with
 `mission-ended` after all final gameplay events and objective changes. That event
 sets `outcome`, finalizes the ghost flags, freezes the snapshot, and detaches
@@ -767,8 +769,9 @@ and `progression/*` (to award currency + unlocks).
   shotsFired: 41,
   hits: 33,
   accuracy: 0.80,
-  civiliansKilled: 0,
-  objectiveClean: true,          // objective met with no civ casualties
+  civiliansKilled: 0,            // ordinary civilians killed by the player
+  collateralCivilians: 0,       // civilian and hostage deaths caused by guards
+  objectiveClean: true,         // required objectives met with no player-caused civilian deaths
   currencyEarned: 350,
   consumablesUsed?: { flashbang: 2 }, // nonnegative counts capped by units carried per id
 }
@@ -782,7 +785,9 @@ no `outcome` field. Time is a finite, nonnegative number of seconds. Counts are
 nonnegative integers and hits cannot exceed shots fired. Objectives are the final
 `Objective[]` snapshot. A `failed` outcome forces a failed result. Success otherwise
 requires at least one required objective and every required objective complete.
-A clean result is a success with zero civilian casualties. Zero shots produce zero
+A clean result is a success with zero player-caused civilian deaths. Collateral
+is displayed separately and does not affect pay, trust, or clean-clear credit.
+Older results can omit `collateralCivilians`, which displays as zero. Zero shots produce zero
 accuracy. Configured rewards produce a rounded, nonnegative performance award.
 Scoring weights live in `config/scoring.js`.
 

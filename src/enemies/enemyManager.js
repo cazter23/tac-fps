@@ -163,18 +163,18 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
       const hit = rayVsCylinder(origin, dir, b.x, b.z, b.r, b.y0, b.y1, body?.t ?? wall?.t ?? f.range);
       if (hit) body = hit;
     }
-    let hostageHit;
-    for (const hostage of civilians.list) {
-      if (!hostage.alive || hostage.role !== 'hostage') continue;
-      const { x, y, z } = hostage.position;
-      const limit = hostageHit?.hit.t ?? body?.t ?? wall?.t ?? f.range;
-      const hit = rayVsCylinder(origin, dir, x, z, hostage.radius, y, y + hostage.height, limit);
-      if (hit) hostageHit = { hostage, hit };
+    let civilianHit;
+    for (const civilian of civilians.list) {
+      if (!civilian.alive) continue;
+      const { x, y, z } = civilian.position;
+      const limit = civilianHit?.hit.t ?? body?.t ?? wall?.t ?? f.range;
+      const hit = rayVsCylinder(origin, dir, x, z, civilian.radius, y, y + civilian.height, limit);
+      if (hit) civilianHit = { civilian, hit };
     }
 
     let end;
-    if (hostageHit) {
-      end = hostageHit.hit.point;
+    if (civilianHit) {
+      end = civilianHit.hit.point;
     } else if (body) {
       end = body.point;
     } else if (wall) {
@@ -183,9 +183,9 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     } else {
       end = { x: origin.x + dir.x * f.range, y: origin.y + dir.y * f.range, z: origin.z + dir.z * f.range };
     }
-    const hitPlayer = !!body && !hostageHit;
+    const hitPlayer = !!body && !civilianHit;
     events.emit('enemy-shot', { enemyId: e.id, origin, dir, end, hitPlayer });
-    if (hostageHit) civilians.damage(hostageHit.hostage, f.damage, end, origin);
+    if (civilianHit) civilians.damage(civilianHit.civilian, f.damage, end, origin, e.id);
     else if (hitPlayer) events.emit('player-hit', { enemyId: e.id, damage: f.damage, point: body.point });
   }
 

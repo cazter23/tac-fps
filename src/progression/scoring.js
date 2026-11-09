@@ -14,7 +14,7 @@ export function stealthBonusFraction({
 }
 
 export function scoreRun({
-  missionId, timeSeconds, shotsFired, hits, civiliansKilled, objectives, outcome,
+  missionId, timeSeconds, shotsFired, hits, civiliansKilled, collateralCivilians = 0, objectives, outcome,
   kills, killedEntities, nonLethalTakedowns, peakAlert, ghost, strictGhost,
 }) {
   const required = objectives.filter(objective => !objective.optional);
@@ -40,6 +40,7 @@ export function scoreRun({
     hits,
     accuracy,
     civiliansKilled,
+    collateralCivilians,
     objectiveClean,
     ...(kills === undefined ? {} : { kills }),
     ...(killedEntities === undefined ? {} : {

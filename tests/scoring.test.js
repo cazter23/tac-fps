@@ -10,7 +10,7 @@ const stats = {
 test('scores a clean success even if an optional objective failed', () => {
   assert.deepEqual(scoreRun(stats), {
     missionId: 'rescue-01', outcome: 'success', timeSeconds: 150, shotsFired: 10, hits: 8,
-    accuracy: 0.8, civiliansKilled: 0, objectiveClean: true, currencyEarned: 365,
+    accuracy: 0.8, civiliansKilled: 0, collateralCivilians: 0, objectiveClean: true, currencyEarned: 365,
   });
 });
 

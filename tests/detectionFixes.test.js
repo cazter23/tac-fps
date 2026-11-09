@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { config } from '../src/config/index.js';
 import { stealth } from '../src/config/stealth.js';
+import { grayboxOffer } from '../src/config/contracts.js';
+import { starterLoadout } from '../src/config/loadout.js';
+import { generateContractBoard } from '../src/progression/contracts.js';
+import { settleContract } from '../src/progression/economy.js';
+import { scoreRun } from '../src/progression/scoring.js';
 import { loadMission } from '../src/mission/loadMission.js';
 import { createScriptedInput, makeHeadlessGame, run, step, testMap } from './helpers/headlessGame.js';
 
@@ -200,4 +205,32 @@ test('the escort matches measured crouch pace, then closes the gap after the pla
   run(g, 1);
   assert.ok(g.player.pos.z - hostage.position.z < gap);
   assert.ok(Math.abs(g.player.pos.z - hostage.position.z - g.config.enemies.hostageEscort.followDistance) < 0.01);
+});
+
+test('a guard-caused civilian death appears as collateral and leaves settlement intact', () => {
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.fire.aimError = 0;
+  const g = scenario([guard('shooter', 0, -12, Math.PI)], { cfg, configure: mission => {
+    mission.objectives = [mission.objectives[1]];
+    mission.civilianSpawns = [{ id: 'civilian', position: { x: 0, y: 0, z: -4 } }];
+  } });
+  const hits = [];
+  g.events.on('player-hit', event => hits.push(event));
+  run(g, 0.45);
+  assert.equal(g.civilians.list[0].alive, false);
+  assert.deepEqual(hits, []);
+  assert.equal(g.missionRunner.stats.collateralCivilians, 1);
+  assert.equal(g.missionRunner.stats.civiliansKilled, 0);
+  assert.deepEqual(g.missionRunner.stats.killedEntities, []);
+  Object.assign(g.player.pos, g.missionRunner.mission.extractionPoint.position);
+  step(g);
+  const result = scoreRun(g.missionRunner.stats);
+  assert.equal(result.collateralCivilians, 1);
+  assert.equal(result.objectiveClean, true);
+  assert.equal(result.nonTargetKills, 0);
+  const profile = structuredClone(cfg.progression.startingProfile);
+  const [contract] = generateContractBoard([grayboxOffer], { [result.missionId]: g.missionRunner.mission }, profile, () => 0);
+  const settlement = settleContract(profile, result, contract, starterLoadout);
+  assert.equal(settlement.invoice.civilianPenalty, 0);
+  assert.deepEqual(settlement, settleContract(profile, { ...result, collateralCivilians: 0 }, contract, starterLoadout));
 });

@@ -33,9 +33,9 @@ test('a guard bullet can kill an escorted hostage standing in front of the playe
   assert.equal(hostage.state, 'escort');
   const deaths = [];
   g.events.on('entity-died', payload => deaths.push(payload));
-  g.enemies.spawn({ position: { x: 0, y: 0, z: -8 }, yaw: Math.PI });
+  const shooter = g.enemies.spawn({ position: { x: 0, y: 0, z: -8 }, yaw: Math.PI });
   run(g, 0.45);
-  assert.deepEqual(deaths, [{ entity: hostage.id, kind: 'hostage' }]);
+  assert.deepEqual(deaths, [{ entity: hostage.id, kind: 'hostage', source: shooter.id }]);
   assert.equal(g.health.hp, g.health.max, 'hostage intercepted the shot');
 });
 

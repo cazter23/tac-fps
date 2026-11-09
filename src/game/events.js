@@ -2,7 +2,7 @@
 // emits is listed in EVENTS with its payload shape, so this file is the index of them all.
 export const EVENTS = {
   sound: 'sound',                    // SoundEvent: { position, loudness, type, source? } (CONTRACTS.md)
-  entityDied: 'entity-died',         // { entity, kind }
+  entityDied: 'entity-died',         // { entity, kind, source? }
   entityReached: 'entity-reached',   // { entity, zone }
   entityCaptured: 'entity-captured', // { entity } (planned)
   intelExtracted: 'intel-extracted', // { entity, zone } (planned)
@@ -44,7 +44,7 @@ export const EVENTS = {
   alertCauseUpdated: 'alert-cause-updated', // { cause, position }  a fresh Suspicious stimulus
   alertChanged: 'alert-changed',          // { level, previous, cause }
   consequenceTriggered: 'consequence-triggered', // { kind, target? }
-  civilianDied: 'civilian-died',       // { civilian, point }  a player bullet killed one (entity-died fires too)
+  civilianDied: 'civilian-died',       // { civilian, point }  a civilian or hostage died (entity-died fires too)
 };
 
 export function createEventBus() {

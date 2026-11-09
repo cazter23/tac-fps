@@ -137,16 +137,15 @@ test('a hit that does not kill (tweaked health) still frightens it', () => {
   assert.equal(c.state, 'cower');
 });
 
-test('guards never shoot it: their bullets only ever go for the player', () => {
-  const { g } = setup();
+test('a standing civilian intercepts a guard bullet aimed at the player', () => {
+  const { g, log } = setup({ tweak: cfg => { cfg.enemies.guard.fire.aimError = 0; } });
   g.health.god = true;
   g.player.pos.z = 0;
-  const c = spawn(g, 0, -4, Math.PI);                // stands between the guard and the player
-  g.enemies.spawn({ archetype: 'guard', position: { x: 0, z: -12 }, yaw: Math.PI });
-  run(g, 3);
-  assert.equal(c.alive, true);
-  assert.equal(c.health, config.enemies.civilian.health);
-  assert.equal(c.state, 'cower', 'but the gunfire did frighten it');
+  const c = spawn(g, 0, -4); // faces away from the player and stays standing
+  const shooter = g.enemies.spawn({ archetype: 'guard', position: { x: 0, z: -12 }, yaw: Math.PI });
+  run(g, 0.45);
+  assert.equal(c.alive, false);
+  assert.deepEqual(log.entity, [{ entity: c.id, kind: 'civilian', source: shooter.id }]);
 });
 
 test('restarting restores the graybox civilian and hostage to their starting states', () => {
