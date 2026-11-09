@@ -11,6 +11,7 @@ import { createHitMarksView } from './weapons/hitMarksView.js';
 import { createViewModel } from './weapons/viewModel.js';
 import { createEnemyView } from './enemies/enemyView.js';
 import { createDoorView } from './world/doorView.js';
+import { createCivilianView } from './enemies/civilianView.js';
 
 const app = document.getElementById('app');
 const hud = document.getElementById('hud');
@@ -50,6 +51,7 @@ createHitMarksView(scene, game.events, config.render.hitMarks);
 const viewModel = createViewModel(camera, game, config.render, config.assets);
 const enemyView = createEnemyView(scene, game);
 const doorView = createDoorView(scene, game.doors, config.render);
+const civilianView = createCivilianView(scene, game);
 
 // --- pointer lock --------------------------------------------------------------------
 const overlay = el('div', 'overlay', `
@@ -149,6 +151,7 @@ function render(alpha, frameSeconds) {
   viewModel.update(frameSeconds);
   enemyView.update(frameSeconds);
   doorView.update();
+  civilianView.update(frameSeconds);
   updateHud();
   renderer.render(scene, camera);
 }

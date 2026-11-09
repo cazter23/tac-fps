@@ -21,6 +21,10 @@ export const EVENTS = {
   playerDied: 'player-died',         // { cause }  (entity-died also fires, entity 'player')
   playerRespawned: 'player-respawned', // {}
   enemyDied: 'enemy-died',           // { enemy }  (entity-died also fires, with the id)
+  civilianSpawned: 'civilian-spawned', // { civilian }
+  civilianRemoved: 'civilian-removed', // { civilian }  cleared (restart)
+  civilianScared: 'civilian-scared',   // { civilian, cause }  cause = the SoundEvent type that sent it down
+  civilianDied: 'civilian-died',       // { civilian, point }  a player bullet killed one (entity-died fires too)
 };
 
 export function createEventBus() {

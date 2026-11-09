@@ -14,6 +14,7 @@ import { createPlayerController } from '../player/controller.js';
 import { createRecoil } from '../weapons/recoil.js';
 import { createWeapon } from '../weapons/weaponState.js';
 import { createEnemyManager } from '../enemies/enemyManager.js';
+import { createCivilianManager } from '../enemies/civilianManager.js';
 import { createWeaponNoise } from '../weapons/noise.js';
 import { createFootsteps } from '../player/footsteps.js';
 import { createDoors } from '../world/door.js';
@@ -61,6 +62,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
   // One grid for everything that paths: guard-sized (civilians don't path).
   const nav = createNavGrid({ world, doors: doors.list, radius: config.enemies.guard.body.radius + config.nav.clearance, cell: config.nav.cell, doorPenalty: config.nav.doorPenalty });
   const enemies = createEnemyManager({ world, events, rng, defs: config.enemies, player: playerTarget, nav, doors });
+  const civilians = createCivilianManager({ world, events, defs: config.enemies, player: playerTarget });
   createWeaponNoise({
     events,
     audio: config.audio,
@@ -76,7 +78,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     aim: () => g.aim(),
     applyAim: (dPitch, dYaw) => player.addAim(dPitch, dYaw),
     canFire: () => !player.vault,
-    targets: () => enemies.hitTargets(),
+    targets: () => [...enemies.hitTargets(), ...civilians.hitTargets()],
   });
 
   const g = {
@@ -90,6 +92,7 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
     recoil,
     weapon,
     enemies,
+    civilians,
     doors,
     nav,
     health: createPlayerHealth(config.feel.health.max),
@@ -125,7 +128,8 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
       weapon.reset();
       g.health.hp = g.health.max;
       enemies.clear();
-      spawnMissionEnemies();
+      civilians.clear();
+      spawnMissionActors();
       g.state = 'playing';
       events.emit('player-respawned', {});
     },
@@ -169,13 +173,14 @@ export function createGame({ config = defaultConfig, input = nullInput, mapId = 
   };
 
   // Update order: move first, then shoot from where you now are, then settle the kick.
-  systems.push(player, footsteps, doors, weapon, recoil, enemies);
+  systems.push(player, footsteps, doors, weapon, recoil, enemies, civilians);
 
-  function spawnMissionEnemies() {
+  function spawnMissionActors() {
     for (const s of mission?.enemySpawns ?? []) enemies.spawn(s);
+    for (const s of mission?.civilianSpawns ?? []) civilians.spawn(s);
   }
   wirePlayerHealth(g);
-  spawnMissionEnemies();
+  spawnMissionActors();
 
   return g;
 }

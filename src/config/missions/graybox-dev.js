@@ -46,8 +46,11 @@ export const grayboxDev = {
       ],
     },
   ],
-  civilianSpawns: [],
+  // One civilian cowering in house-b's west room, off the hallway the hall guard walks.
+  civilianSpawns: [
+    { id: 'civilian-1', archetype: 'civilian', position: { x: 4.6, z: -10.8 }, yaw: Math.PI / 2, behavior: 'cower' },
+  ],
   insertionPoints: [{ id: 'gate', name: 'South gate', position: { x: 0, z: 34 }, exposure: 'high' }],
   extractionPoint: { position: { x: 0, z: 34 } },
-  intel: { estimatedEnemies: '4', notes: 'Dev sandbox' },
+  intel: { estimatedEnemies: '4', notes: 'One civilian in the area' },
 };

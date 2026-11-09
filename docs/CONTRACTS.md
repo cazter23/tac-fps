@@ -27,7 +27,7 @@ and the briefing/loadout UI.
   timeOfDay: 'night',
   objectives: [ /* Objective[] — see below */ ],
   enemySpawns:   [ { id, archetype, position, yaw?, patrolRoute? } ],   // patrolRoute: see below
-  civilianSpawns:[ { id, position, behavior: 'cower' | 'flee' } ],
+  civilianSpawns:[ { id, archetype?, position, yaw?, behavior: 'cower' | 'flee' } ],   // only 'cower' is built (M3); 'flee' acts as 'cower'
   insertionPoints: [ { id, name: 'Front gate', position, exposure: 'high' } ],
   extractionPoint: { position },
   intel: { estimatedEnemies: '6-8', notes: 'Hostage location unknown' }
