@@ -18,8 +18,9 @@ the quietest soundscape for time between jobs.
 
 ## Current implementation
 
-The graybox uses primitive geometry and the asset pipeline can load weapon
-models. Both configured weapon models currently use geometric stand-ins.
+The graybox uses primitive geometry. The Carbine and Sidearm use fitted
+first-person GLB models with muzzle flash anchors and geometric stand-ins
+while assets load or if loading fails.
 Gameplay sound has logical events and configured hearing radii. The graybox
 plays spatial effects, shed-generator and yard-wind ambience. The operations room
 plays a synthesized bed. The [Web Audio audition page](../../src/audio/demo.html)
