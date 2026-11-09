@@ -13,6 +13,21 @@ Format:
 
 ---
 
+## 2026-11-09 — Firefox controls freeze after deploying (Codex) — branch `integration`
+
+- Did: Reproduced the Firefox render-loop exception after the play click.
+  Its AudioListener provides `setPosition` and `setOrientation` in place of
+  the AudioParams the spatial mixer was trying to update. The mixer now
+  supports both listener APIs. Added a regression that failed before the fix.
+- Try it: Hard-refresh the deployed game in Firefox, click to play, then
+  try WASD, mouse aim, left-click fire and Escape to pause.
+- Verified: All 357 tests and the production build passed. The built game
+  moved, aimed and fired in headless Firefox after audio unlocked.
+- Half-finished / watch out: Headless Firefox rejected native pointer lock
+  because its document lacked focus. The browser test simulated the
+  pointer-lock event. Normal desktop pointer capture remains a manual check.
+- Shared files touched: DEVLOG only.
+
 ## 2026-11-09 — Graybox integration, Checkpoint C (Codex) — branch `integration`
 
 - Did: Resumed Checkpoint B at `da6f268` on `integration` after verifying and
