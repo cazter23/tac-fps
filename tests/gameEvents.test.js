@@ -1,14 +1,30 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { EVENTS } from '../src/game/events.js';
 import { makeHeadlessGame, testMap } from './helpers/headlessGame.js';
 
-test('the game event inventory matches the documented contract events', () => {
+test('source emitters match the live events in the documented contract', () => {
   const contracts = readFileSync(new URL('../docs/CONTRACTS.md', import.meta.url), 'utf8');
   const section = contracts.split('## Events')[1].split('## Mission')[0];
-  const documented = [...section.matchAll(/^\| \x60([a-z-]+)\x60 \|/gm)].map(([, name]) => name);
+  const rows = [...section.matchAll(/^\| \x60([a-z-]+)\x60 \| (.*)$/gm)];
+  const documented = rows.map(([, name]) => name);
+  const live = rows.filter(([, , details]) => !details.includes('| Planned')).map(([, name]) => name);
+  const root = fileURLToPath(new URL('../src/', import.meta.url));
+  const sources = readdirSync(root, { recursive: true }).filter(path => path.endsWith('.js'));
+  const emitted = new Set();
+  for (const path of sources) {
+    const source = readFileSync(join(root, path), 'utf8');
+    for (const [, argument] of source.matchAll(/\.emit\(\s*([^,\r\n]+),/g)) {
+      const literal = argument.match(/^['"]([a-z-]+)['"]$/);
+      assert.ok(literal, `Nonliteral event in ${path}: ${argument}`);
+      emitted.add(literal[1]);
+    }
+  }
   assert.deepEqual(Object.values(EVENTS).sort(), documented.sort());
+  assert.deepEqual([...emitted].sort(), live.sort());
 });
 
 test('live death producers emit the actor kind exactly once per death', () => {

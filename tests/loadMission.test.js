@@ -35,3 +35,16 @@ test('the graybox rescue loads with two insertions and both required objectives'
   assert.equal(deploymentBlock(mission), null);
   assert.match(deploymentBlock(loadMission('nightingale')), /map cannot be built/);
 });
+
+test('every rescue objective names a hostage-role spawn', () => {
+  for (const id of Object.keys(missions)) {
+    const mission = loadMission(id);
+    for (const objective of mission.objectives.filter(entry => entry.type === 'rescue')) {
+      assert.equal(mission.civilianSpawns.find(spawn => spawn.id === objective.target)?.role, 'hostage', id);
+    }
+  }
+  assert.match(deploymentBlock(loadMission('nightingale')), /map cannot be built/i);
+  const lullaby = loadMission('lullaby');
+  assert.match(deploymentBlock(lullaby, { [lullaby.mapId]: {} }), /capturing a target is planned/i);
+});
+
