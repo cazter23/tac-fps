@@ -5,6 +5,7 @@ export const game = {
   startMap: 'graybox',     // map loaded when no mission picks one (M1)
   killPlaneY: -5,         // falling below the map ends the attempt (metres)
   seed: 1,                 // simulation RNG seed (recoil jitter etc.)
-  devMission: 'graybox-dev',   // direct-play mission until the operations hub is live
+  devMission: 'graybox-dev',   // fallback for direct play
+  deploymentKey: 'tac-fps-deployment',
   extraction: { radius: 4, heightTolerance: 1 },
 };

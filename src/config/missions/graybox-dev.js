@@ -2,20 +2,21 @@
 // { x, y, z, wait?, yaw? } points: wait = seconds to stand there, yaw = facing while waiting.
 export const grayboxDev = {
   id: 'graybox-dev',
-  name: 'Graybox Hostage Rescue',
+  name: 'Graybox Rescue',
   mapId: 'graybox',
   difficulty: 1,
   timeOfDay: 'night',
   environment: 'Graybox compound',
   briefingText: 'Find the hostage in house B and escort them to the south gate extraction zone.',
+  resultTitles: { success: 'Hostage extracted', failed: 'Operation failed', 'hostage-dead': 'Hostage lost', 'player-dead': 'You died' },
   objectives: [
     {
-      id: 'rescue-hostage', type: 'rescue', target: 'hostage-1', optional: false, state: 'pending',
+      id: 'rescue-hostage', label: 'Rescue hostage', type: 'rescue', target: 'hostage-1', optional: false, state: 'pending',
       completeOn: { event: 'entity-reached', entity: 'hostage-1', zone: 'extraction' },
       failOn: { event: 'entity-died', entity: 'hostage-1' },
     },
     {
-      id: 'extract', type: 'extract', target: 'player', optional: false, state: 'pending',
+      id: 'extract', label: 'Reach extraction together', type: 'extract', target: 'player', optional: false, state: 'pending',
       completeOn: { event: 'entity-reached', entity: 'player', zone: 'extraction' },
       failOn: { event: 'entity-died', entity: 'player' },
     },
@@ -67,6 +68,6 @@ export const grayboxDev = {
     { id: 'gate', name: 'South gate', position: { x: 0, y: 0, z: 34 }, yaw: 0, exposure: 'high' },
     { id: 'east', name: 'East breach', position: { x: 27, y: 0, z: -10 }, yaw: Math.PI / 2, exposure: 'low' },
   ],
-  extractionPoint: { position: { x: 0, y: 0, z: 34 } },
+  extractionPoint: { name: 'South gate extraction', position: { x: 0, y: 0, z: 34 } },
   intel: { estimatedEnemies: '4', notes: 'The hostage is in house B. A civilian is in the same room.' },
 };

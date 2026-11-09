@@ -73,13 +73,13 @@ export function createInput(initialBindings) {
       lookX = 0;
       lookY = 0;
     },
-    attach(target) {
-      target.addEventListener('keydown', onKeyDown);
-      target.addEventListener('keyup', onKeyUp);
-      target.addEventListener('mousedown', onMouseDown);
-      target.addEventListener('mouseup', onMouseUp);
-      target.addEventListener('mousemove', onMouseMove);
-      target.addEventListener('blur', () => input.releaseAll());
+    attach(target, options) {
+      target.addEventListener('keydown', onKeyDown, options);
+      target.addEventListener('keyup', onKeyUp, options);
+      target.addEventListener('mousedown', onMouseDown, options);
+      target.addEventListener('mouseup', onMouseUp, options);
+      target.addEventListener('mousemove', onMouseMove, options);
+      target.addEventListener('blur', () => input.releaseAll(), options);
     },
   };
   return input;

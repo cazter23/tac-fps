@@ -4,23 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
-    <title>Tac FPS · Operations Preview</title>
+    <title>Tac FPS · Operations</title>
     <link rel="stylesheet" href="./operations.css">
   </head>
   <body>
     <header class="topbar">
       <div class="shell">
         <span class="wordmark">TAC<span> / </span>FPS</span>
-        <nav class="preview-nav" aria-label="Preview">
-          <span class="preview-label">Sample data · UI preview</span>
+        <nav class="preview-nav" aria-label="Operations">
+          <span class="preview-label" id="operations-mode">Operations room</span>
           <a class="topbar-link" href="./settings.html">Settings</a>
         </nav>
       </div>
     </header>
     <main id="operations" class="shell"></main>
     <script type="module">
-      import { mountPreview } from './preview.js';
-      mountPreview(document.querySelector('#operations'));
+      const root = document.querySelector('#operations');
+      if (import.meta.env.DEV && new URLSearchParams(location.search).has('preview')) {
+        document.querySelector('#operations-mode').textContent = 'Sample data · UI preview';
+        document.querySelector('.topbar-link').hidden = true;
+        void import('./preview.js').then(({ mountPreview }) => mountPreview(root));
+      } else {
+        void import('./operations.js').then(({ mountOperations }) => mountOperations(root));
+      }
     </script>
   </body>
 </html>

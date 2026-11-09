@@ -9,6 +9,13 @@ export const contractRules = {
   highTrustCorporateIntelQuality: 'reliable',
 };
 
+export const operationsSeeds = { boardSeed: 12, intelSeed: 37 };
+
+export const grayboxOffer = {
+  id: 'graybox-rescue', missionId: 'graybox-dev', client: 'Office of Overseas Relief',
+  faction: 'government', pay: { base: 500 },
+};
+
 export const contractPool = [
   {
     id: 'nightingale-offer', missionId: 'nightingale', client: 'Office of Overseas Relief',

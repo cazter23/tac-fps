@@ -169,6 +169,20 @@ finalized alongside the content that uses it.
 
 See [stealth](design/stealth.md) and [narrative](design/narrative.md).
 
+## Deployment
+
+The operations page saves a tab-scoped deployment in session storage. It contains
+`id`, `contract` (including its ID and resolved terms), `missionId`, `insertionId`,
+`loadout` (validated by the hub), `briefing`, and `truth`. The game adds `result`
+once using frozen terminal stats and the actual `consumablesUsed` counts. Only the
+hub settles the result. The profile store writes the invoice receipt keyed by
+deployment ID in the same write as the profile award, so retrying or reloading the
+debrief does not pay twice. Receipt metadata is internal to local storage.
+
+Deployable missions may define `resultTitles` by outcome or failure reason,
+`extractionPoint.name`, and `label` on each objective. The game uses the mission's
+`name` and `briefingText` in the play overlay.
+
 ## Contract
 
 The board offers a contract for a Mission. The client name is
