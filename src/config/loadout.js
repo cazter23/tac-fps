@@ -6,3 +6,5 @@ export const loadoutConfig = {
     'pistol-basic': { slot: 'secondary', loadoutCost: 1 },
   },
 };
+
+export const starterLoadout = { primary: 'rifle-basic', secondary: 'pistol-basic', gadgets: [] };

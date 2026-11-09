@@ -8,19 +8,26 @@ import { damp } from '../core/math.js';
 import { loadModel } from '../assets/models.js';
 
 export function createViewModel(camera, game, render, assets) {
+  const views = Object.values(game.weapons).filter(Boolean)
+    .map(weapon => createWeaponView(camera, game, render, assets, weapon));
+  return { update: dt => views.forEach(view => view.update(dt)) };
+}
+
+function createWeaponView(camera, game, render, assets, weapon) {
   const cfg = render.viewModel;
   const flashCfg = render.muzzleFlash;
-  const weaponId = game.weapon.def.id;
+  const weaponId = weapon.def.id;
   const fit = assets.weapons[weaponId];
 
+  const size = fit?.standInSize ?? cfg.size;
   const group = new THREE.Group();
   const standIn = new THREE.Mesh(
-    new THREE.BoxGeometry(cfg.size.x, cfg.size.y, cfg.size.z),
+    new THREE.BoxGeometry(size.x, size.y, size.z),
     new THREE.MeshLambertMaterial({ color: cfg.color }),
   );
   group.add(standIn);
   const flash = new THREE.PointLight(flashCfg.color, 0, flashCfg.distance);
-  flash.position.set(0, 0, -cfg.size.z / 2 - 0.05);
+  flash.position.set(fit?.muzzle.x ?? 0, fit?.muzzle.y ?? 0, fit?.muzzle.z ?? -size.z / 2);
   group.add(flash);
   camera.add(group);
 
@@ -49,7 +56,8 @@ export function createViewModel(camera, game, render, assets) {
   let kick = 0;
   let dip = 0;
   let flashLeft = 0;
-  game.events.on('shot-fired', () => {
+  game.events.on('shot-fired', ({ weaponId: fired }) => {
+    if (fired !== weaponId || game.weapon !== weapon) return;
     kick = cfg.kickBack;
     flashLeft = flashCfg.seconds;
   });
@@ -57,7 +65,12 @@ export function createViewModel(camera, game, render, assets) {
   return {
     update(dt) {
       kick = damp(kick, 0, cfg.kickRecover, dt);
-      dip = damp(dip, game.weapon.reloading() ? cfg.reloadDip : 0, cfg.dipRate, dt);
+      group.visible = game.weapon === weapon;
+      if (!group.visible) {
+        dip = 0;
+        flashLeft = 0;
+      }
+      dip = damp(dip, weapon.reloading() ? cfg.reloadDip : 0, cfg.dipRate, dt);
       group.position.set(cfg.offset.x, cfg.offset.y - dip, cfg.offset.z + kick);
       flash.intensity = flashLeft > 0 ? flashCfg.intensity : 0;
       flashLeft -= dt;

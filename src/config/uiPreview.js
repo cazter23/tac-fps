@@ -1,8 +1,4 @@
-export const previewLoadout = {
-  primary: 'rifle-basic',
-  secondary: 'pistol-basic',
-  gadgets: [],
-};
+export { starterLoadout as previewLoadout } from './loadout.js';
 
 export const hudPreview = {
   stepMs: 2200,
