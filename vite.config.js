@@ -2,13 +2,14 @@ import { fileURLToPath } from 'node:url';
 
 // Build the game and standalone UI previews as separate HTML entries.
 export default {
-  optimizeDeps: { entries: ['index.html', 'src/ui/index.html', 'src/ui/hud-demo.html'] },
+  optimizeDeps: { entries: ['index.html', 'src/ui/index.html', 'src/ui/hud-demo.html', 'src/ui/settings.html'] },
   build: {
     rollupOptions: {
       input: {
         game: fileURLToPath(new URL('./index.html', import.meta.url)),
         operations: fileURLToPath(new URL('./src/ui/index.html', import.meta.url)),
         hud: fileURLToPath(new URL('./src/ui/hud-demo.html', import.meta.url)),
+        settings: fileURLToPath(new URL('./src/ui/settings.html', import.meta.url)),
       },
     },
   },
