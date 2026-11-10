@@ -154,6 +154,8 @@ export function mountHub(root, {
       }, 'button secondary'),
     ), false);
   } else {
-    show(createDesk(1, () => openBoard()), false);
+    show(createDesk(1, destination => {
+      if (destination === 'laptop') openBoard();
+    }), false);
   }
 }
