@@ -69,7 +69,7 @@ The other guard and takedown producers are scheduled for later milestones. Entit
 | `checkin-missed` | `{ entity }` | Planned. The scheduled radio check-in passes without a response from this guard. |
 | `investigation-ended` | `{ entity, foundCause, position? }` | Guard `entity` finishes investigating. Set `foundCause` to false when the guard failed to find the cause. |
 | `player-sight-lost` | `{ entity, position? }` | This guard loses sight of the player after a glimpse or confirmed contact. Position is the last seen point. |
-| `unsuppressed-shot-reacted` | `{ entity, position? }` | This guard reacts to an unsuppressed gunshot. Position is the sound origin. Emit on the guard reaction. |
+| `unsuppressed-shot-reacted` | `{ entity, position? }` | This guard reacts to an unsuppressed gunshot. Position is the sound origin. The live game emits it when the heard shot starts a call-in. |
 | `callin-started` | `{ entity }` | This guard starts an interruptible radio call. |
 | `callin-interrupted` | `{ entity }` | This guard's active call is stopped before it finishes. |
 | `callin-completed` | `{ entity, position? }` | This guard finishes its active call alive and uninterrupted. `position` is the reported origin. |

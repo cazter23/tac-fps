@@ -13,7 +13,7 @@ gets a readable warning before a guard commits and shoots.
   investigated without finding the cause, or a guard who glimpsed you and lost you. Guards search,
   patrols tighten. **Decays back to Unaware** after a quiet cooldown.
 - **Alarm.** Triggered by a guard who sees you and **calls it in** (a 1-2s radio action —
-  killing/stopping him first prevents it), or an unsuppressed gunshot a guard reacts to. Guards
+  killing/stopping him first prevents it), or by a surviving guard reporting an unsuppressed shot. Guards
   converge, reinforcements arrive on a timer, mission consequences fire. Does not decay.
 
 **Mission data (`alertRules`) defines the consequences.** Alarm can start a hostage execution timer,
@@ -89,18 +89,26 @@ already shows the spotting state through its debug coloring. The awareness miles
 adds the player-facing cue and barks. For graybox playtests, raise
 `reactionSeconds` in [config/enemies.js](../../src/config/enemies.js) or use F4 god mode.
 
-Live hearing checks distance. It distinguishes quiet door swings, kicks, and
-suppressed fire, with a 5 m suppressed-shot radius in config. Ambient masking and
-wall and door muffling are planned. Frightened civilians cower. Civilian deaths
-forfeit the clean bonus and cost contract pay and faction trust at settlement.
+Live hearing checks distance. Unsuppressed fire carries 60 m and suppressed fire
+carries 5 m. Crouch-walking is quieter than a normal walk, and slow-walking is
+quieter still. Nearby bullet impacts and visible ally deaths turn guards toward
+the muzzle. A surviving guard who hears an unsuppressed shot can report it after
+1.5 seconds. A hit interrupts the call. Ambient masking and muffling are planned.
 
-The [compound alert system](../../src/stealth/alert.js) handles all three tiers,
-the Suspicious cooldown, and mission rule scheduling. The live runner reports peak
-alert to the debrief and current alert to the HUD. Guards search on Suspicious
-and converge on last known positions on Alarm. The graybox schedules east-breach
-reinforcements on Alarm. The game reports sight loss, investigation outcomes and
-guard reactions to unsuppressed fire. Bodies, check-ins, call-ins, takedowns and
-awareness barks are planned.
+The [compound alert system](../../src/stealth/alert.js) assigns nearby guards
+to spread out and investigate on Suspicious. Other guards stay on their posts or
+routes at heightened readiness. Guards continue hearing during assignments and
+return to their duties after the response. On Alarm the nearest two hunt the
+last known position while others hold near the objective. Reinforcements join the
+hunt. A last known position expires after 12 seconds. Graybox's handler warns
+the player three seconds before east-breach reinforcements arrive. Peak alert
+appears in the debrief, and the result screen identifies the source of player
+deaths. Full radio behavior, body discovery, check-ins, takedowns and awareness
+barks are planned.
+
+Armed guards carry a visible rifle. Cowering civilians raise their hands and the
+hostage retains an orange outfit. Guard-caused civilian deaths appear in the
+debrief as collateral. Player-caused civilian deaths cost pay and faction trust.
 
 Contract settlement pays 25% of base for a successful `ghost` run with peak
 alert below Alarm. A successful `strictGhost` run that stays Unaware earns 40%

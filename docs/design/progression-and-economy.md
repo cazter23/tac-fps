@@ -92,7 +92,9 @@ The v4 profile saves faction trust, per-unit stock, individual intel receipts, e
 losses, and career stats alongside balance, ownership, and completed missions. Existing
 v3 intel purchases migrate to four receipts with their original disclosures and total cost. The operations
 room gates offers on distinct clean clears and faction trust. Its Graybox Rescue
-debrief settles the live contract and records trust and career changes. Gadgets and
+debrief settles the live contract and records trust and career changes. It lists
+player-caused civilian casualties separately from guard-caused collateral. Only
+player-caused civilian casualties affect settlement. Gadgets and
 perks can still be awarded by milestones. Weighted reputation, the faction
 tradecraft catalog, and per-mission perk slots remain planned.
 

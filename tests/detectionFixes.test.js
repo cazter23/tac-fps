@@ -322,6 +322,14 @@ test('the death recap identifies the guard or reinforcement whose real shot kill
   }
 });
 
+test('the death recap identifies a fall out of bounds', () => {
+  const g = scenario([]);
+  g.player.pos.y = g.config.game.killPlaneY - 1;
+  step(g);
+  assert.equal(g.missionRunner.failureReason, 'player-dead');
+  assert.equal(g.missionRunner.deathSource, 'out-of-bounds');
+});
+
 test('the live views show a guard rifle and raised hands only on cowering civilians', () => {
   const g = scenario([guard('sentry', 4, -8)], { configure: mission => {
     mission.civilianSpawns = [
