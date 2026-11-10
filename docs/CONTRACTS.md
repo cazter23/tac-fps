@@ -449,7 +449,7 @@ publish the playback cue through `shot-fired`. `shot-resolved` produces the matc
 hearing event with `source: 'player'` after damage. A hit interrupts an active call,
 and a guard whose call was interrupted cannot restart it from that round. Escorted hostages emit footstep events with their own ID as
 the source. Their configured loudness multiplier applies to every gait. They follow
-the player's measured grounded speed and retain the last moving pace while catching
+the player's measured grounded speed and retain a steady pace sample while catching
 up after the player stops. A lagging escort uses the configured hurry cap and additional
 loudness multiplier.
 

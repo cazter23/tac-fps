@@ -30,7 +30,10 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
   function update(hostage, player, slow, dt) {
     const escort = routes.get(hostage);
     const gait = footstepPace(player, slow);
-    if (player.onGround && !player.vault && player.speed >= audio.footstepMinSpeed) {
+    const { walkSpeed, slowWalkSpeed, crouchSpeedScale } = player.stats.move;
+    const stancePace = (slow ? slowWalkSpeed : walkSpeed) * (player.crouched ? crouchSpeedScale : 1);
+    const moving = player.onGround && !player.vault && player.speed >= audio.footstepMinSpeed;
+    if (moving && (player.speed >= stancePace * tuning.paceSampleMinFraction || escort.playerPace?.gait !== gait)) {
       escort.playerPace = { speed: player.speed, gait };
     }
     const pos = hostage.position;
@@ -58,11 +61,9 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
     const dx = waypoint.x - pos.x;
     const dz = waypoint.z - pos.z;
     const distance = Math.hypot(dx, dz);
-    const { walkSpeed, slowWalkSpeed, crouchSpeedScale } = player.stats.move;
     const hurrying = Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z) >
       tuning.followDistance + tuning.catchUpMargin;
-    const stancePace = (slow ? slowWalkSpeed : walkSpeed) * (player.crouched ? crouchSpeedScale : 1);
-    const basePace = escort.playerPace?.speed ?? stancePace;
+    const basePace = moving ? player.speed : escort.playerPace?.speed ?? stancePace;
     const pace = hurrying ? Math.min(basePace * tuning.catchUpPaceScale, walkSpeed * tuning.catchUpWalkCap) : basePace;
     const step = Math.min(pace * dt, distance - (direct ? standoff : 0));
     if (step <= 0) return;
@@ -92,7 +93,7 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
     escort.walked += walked;
     if (escort.walked < audio.footstepStride) return;
     escort.walked -= audio.footstepStride;
-    const stepPace = escort.playerPace?.gait ?? gait;
+    const stepPace = moving ? gait : escort.playerPace?.gait ?? gait;
     events.emit('sound', {
       position: { ...pos },
       loudness: audio.loudness.footstep * audio.hostageFootstepLoudnessScale * footstepScale(audio, stepPace) * (hurrying ? audio.hostageHurryLoudnessScale : 1),

@@ -72,6 +72,7 @@ export const enemies = {
   },
 
   hostageEscort: {
+    paceSampleMinFraction: 0.8, // disregard clipped steps when remembering a stopped player's pace
     catchUpMargin: 1.5,
     catchUpPaceScale: 1.75,
     catchUpWalkCap: 1.35,
