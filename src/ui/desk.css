@@ -1,0 +1,46 @@
+.desk {
+  --night: #151d24;
+  --slate: #25303a;
+  --gunmetal: #4c585d;
+  --olive: #697460;
+  --lamplight: #f0c180;
+  --paper: #e9e2d2;
+  min-block-size: calc(100svh - var(--operations-bar));
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .75rem;
+  background: var(--night);
+  color: var(--paper);
+}
+
+#operations:has(> .desk) { width: 100%; }
+
+.desk-room {
+  position: relative;
+  inline-size: min(100vw, calc((100svh - var(--operations-bar)) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: var(--slate);
+}
+
+.desk-placeholder, .desk-placeholder svg, .desk-art {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.desk-art {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+
+.desk-art[hidden] { display: none; }
+
+.desk-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

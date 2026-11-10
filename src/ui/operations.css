@@ -3,6 +3,7 @@
   font-family: system-ui, sans-serif;
   color: #e4eae6;
   background: #101513;
+  --operations-bar: 3.75rem;
   --panel: #18201d;
   --line: #3b4b44;
   --muted: #acbbb3;
@@ -32,7 +33,7 @@ button, select, input { font: inherit; }
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  min-height: 3.75rem;
+  min-height: var(--operations-bar);
 }
 
 .wordmark, .preview-label, .kicker, dt, .status, .result {
