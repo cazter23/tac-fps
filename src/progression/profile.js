@@ -1,5 +1,6 @@
 import { progression } from '../config/progression.js';
 import { currencyFor } from './currency.js';
+import { normalizeDeskRecords } from './deskRecords.js';
 import { normalizeCareer, recordCareerRun } from './codename.js';
 import { normalizeFactionTrust } from './factions.js';
 import { migrateLegacyIntel } from './intel.js';
@@ -58,6 +59,7 @@ function normalizeProfile(saved, defaults, { strict = false } = {}) {
     factionTrust: normalizeFactionTrust(saved.factionTrust, strict),
     currency: validCurrency ? currency : defaults.currency,
     ...normalizeInventory(saved, validGear ? unlockedGear : defaults.unlockedGear, strict),
+    ...normalizeDeskRecords(saved, strict),
     career: normalizeCareer(saved.career, strict),
     unlockedPerks: validPerks ? unlockedPerks : defaults.unlockedPerks,
     completedOps: ops,

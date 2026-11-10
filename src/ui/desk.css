@@ -75,6 +75,37 @@
   .desk-hotspot span { opacity: 1; font-size: clamp(.625rem, 2.5vw, .875rem); }
 }
 
+.desk-file > * + * { margin-block-start: 1rem; }
+
+.desk-file-list { display: grid; gap: .85rem; }
+.desk-file-list > li + li { border-block-start: 1px solid var(--line); padding-block-start: .85rem; }
+.desk-record > * + * { margin-block-start: .35rem; }
+
+.faction-regions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .65rem;
+  background: #222c32;
+  padding: .65rem;
+}
+
+.faction-region {
+  display: grid;
+  align-content: end;
+  gap: .25rem;
+  min-block-size: 7rem;
+  padding: .7rem;
+  color: #f0eee1;
+  background: linear-gradient(to top, var(--faction-ink) var(--standing), #333d40 var(--standing));
+  border: 1px solid #728078;
+  border-radius: .25rem;
+}
+
+.faction-region[data-faction="government"] { --faction-ink: #4a6255; }
+.faction-region[data-faction="corporate"] { --faction-ink: #465e71; }
+.faction-region[data-faction="underworld"] { --faction-ink: #655844; }
+.faction-region span { font-size: .875rem; }
+
 .desk-title {
   position: absolute;
   inline-size: 1px;

@@ -39,10 +39,11 @@ function catalogDetails(name, description, note) {
   );
 }
 
-export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack, onBuy, onDeploy }) {
+export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack, onBuy, onDeploy, onSave }) {
+  const limits = mission ?? { difficulty: state.tierUnlocked };
   const form = element('form');
   const owned = new Set(state.unlockedGear);
-  const restricted = new Set(mission.restrictedGear);
+  const restricted = new Set(mission?.restrictedGear);
   const primary = weaponSelect('Primary weapon', 'primary', loadout.primary, owned, restricted);
   const secondary = weaponSelect('Secondary weapon', 'secondary', loadout.secondary, owned, restricted);
   const gearRows = [];
@@ -151,7 +152,7 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
     }
   }
 
-  const submit = element('button', { className: 'button', text: 'Deploy' });
+  const submit = element('button', { className: 'button', text: mission ? 'Deploy' : 'Save default kit' });
   submit.type = 'submit';
   const issues = element('ul', { className: 'loadout-issues' });
   issues.id = 'loadout-issues';
@@ -166,7 +167,7 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
   }
 
   function updateValidation(selection = currentLoadout()) {
-    const { errors, cost, budget, gadgetsUsed, gadgetSlots } = validateLoadout(selection, state, mission);
+    const { errors, cost, budget, gadgetsUsed, gadgetSlots } = validateLoadout(selection, state, limits);
     refreshGear(gadgetsUsed, gadgetSlots);
     counter.textContent = `${gadgetsUsed} / ${gadgetSlots ?? '—'} gadget slots · ${cost} / ${budget ?? '—'} equipment points`;
     issues.replaceChildren(...errors.map(text => element('li', { text })));
@@ -175,7 +176,7 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
   }
 
   const insertion = element('select');
-  for (const point of mission.insertionPoints) {
+  for (const point of mission?.insertionPoints ?? []) {
     const option = element('option', { text: point.name });
     option.value = point.id;
     insertion.append(option);
@@ -183,14 +184,25 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
   const insertionField = element('label', { className: 'weapon-field' }, 'Insertion', insertion);
   form.append(element('div', { className: 'briefing-layout' },
     element('fieldset', { className: 'panel' },
-      element('legend', { text: 'Weapons and insertion' }), primary.field, secondary.field, insertionField),
+      element('legend', { text: mission ? 'Weapons and insertion' : 'Weapons' }),
+      primary.field, secondary.field, ...(mission ? [insertionField] : [])),
     gadgets,
-  ), ...(outcomes ? [simulation] : []), issues, actions(button('Back to briefing', onBack, 'button secondary'), submit));
+  ), ...(outcomes ? [simulation] : []), issues,
+  actions(button(mission ? 'Back to briefing' : 'Back to desk', onBack, 'button secondary'), submit));
   form.addEventListener('change', () => updateValidation());
   form.addEventListener('submit', event => {
     event.preventDefault();
     const selection = currentLoadout();
     if (!updateValidation(selection)) return;
+    if (!mission) {
+      try {
+        onSave(selection);
+        purchaseStatus.textContent = 'Default kit saved.';
+      } catch {
+        purchaseStatus.textContent = 'Could not save the kit. Try again.';
+      }
+      return;
+    }
     const consumablesUsed = Object.fromEntries([...usage]
       .map(([id, use]) => [id, use.input.valueAsNumber]).filter(([, count]) => count > 0));
     onDeploy(selection, { insertionId: insertion.value, outcome: outcome.value, consumablesUsed });
@@ -205,7 +217,9 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
       );
     })),
   );
-  return screen(`Equipment / ${mission.id}`, 'Configure loadout', 'Choose the equipment to carry into the operation.',
-    details([['Operation', mission.name]]), form, perks,
-  );
+  return mission
+    ? screen(`Equipment / ${mission.id}`, 'Configure loadout', 'Choose the equipment to carry into the operation.',
+      details([['Operation', mission.name]]), form, perks)
+    : screen('Locker', 'Armory', 'Buy and restock gear, or save the default kit for your next briefing.',
+      form, perks);
 }
