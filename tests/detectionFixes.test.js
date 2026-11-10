@@ -70,6 +70,18 @@ for (const { label, health, alive } of [
   });
 }
 
+test('a surviving guard can start his first call after a nonlethal shot', () => {
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.health = 150;
+  cfg.enemies.guard.vision.range = 0;
+  const g = scenario([guard('sentry', 0, -10)], { cfg });
+  fire(g);
+  assert.equal(g.enemies.list[0].health, 50);
+  assert.equal(g.missionRunner.alertLevel, 'unaware');
+  run(g, cfg.enemies.guard.hearing.callinSeconds);
+  assert.equal(g.missionRunner.alertLevel, 'alarm');
+});
+
 test('a suppressed impact nearby turns an out-of-earshot guard toward the muzzle', () => {
   const map = testMap({ walls: [{ x1: -1, z1: -15, x2: 1, z2: -15, height: 3, thickness: 0.2 }] });
   const cfg = structuredClone(config);

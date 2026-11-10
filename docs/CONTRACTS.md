@@ -447,7 +447,7 @@ The optional surface, pace, and opening speed fields affect playback. The audio 
 uses the radius to recognize legacy slow-walk events when pace is absent. Player weapons
 publish the playback cue through `shot-fired`. `shot-resolved` produces the matching
 hearing event with `source: 'player'` after damage. A hit interrupts an active call,
-and the struck guard cannot start a call from that round. Escorted hostages emit footstep events with their own ID as
+and a guard whose call was interrupted cannot restart it from that round. Escorted hostages emit footstep events with their own ID as
 the source. Their configured loudness multiplier applies to every gait. They follow
 the player's measured grounded speed and retain the last moving pace while catching
 up after the player stops. A lagging escort uses the configured hurry cap and additional

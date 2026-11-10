@@ -23,6 +23,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
   let assignedHunt;
   let assignedObjective;
   let ordersDirty = true;
+  let interruptedCallFor;
   const tuning = defs.compoundResponse;
   const objective = mission?.objectives?.find(o => !o.optional && o.target !== 'player' && o.type !== 'extract');
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -53,7 +54,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
             x: center.x + spread * Math.cos(angle), y: center.y, z: center.z + spread * Math.sin(angle),
           };
           if (claimed.some(point => distance(point, candidate) < tuning.searchSpacing)) continue;
-          if (nav && (!nav.isFree(candidate.x, candidate.z)
+          if (nav && (!nav.isFree(candidate.x, candidate.z, candidate.y)
             || !nav.findPath(e.position, candidate, { snap: e.def.nav.patrolSnap, openDoors: !!doors }))) continue;
           goal = candidate;
           break;
@@ -222,6 +223,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
       assignedHunt = undefined;
       assignedObjective = undefined;
       ordersDirty = true;
+      interruptedCallFor = undefined;
     },
 
     alive: () => list.filter((e) => e.alive),
@@ -278,7 +280,8 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     for (const { enemyId, position } of hearers) {
       const e = list.find(guard => guard.id === enemyId);
       hearSound(e, position, sound.type === 'gunshot' && e.state !== 'alert');
-      if (sound.type === 'gunshot' && alertLevel !== 'alarm' && sound.hitActorId !== enemyId && !e.callin) {
+      const interruptedByThisShot = sound.hitActorId === enemyId && interruptedCallFor === enemyId;
+      if (sound.type === 'gunshot' && alertLevel !== 'alarm' && !interruptedByThisShot && !e.callin) {
         e.callin = { secondsLeft: e.def.hearing.callinSeconds, position: { ...position } };
         events.emit('unsuppressed-shot-reacted', { entity: enemyId, position });
         events.emit('callin-started', { entity: enemyId });
@@ -303,7 +306,8 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
   events.on('actor-hit', ({ actorId, damage }) => {
     const e = list.find((x) => x.id === actorId);
     if (!e?.alive) return;
-    if (damage > 0) interruptCall(e);
+    interruptedCallFor = damage > 0 && e.callin ? e.id : undefined;
+    if (interruptedCallFor) interruptCall(e);
     if (e.takeDamage(damage)) {
       ordersDirty = true;
       events.emit('entity-died', { entity: e.id, kind: 'enemy' });
