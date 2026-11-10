@@ -144,6 +144,10 @@ building until the last phase's playtest says it's fun.
 | **6. Content** | Brainstorm contract-tier scaling → Proxy (research facility), Ledger (warehouse), Lullaby (residential) plus narrative fields; more tier-2 missions | Around eight standalone contracts across four environments |
 | **7. The long game** | World specifics, the ending, tier-3 faction arcs, soldiers v2 | Optional; the game is complete without it |
 
+**The art pass is split in three** (owner decision 2026-11-09): a **mood pass** right after phase
+2's branches merge (task 011: night lighting, materials, props, flashlights, NVG), **characters and
+first-person arms** after the awareness meter (task 003), and **environment kits** with content.
+
 **Two visual pieces come early**, because they're cheap and nothing will change under them:
 real gun models (task 009, any time after integration lands) and the hub art (generated with
 Gemini before its subscription ends around 2026-11-13; prompts in `docs/art/hub-art-prompts.md`).
