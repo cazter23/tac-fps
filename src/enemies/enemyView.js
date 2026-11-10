@@ -27,7 +27,7 @@ export function createEnemyView(scene, game) {
   const headGeo = new THREE.SphereGeometry(0.17, 10, 8);
   const rifle = game.config.render.guardRifle;
   const gunGeometries = rifle.parts.map(({ size }) => new THREE.BoxGeometry(...size));
-  const gunMat = new THREE.MeshLambertMaterial({ color: rifle.color });
+  const gunMat = new THREE.MeshLambertMaterial({ color: rifle.color, emissive: rifle.emissive });
   const headMat = new THREE.MeshLambertMaterial({ color: 0x8a7a66 });
   const tracerMat = new THREE.LineBasicMaterial({ color: 0xffd27a });
 

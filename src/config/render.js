@@ -27,9 +27,10 @@ export const render = {
     hostage: 0xe3a45e,
   },
   guardRifle: {
-    color: 0x697482,
+    color: 0x8492a2,
+    emissive: 0x111721,
     offset: [0.23, 1.27, -0.33],
-    readyYaw: 0.8,
+    readyYaw: -0.95,
     muzzleZ: -0.69,
     parts: [
       { size: [0.15, 0.16, 0.43], offset: [0, 0, 0] },          // receiver
