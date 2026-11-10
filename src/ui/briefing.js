@@ -1,4 +1,6 @@
 import { intelPackages } from '../config/intel.js';
+import { maps } from '../config/maps/index.js';
+import { missionPlan } from '../mapgraph/missionPlan.js';
 import { actions, button, details, element, screen } from './dom.js';
 import { patrolDetails } from './intelDetails.js';
 
@@ -33,6 +35,27 @@ function schematic(mission) {
       element('span', { text: site.exposure ? `${site.name} · ${site.exposure} exposure` : site.name }),
     ),
   ));
+  // A room-graph map has a real plan, one floor at a time. (Intel overlays come later.)
+  const plan = missionPlan(mission, maps);
+  if (plan) {
+    const view = element('div', { className: 'plan' });
+    const selector = element('select');
+    for (const { floor, label } of plan.floors) {
+      const option = element('option', { text: label });
+      option.value = String(floor);
+      selector.append(option);
+    }
+    const show = () => { view.innerHTML = plan.svg(Number(selector.value)); };
+    selector.addEventListener('change', show);
+    show();
+    return element('figure', { className: 'panel schematic' },
+      element('figcaption', { className: 'kicker', text: `${mission.mapId} / Floor plan` }),
+      element('label', { className: 'plan-floor' }, 'Floor', selector),
+      element('div', { className: 'map-frame plan-frame' }, view),
+      element('p', { className: 'muted plan-key', text: 'Green dot: insertion · Red square: extraction · Violet: stairs · Amber: door · Blue: window' }),
+      legend,
+    );
+  }
   return element('figure', { className: 'panel schematic' },
     element('figcaption', { className: 'kicker', text: `${mission.mapId} / Entry and extraction schematic` }),
     element('div', { className: 'map-frame' }, plot),

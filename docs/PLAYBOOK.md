@@ -140,9 +140,13 @@ building until the last phase's playtest says it's fun.
 | **2. Nightingale for real** | Brainstorm drone risk → MapGraph 3D builder (multi-floor, stairs) → drone recon phase → intel overlays on the briefing map | Nightingale is playable start to finish on its real map |
 | **3. Gear** | Operator slots (rig sets gadget slots), gunsmith, gadget use (flashbang, breaching charge, smoke), more weapons, armor and med kits (replacing the two-hit margin), NVGs | Two players can take the same mission with clearly different loadouts and play styles |
 | **4. Hub and progression** | Desk-scene hub (with AI art), faction perks, reputation, news ticker, intel archive, codename display | The between-missions loop feels like running a business |
-| **5. Look and feel** | The art pass: restyle the map builder's look (materials, trims, roofs, windows, props: crates, vehicles, generators), low-poly rigged characters with walk, aim and death animations (readable guards, civilians and hostages), lighting and fog pass, flashlights, NVG polish | A screenshot of Nightingale at night looks like a game, not a prototype; guards and civilians read at a glance |
+| **5. Look and feel** | The art pass: restyle the map builder's look (materials, trims, roofs, windows, props: crates, vehicles, generators), low-poly rigged characters with walk, aim and death animations (readable guards, civilians and hostages), rigged first-person arms with reload, switch and lean animations (replacing task 010's placeholder hands), lighting and fog pass, flashlights, NVG polish | A screenshot of Nightingale at night looks like a game, not a prototype; guards and civilians read at a glance |
 | **6. Content** | Brainstorm contract-tier scaling → Proxy (research facility), Ledger (warehouse), Lullaby (residential) plus narrative fields; more tier-2 missions | Around eight standalone contracts across four environments |
 | **7. The long game** | World specifics, the ending, tier-3 faction arcs, soldiers v2 | Optional; the game is complete without it |
+
+**The art pass is split in three** (owner decision 2026-11-09): a **mood pass** right after phase
+2's branches merge (task 011: night lighting, materials, props, flashlights, NVG), **characters and
+first-person arms** after the awareness meter (task 003), and **environment kits** with content.
 
 **Two visual pieces come early**, because they're cheap and nothing will change under them:
 real gun models (task 009, any time after integration lands) and the hub art (generated with

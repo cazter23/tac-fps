@@ -32,7 +32,7 @@ function missionAnchor(anchorId) {
 const nightingaleGuards = [
   { id: 'gate-guard', archetype: 'guard', ...missionAnchor('gate-post') },
   { id: 'yard-guard', archetype: 'guard', ...missionAnchor('yard-post') },
-  ...Array.from({ length: 7 }, (_, index) => {
+  ...Array.from({ length: 4 }, (_, index) => {
     const id = index + 1;
     const north = missionAnchor(`yard-lane-${id}-north`).position;
     const south = missionAnchor(`yard-lane-${id}-south`).position;
@@ -41,6 +41,21 @@ const nightingaleGuards = [
       patrolRoute: [{ ...north, wait: 4 }, { ...south, wait: 8 }],
     };
   }),
+  // PLACEHOLDER layout (task 004, owner decision 2026-11-09): three of the yard patrols moved
+  // indoors so the building can be played. One in the ground hall watching the front door, one in
+  // the holding room beside the hostage, one walking the west stairs between floors. This is NOT
+  // the mission's design; real guard placement and patrols replace it (and the yard lanes above,
+  // which are still a generated row).
+  { id: 'hall-guard', archetype: 'guard', ...missionAnchor('hall-post'), yaw: Math.PI },
+  { id: 'holding-guard', archetype: 'guard', ...missionAnchor('holding-post'), yaw: -Math.PI / 2 },
+  (() => {
+    const top = missionAnchor('west-stair-top').position;
+    const foot = missionAnchor('west-stair-foot').position;
+    return {
+      id: 'stair-patrol', archetype: 'guard', position: top,
+      patrolRoute: [{ ...top, wait: 6 }, { ...foot, wait: 6 }],
+    };
+  })(),
 ];
 
 const lullaby = previewMission(hvt, {
@@ -69,7 +84,24 @@ export const contractMissions = [
       { id: 'service', name: 'Service entrance', exposure: 'low', ...missionAnchor('service-approach') },
     ],
     extractionPoint: missionAnchor('extraction-approach'),
+    // The rescue template's objective, plus leaving together (as Graybox Rescue has).
+    objectives: [
+      { ...rescue.objectives[0], label: 'Rescue the aid worker' },
+      {
+        id: 'extract', label: 'Reach extraction together', type: 'extract', target: 'player', optional: false, state: 'pending',
+        completeOn: { event: 'entity-reached', entity: 'player', zone: 'extraction' },
+        failOn: { event: 'entity-died', entity: 'player' },
+      },
+    ],
+    resultTitles: { success: 'Aid worker extracted', failed: 'Operation failed', 'hostage-dead': 'Aid worker lost', 'player-dead': 'You died' },
     alertRules: [{ level: 'alarm', effect: 'reinforcements', delaySeconds: 30 }],
+    // The Alarm's reinforcements come in by the front gate (owner decision 2026-11-09).
+    reinforcementSpawns: {
+      'front-approach': [0, 2].map(offset => {
+        const { position } = missionAnchor('front-approach');
+        return { archetype: 'guard', position: { ...position, x: position.x + offset }, yaw: 0 };
+      }),
+    },
     briefingText: 'Recover an aid worker held by militia in a mountain compound.',
     floorPlanId: 'mountain-compound-survey', targetLocation: 'Main building basement',
   }),

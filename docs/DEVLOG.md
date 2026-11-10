@@ -13,6 +13,74 @@ Format:
 
 ---
 
+## 2026-11-09 — Task 004: MapGraph to 3D builder, Nightingale playable (Claude Code / Fable 5.2) — branch `mapgraph-builder`
+- Did:
+  1. `867dc57` Validator rule and east stairwell fix. `validateMap` rejects a door or opening that
+     faces a stair run without a landing or a body-width walkway, and warns on flights too steep to
+     walk at pace. Nightingale's east hall door moved to the stairhead, the holding-room door to the
+     foot, and the east run shortened by 0.5 m.
+  2. `11e8679` Checkpoint A. `world/graphWorld.js` builds a room graph into the same box world as
+     the legacy builder: floor slabs, stair steps with the floor cut open above, waist-high railings,
+     walls, roofs, cover, doors at each floor's height. `buildWorld` picks the builder by shape.
+     The player follows steps down without leaving the ground, the eye follows a flight's slope,
+     railings can be vaulted into the stairwell. The world view batches boxes per kind.
+  3. `4d9cfb7` Checkpoint B. `world/navGrid.js` has one grid layer per floor, linked by stairs.
+     Guards and the hostage follow the ground up and down steps. Arrival and door checks are
+     floor-aware. Open door leaves block navigation outside their own doorway.
+  4. `ebdee82` Checkpoint C. Nightingale deploys from the hub, with the extract objective, result
+     titles and Alarm reinforcements at the front approach. The briefing shows the room-graph plan
+     with a floor selector. The audio listener's floor follows the player's height.
+- Try it: `npm run dev`, open `/src/ui/index.html`, pick **Nightingale**, switch floors on the
+  briefing plan, deploy from either insertion. Main building is on the north side of the yard:
+  west door then north along the railing for the west stairs, or the south-east yard door for the
+  east stairs. Free the aid worker in the basement with F, leave by the other staircase, walk to the
+  green ring outside the north-east wall. Direct play: `/?mission=nightingale&insertion=service`.
+  F4 god, F6 clear guards, F3 readout with floor, F8 hop between map anchors.
+- Verified: 400 tests and the production build pass. Headless runs walk the mission by keys from
+  both insertions, down one staircase and up the other, to success. Chrome ran hub, briefing,
+  deploy, a scripted finish, debrief and reload. Stair numbers: west 16 steps, 0.20 m riser,
+  0.375 m tread, 28.1°; east 16 steps, 0.20 m, 0.3125 m, 32.6°. On the flights the player walks at
+  full pace, guards at 2.20 and 1.40 m/s (their investigate and patrol speeds), the hostage at
+  2.57 to 2.59 m/s.
+- Next: owner playtest of the full route by hand. Task 006 can build on the floor-aware
+  movement: `actions.sameLevel`, `groundFollow`, waypoints with `y` (CONTRACTS.md, "Navigation
+  across floors"). Real guard placement for Nightingale. Intel overlays on the briefing plan.
+- Half-finished / watch out:
+  - Hearing has NO occlusion between floors: it is plain 3D distance, so a basement shot reaches
+    the hall above unmuffled. This is the hook for the muffling work.
+  - The east stairhead is tight. Its hall door, opened from the hall, rests across the yard
+    doorway. Guards route through the hall and the player can close it with F.
+  - Ceilings and slab undersides render near-black under the current hemisphere light.
+  - A guard waiting at a stair foot can stand with a boot on the first step (0.2 m up).
+  - Real pointer-lock play, the audible mix and the generator level were not checked by hand.
+  - Raycasts loop over every box (207 on Nightingale). Fine now; a bigger map may want a grid.
+  - `.claude/launch.json` in this worktree has an uncommitted `mapgraph-dev` entry on port 5183,
+    because another dev server held 5173.
+- Decisions I made:
+  - Stair steepness is a validator warning, not an error: two existing fixtures use steep stairs.
+  - Railings are solid panels 0.9 m high (1.0 m hid a body on the stairs from a standing eye).
+    Vaulting one lowers you `vault.maxDrop` and you fall the rest (`vault.railMaxDrop`).
+  - The floor above a flight is cut only where a standing body needs headroom, so the lowest
+    steps stay roofed over.
+  - MapGraph maps draw the 1 m grid on open ground only. Flat terrain extends 12 m past the map.
+  - Cover authored `standable: false` can never be climbed onto.
+  - Guards and the hostage never drop off ledges or vault. Windows stay player-only.
+  - Three stairwell door hinges flipped (`main-west-entry`, `main-hall-west`, `holding-east`) so an
+    open leaf does not lie across the way to the stairs.
+  - The hostage's "wait clear of a shut door" rule now only applies when it walks at the door.
+  - PLACEHOLDER guard layout (owner request): three of the seven generated yard patrols moved
+    indoors (ground hall, holding room, a patrol on the west stairs). Four yard lanes remain a
+    generated row. Not mission design.
+  - Reinforcements arrive at `front-approach` (owner approved). Kill plane is 5 m below the lowest floor.
+  - Tests edited: `liveMission.test.js` and `loadMission.test.js` pinned Nightingale as
+    unbuildable and now check Proxy; `nightingale.test.js` follows the new guard layout.
+- Shared files touched: `config/nightingale.js` (door positions, hinges, anchors),
+  `mapgraph/validateMap.js` and `mapgraph/geometry.js` (new rule, `stairGeometry`),
+  `config/mapGraph.js`, `config/feel.js`, `config/enemies.js`, `config/render.js`,
+  `config/game.js`, `config/maps/index.js`, `config/index.js`, new `config/worldBuild.js`,
+  `config/missions/contracts.js`, `ui/briefing.js`, `ui/operations.css`, `docs/CONTRACTS.md`,
+  `docs/ARCHITECTURE.md`, `docs/design/maps.md`, `docs/design/stealth.md`.
+
 ## 2026-11-09 — Firefox controls freeze after deploying (Codex) — branch `integration`
 
 - Did: Reproduced the Firefox render-loop exception after the play click.

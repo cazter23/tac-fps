@@ -1,4 +1,5 @@
 import { feel } from '../config/feel.js';
+import { mapGraph } from '../config/mapGraph.js';
 
 // MapGraph coordinates are in metres. Room and prop footprints use world X/Z bounds.
 // See docs/CONTRACTS.md for the authored format and coordinate conventions.
@@ -55,6 +56,29 @@ export function wallPortal(connection, wall, y) {
     from: connection.at - width / 2, to: connection.at + width / 2,
     minY: y + (connection.sill ?? 0), maxY: y + top,
     ...(kind === 'door' && { hinge: connection.hinge }),
+  };
+}
+
+// The shape of a stair connection: where the flight runs and how it is cut into steps.
+//   axis          : 'x' | 'z', the world axis the flight runs along
+//   from, to      : its extent along that axis (increasing)       centre : its perpendicular coordinate
+//   up            : +1 | −1, the direction along `axis` that climbs
+//   run, rise     : horizontal length and height, metres          lowerY, upperY : landing elevations
+//   steps, riser, tread, pitchDegrees : the fewest risers no taller than mapGraph.stairs.maxRiser
+// Step i (1..steps) covers [(i − 1)·tread, i·tread] from the lower landing and tops out at
+// lowerY + i·riser, so the last step is flush with the upper floor.
+export function stairGeometry({ lower, upper, width }) {
+  const a = lower.position;
+  const b = upper.position;
+  const axis = a.x === b.x ? 'z' : 'x';
+  const across = axis === 'x' ? 'z' : 'x';
+  const run = Math.abs(b[axis] - a[axis]);
+  const rise = b.y - a.y;
+  const steps = Math.max(1, Math.ceil(rise / mapGraph.stairs.maxRiser - 1e-9));
+  return {
+    axis, from: Math.min(a[axis], b[axis]), to: Math.max(a[axis], b[axis]), centre: a[across], width,
+    up: Math.sign(b[axis] - a[axis]), run, rise, lowerY: a.y, upperY: b.y,
+    steps, riser: rise / steps, tread: run / steps, pitchDegrees: Math.atan2(rise, run) * 180 / Math.PI,
   };
 }
 
