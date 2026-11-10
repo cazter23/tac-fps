@@ -1,14 +1,12 @@
 import { deploymentBlock } from '../config/maps/index.js';
 import { button, details, element, screen } from './dom.js';
 
-export function createMissionBoard(offers, missions, state, onSelect) {
+export function createMissionBoard(offers, missions, state, onSelect, onBack) {
   const profile = details([
     ['Available credits', state.currency],
     ['Clearance', 'Tier ' + state.tierUnlocked],
     ['Completed operations', state.completedOps.length],
-    ['Government trust', state.factionTrust.government],
-    ['Corporate trust', state.factionTrust.corporate],
-    ['Underworld trust', state.factionTrust.underworld],
+    ['Reputation', state.reputation ?? 0],
   ]);
 
   const cards = offers.map(offer => {
@@ -39,5 +37,6 @@ export function createMissionBoard(offers, missions, state, onSelect) {
   return screen('Operations command', 'Mission board', 'Select a contract to review its briefing.',
     profile,
     element('ul', { className: 'mission-list' }, ...cards),
+    onBack ? button('Back to desk', onBack, 'button secondary') : '',
   );
 }

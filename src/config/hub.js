@@ -23,4 +23,21 @@ export const desk = {
     safe: 'Finances',
   },
   controller: { confirm: 0, up: 12, down: 13, left: 14, right: 15 },
+  factions: { government: 'Government', corporate: 'Corporate', underworld: 'Underworld' },
+  outcomes: { success: 'Fulfilled', failed: 'Failed' },
+  runStyles: { ghost: 'Ghost', loud: 'Loud', quiet: 'Quiet', unknown: 'Unclassified' },
+  headlines: {
+    success: 'Field report confirms completion of operation {mission}.',
+    failed: 'Operation {mission} ends without a confirmed result.',
+  },
+  handler: {
+    tier: 'Tier {tier} contracts are open. Read the terms before accepting.',
+    success: 'Client signed off. Your invoice is in the safe.',
+    failed: 'File the report. Check your stock before the next job.',
+    trust: '{faction} is asking about your availability.',
+    welcome: 'The board is live. Pick a job you can finish.',
+  },
+  headlineCount: 5,
+  invoiceCount: 5,
+  noteCount: 2,
 };

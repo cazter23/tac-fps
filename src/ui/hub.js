@@ -1,11 +1,12 @@
 import { deploymentBlock } from '../config/maps/index.js';
+import { availableKit } from '../progression/deskRecords.js';
 import { purchaseIntel, restockConsumable, settleContract } from '../progression/economy.js';
 import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../progression/intel.js';
-import { gearEntry } from '../progression/inventory.js';
 import { unlockGear } from '../progression/unlocks.js';
 import { createBriefingScreen } from './briefing.js';
 import { createDebriefScreen } from './debrief.js';
 import { createDesk } from './desk.js';
+import { careerBoard, factionMap, finances, handlerPhone } from './deskViews.js';
 import { button, element } from './dom.js';
 import { createLoadoutScreen } from './loadout.js';
 import { createMissionBoard } from './missionBoard.js';
@@ -15,7 +16,7 @@ export function mountHub(root, {
   deployment, deploy, settle, clearDeployment, resume,
 }) {
   let state = profile.load();
-  let loadout = initialLoadout;
+  let loadout = availableKit(state.preferredLoadout ?? initialLoadout, state);
 
   function show(screen, focus = true) {
     root.replaceChildren(screen);
@@ -27,8 +28,34 @@ export function mountHub(root, {
     state = next;
   }
 
-  function openBoard(focus = true) {
-    show(createMissionBoard(generateBoard(state), missions, state, openBriefing), focus);
+  function openDesk(focus = true) {
+    show(createDesk(1, openDestination), focus);
+  }
+
+  function openDestination(destination) {
+    switch (destination) {
+      case 'laptop': openBoard(); break;
+      case 'locker': openArmory(); break;
+      case 'map': show(factionMap(state, missions, () => openDesk())); break;
+      case 'phone': show(handlerPhone(state, () => openDesk())); break;
+      case 'corkboard': show(careerBoard(state, missions, () => openDesk())); break;
+      case 'safe': show(finances(state, missions, () => openDesk())); break;
+    }
+  }
+
+  function openBoard() {
+    show(createMissionBoard(generateBoard(state), missions, state, openBriefing, () => openDesk()));
+  }
+
+  function openArmory() {
+    show(createLoadoutScreen(null, loadout, state, {
+      onBack: () => openDesk(),
+      onBuy: buyGear,
+      onSave(selection) {
+        save({ ...state, preferredLoadout: selection });
+        loadout = selection;
+      },
+    }));
   }
 
   function openBriefing(contract) {
@@ -114,18 +141,7 @@ export function mountHub(root, {
       try {
         const settlement = await apply();
         state = settlement.profile;
-        const { unlockedGear, consumableStock } = settlement.profile;
-        const remaining = { ...consumableStock };
-        loadout = {
-          ...selection,
-          gadgets: selection.gadgets.filter(id => {
-            if (!unlockedGear.includes(id)) return false;
-            if (gearEntry(id).kind !== 'consumable') return true;
-            if (!remaining[id]) return false;
-            remaining[id]--;
-            return true;
-          }),
-        };
+        loadout = availableKit(state.preferredLoadout ?? selection, state);
         const returnButton = button('Return to mission board', () => {
           if (deployment) clearDeployment();
           openBoard();
@@ -154,8 +170,6 @@ export function mountHub(root, {
       }, 'button secondary'),
     ), false);
   } else {
-    show(createDesk(1, destination => {
-      if (destination === 'laptop') openBoard();
-    }), false);
+    openDesk(false);
   }
 }

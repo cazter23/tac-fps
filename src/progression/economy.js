@@ -1,6 +1,7 @@
 import { scoring } from '../config/scoring.js';
 import { factionTrust } from '../config/progression.js';
 import { currencyFor } from './currency.js';
+import { recordSettlement } from './deskRecords.js';
 import { applyMissionToTrust, normalizeFactionTrust } from './factions.js';
 import { isIntelPackage, quoteIntel } from './intel.js';
 import { gearEntry } from './inventory.js';
@@ -30,10 +31,12 @@ export function purchaseIntel(profile, contract, packet) {
   const quote = quoteIntel(contract, profile.factionTrust[contract.faction]).find(entry => entry.kind === packet.kind);
   if (packet.price !== quote.price) return profile;
 
+  const receipt = structuredClone(packet);
   return {
     ...profile,
-    currency: profile.currency - packet.price,
-    purchasedIntel: { ...profile.purchasedIntel, [contract.id]: [...bought, structuredClone(packet)] },
+    currency: profile.currency - receipt.price,
+    purchasedIntel: { ...profile.purchasedIntel, [contract.id]: [...bought, receipt] },
+    intelArchive: [...(profile.intelArchive ?? []), receipt],
   };
 }
 
@@ -112,12 +115,11 @@ export function settleContract(profile, result, contract, loadout) {
   const intelCost = receipts.reduce((total, packet) => total + packet.price, 0);
   delete purchasedIntel[contract.id];
 
-  return {
-    profile: awardDebrief({ ...trusted, purchasedIntel }, result, { paidCredits: total }),
-    invoice: {
-      basePay, deposit, performanceAward, stealthBonus, payoutDeduction, cleanBonusWithheld, civilianPenalty,
-      balanceDue: total - deposit, total, intelCost, net: total - intelCost, trustChanges,
-      consumablesSpent: inventory.spent, lostExotics: inventory.lostExotics,
-    },
+  const invoice = {
+    basePay, deposit, performanceAward, stealthBonus, payoutDeduction, cleanBonusWithheld, civilianPenalty,
+    balanceDue: total - deposit, total, intelCost, net: total - intelCost, trustChanges,
+    consumablesSpent: inventory.spent, lostExotics: inventory.lostExotics,
   };
+  const awarded = awardDebrief({ ...trusted, purchasedIntel }, result, { paidCredits: total });
+  return { profile: recordSettlement(awarded, profile.tierUnlocked, contract, result, invoice), invoice };
 }
