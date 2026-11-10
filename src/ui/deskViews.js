@@ -77,7 +77,7 @@ export function careerBoard(state, missions, onBack) {
   return screen('Corkboard', 'Career', 'The outfit’s record between contracts.',
     details([
       ['Codename', codenameFor(state.career) ?? 'Unassigned'],
-      ['Reputation', state.reputation ?? 0], ['Contract tier', state.tierUnlocked],
+      ['Reputation', state.reputation], ['Contract tier', state.tierUnlocked],
       ['Runs', state.career.runs], ['Ghost clears', state.career.ghostClears],
     ]),
     panel('Mission history', list(history, 'Newly settled contracts appear here.')), back(onBack),

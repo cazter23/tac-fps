@@ -49,6 +49,7 @@ test('old saves receive milestone awards without duplicating prior purchases', (
     ...bought,
     completedOps: [{ missionId: 'rescue-01', bestScore: 350, cleanClear: true }],
     tierUnlocked: 2,
+    reputation: 3,
   };
   const loaded = createProfile({ getItem: () => JSON.stringify(saved) }).load();
   assert.deepEqual(loaded.unlockedGear, [...bought.unlockedGear, 'smoke-grenade']);

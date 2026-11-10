@@ -6,7 +6,7 @@ export function createMissionBoard(offers, missions, state, onSelect, onBack) {
     ['Available credits', state.currency],
     ['Clearance', 'Tier ' + state.tierUnlocked],
     ['Completed operations', state.completedOps.length],
-    ['Reputation', state.reputation ?? 0],
+    ['Reputation', state.reputation],
   ]);
 
   const cards = offers.map(offer => {

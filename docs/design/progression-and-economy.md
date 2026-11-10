@@ -92,14 +92,16 @@ high-trust job retains its deposit. Payment-on-delivery failures pay zero.
 
 ## Current implementation
 
-The v4 profile saves faction trust, per-unit stock, individual intel receipts, exotic
-losses, and career stats alongside balance, ownership, and completed missions. Existing
-v3 intel purchases migrate to four receipts with their original disclosures and total cost. The operations
-room gates offers on distinct clean clears and faction trust. Its Graybox Rescue
-debrief settles the live contract with the objective-based performance award and
-records trust and career changes. Gadgets and perks can still be awarded by
-milestones. Weighted reputation, the faction
-tradecraft catalog, and per-mission perk slots remain planned.
+The v5 profile saves reputation, contract history with invoice summaries, an
+archive of purchased intel, and a default kit alongside prior progression. Each
+successful contract, including a replay, adds 3 points for a civilian-free ghost
+clear, 2 for another civilian-free clear, or 1 for a clear with civilian casualties.
+Failures earn 0. Reputation opens tiers 2 and 3 at 3 and 9 points. The contract
+board also filters by faction trust. Existing saves seed reputation from past
+clears and preserve earned tiers. The live debrief saves trust, inventory and
+career changes alongside each settlement. Distinct clears still award gear and
+perks through their configured milestones. The faction tradecraft catalog and
+per-mission perk slots remain planned.
 
 See [ProgressionState](../CONTRACTS.md#progressionstate-the-saved-profile),
 [Contract](../CONTRACTS.md#contract),

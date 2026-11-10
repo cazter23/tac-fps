@@ -29,7 +29,7 @@ export function mountHub(root, {
   }
 
   function openDesk(focus = true) {
-    show(createDesk(1, openDestination), focus);
+    show(createDesk(state.reputation, openDestination), focus);
   }
 
   function openDestination(destination) {
