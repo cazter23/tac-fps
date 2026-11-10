@@ -220,6 +220,6 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
   return mission
     ? screen(`Equipment / ${mission.id}`, 'Configure loadout', 'Choose the equipment to carry into the operation.',
       details([['Operation', mission.name]]), form, perks)
-    : screen('Locker', 'Armory', 'Buy and restock gear, or save the default kit for your next briefing.',
+    : screen('Locker', 'Armory', 'Buy and restock gear, or save the default kit for your next deployment.',
       form, perks);
 }

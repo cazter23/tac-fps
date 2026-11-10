@@ -16,7 +16,7 @@ test('a saved result survives a failed profile write and pays exactly once on re
   };
   const store = createDeploymentStore(storage);
   const contract = {
-    id: 'rescue', missionId: 'graybox-dev', faction: 'government',
+    id: 'rescue', missionId: 'graybox-dev', faction: 'government', client: 'Rescue Client',
     pay: { base: 500 }, settlement: { deduction: 0 },
   };
   store.start({ contract, insertionId: 'east', loadout: starterLoadout }, 'run-1');
@@ -39,4 +39,7 @@ test('a saved result survives a failed profile write and pays exactly once on re
   assert.deepEqual(settleDeployment(createProfile(storage), store.read()).invoice, settled.invoice);
   assert.equal(profile.load().currency, before + 800);
   assert.equal(profile.load().career.runs, 1);
+  assert.equal(profile.load().reputation, 3);
+  assert.equal(profile.load().contractHistory.length, 1);
+  assert.equal(profile.load().contractHistory[0].invoice.total, 800);
 });

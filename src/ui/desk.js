@@ -73,13 +73,13 @@ function navigateHotspots(room, hotspots) {
 
   const { confirm, up, down, left, right } = desk.controller;
   const controls = [up, down, left, right, confirm];
-  let held = new Set();
+  let held;
   function poll() {
     if (!room.isConnected) return;
     const pad = document.hasFocus() && Array.from(navigator.getGamepads?.() ?? [])
       .find(candidate => candidate?.mapping === 'standard');
     const pressed = new Set(controls.filter(index => pad?.buttons?.[index]?.pressed));
-    const justPressed = index => pressed.has(index) && !held.has(index);
+    const justPressed = index => held && pressed.has(index) && !held.has(index);
     if (justPressed(up) || justPressed(left)) move(-1);
     if (justPressed(down) || justPressed(right)) move(1);
     if (justPressed(confirm)) {

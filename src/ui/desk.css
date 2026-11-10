@@ -39,8 +39,6 @@
 
 .desk-hotspot {
   position: absolute;
-  display: grid;
-  place-items: center;
   min-inline-size: 24px;
   min-block-size: 24px;
   padding: 0;
@@ -53,6 +51,10 @@
 }
 
 .desk-hotspot span {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
   opacity: 0;
   padding: .3rem .55rem;
   white-space: nowrap;
@@ -73,6 +75,13 @@
 
 @media (hover: none) {
   .desk-hotspot span { opacity: 1; font-size: clamp(.625rem, 2.5vw, .875rem); }
+}
+
+@media (max-width: 36rem) {
+  .desk-hotspot[data-destination="phone"] span {
+    inset-block-start: 100%;
+    transform: translateX(-50%);
+  }
 }
 
 .desk-file > * + * { margin-block-start: 1rem; }
