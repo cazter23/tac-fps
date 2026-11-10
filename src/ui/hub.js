@@ -5,6 +5,7 @@ import { gearEntry } from '../progression/inventory.js';
 import { unlockGear } from '../progression/unlocks.js';
 import { createBriefingScreen } from './briefing.js';
 import { createDebriefScreen } from './debrief.js';
+import { createDesk } from './desk.js';
 import { button, element } from './dom.js';
 import { createLoadoutScreen } from './loadout.js';
 import { createMissionBoard } from './missionBoard.js';
@@ -153,6 +154,6 @@ export function mountHub(root, {
       }, 'button secondary'),
     ), false);
   } else {
-    openBoard(false);
+    show(createDesk(1, () => openBoard()), false);
   }
 }
