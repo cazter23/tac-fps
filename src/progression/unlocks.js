@@ -15,15 +15,6 @@ function operationCounts(state) {
   return { ops: completed.size, cleanClears: clean.size };
 }
 
-export function tierAfterClears(state) {
-  const { cleanClears } = operationCounts(state);
-  let tier = state.tierUnlocked;
-  for (const [level, requiredClears] of Object.entries(progression.tierCleanClears)) {
-    if (cleanClears >= requiredClears) tier = Math.max(tier, Number(level));
-  }
-  return tier;
-}
-
 export function unmetOperationRequirements(state, entry) {
   const { ops = 0, cleanClears = 0 } = entry.operationRequirements;
   const counts = operationCounts(state);

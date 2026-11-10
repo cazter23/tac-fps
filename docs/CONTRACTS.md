@@ -208,7 +208,7 @@ authored per offer. Trust belongs to its faction category.
 
 The board resolves `missionId` for objective, environment, and difficulty details.
 Trust affects offer eligibility, terms, intel quality, and available support.
-`generateContractBoard(pool, missions, profile, rng)` filters by existing tier
+`generateContractBoard(pool, missions, profile, rng)` filters by reputation-based tier
 and optional minimum client trust and prioritizes eligible high-trust factions.
 A deposit is retained on failure. Underworld offers at trust 50 or below can
 resolve a base pay deduction or withhold the clean bonus. At high trust,
@@ -742,12 +742,24 @@ read by the mission board + loadout + armory UI.
 
 ```js
 {
-  version: 4,                    // current profile schema
+  version: 5,                    // current profile schema
+  reputation: 0,
   factionTrust: { government: 40, corporate: 40, underworld: 40 },
   currency: 0,
   consumableStock: { flashbang: 1 }, // units on hand, separate from ownership
   lostExotics: [],                 // ids that cannot be purchased again
-  purchasedIntel: {},              // resolved IntelPackage[] by contract id
+  purchasedIntel: {},              // active IntelPackage[] by contract id
+  intelArchive: [],                // purchased IntelPackage[] in purchase order
+  preferredLoadout: null,          // optional default { primary, secondary, gadgets }
+  contractHistory: [               // oldest first, one entry per settled contract
+    {
+      contractId, missionId, client, faction,
+      outcome: 'success' | 'failed',
+      style: 'ghost' | 'loud' | 'quiet' | 'unknown',
+      civiliansKilled, newTier: null | number,
+      invoice: { deposit, balanceDue, total, intelCost, net },
+    },
+  ],
   career: {
     runs: 0, ghostClears: 0, peakAlert: null, quietRuns: 0, loudRuns: 0,
     kills: 0, nonLethalTakedowns: 0, civiliansKilled: 0, codename: null,
@@ -755,7 +767,7 @@ read by the mission board + loadout + armory UI.
   unlockedGear:  ['rifle-basic', 'pistol-basic'],
   unlockedPerks: [],
   completedOps:  [ { missionId, bestScore, cleanClear: bool } ],
-  tierUnlocked: 1
+  tierUnlocked: 1                 // derived from reputation
 }
 ```
 
@@ -766,8 +778,11 @@ Profiles without a version are treated as v1. The v1-to-v2 migration adds the
 version field and keeps the existing progress fields. The v2-to-v3 migration
 adds neutral faction trust and preserves progress. The v3-to-v4 migration
 splits purchased intel bundles into per-kind receipts while preserving their
-disclosures and total paid cost. Old profiles without stock receive one unit per
-owned consumable. Loads migrate in memory.
+disclosures and total paid cost. The v4-to-v5 migration seeds reputation from
+distinct clears and preserves earned contract tiers. Active intel purchases seed
+the archive. Per-contract history starts with the first new settlement because
+older saves only track career totals and best clears by mission. Old profiles
+without stock receive one unit per owned consumable. Loads migrate in memory.
 Missing, unreadable or unsupported profiles fall back to starting defaults,
 and a supported partial profile falls back field by field. `save(state)` migrates
 and normalizes a supported snapshot before writing it, using the same field
@@ -778,6 +793,16 @@ complete profile, migrates it if needed, and saves and returns the result.
 Malformed, incomplete or unsupported imports throw before writing. `reset()`
 saves and returns a fresh starting profile under the same key. Settings use a
 separate key. Writes propagate storage failures so callers can retry.
+
+Each successful contract contributes reputation, including replays. A civilian-free
+ghost success earns 3 points, another civilian-free success earns 2, and a
+success with civilian casualties earns 1. Failure earns 0. Progression config
+sets the weights and the contract-tier thresholds. Desk config sets the room
+thresholds, which default to the same values. Settlement writes history and
+the updated reputation in the same profile save as the deployment receipt.
+Buying intel adds the receipt to the active contract and the archive. Settlement
+clears the active copy and retains the archive. Gear and perk milestones still
+use distinct operation clears.
 
 Faction trust values are bounded numbers. `applyMissionToTrust(profile, debrief,
 contract)` returns a new profile with the client and any affected factions updated.

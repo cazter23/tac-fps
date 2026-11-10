@@ -3,9 +3,10 @@ import { currencyFor } from './currency.js';
 import { normalizeDeskRecords } from './deskRecords.js';
 import { normalizeCareer, recordCareerRun } from './codename.js';
 import { normalizeFactionTrust } from './factions.js';
-import { migrateLegacyIntel } from './intel.js';
+import { isIntelPackage, migrateLegacyIntel } from './intel.js';
 import { normalizeInventory } from './inventory.js';
-import { awardOperationUnlocks, tierAfterClears } from './unlocks.js';
+import { migrateReputation, reputationFor, tierForReputation } from './reputation.js';
+import { awardOperationUnlocks } from './unlocks.js';
 import { createJsonStorage } from './storage.js';
 
 function isNonnegativeInteger(value) {
@@ -25,6 +26,17 @@ const migrations = {
   1: saved => ({ ...saved, version: 2 }),
   2: saved => ({ ...saved, version: 3, factionTrust: normalizeFactionTrust() }),
   3: saved => ({ ...saved, version: 4, purchasedIntel: migrateLegacyIntel(saved.purchasedIntel) }),
+  4: saved => ({
+    ...saved,
+    version: 5,
+    reputation: migrateReputation(
+      Array.isArray(saved.completedOps) ? saved.completedOps.filter(isOpRecord) : [],
+      isNonnegativeInteger(saved.tierUnlocked) ? saved.tierUnlocked : 1,
+    ),
+    intelArchive: Object.entries(saved.purchasedIntel ?? {}).flatMap(([id, packets]) =>
+      Array.isArray(packets) ? packets.filter(packet => isIntelPackage(packet) && packet.contractId === id) : [],
+    ),
+  }),
 };
 
 function migrateProfile(saved) {
@@ -44,12 +56,14 @@ function migrateProfile(saved) {
 
 function normalizeProfile(saved, defaults, { strict = false } = {}) {
   const { currency, unlockedGear, unlockedPerks, completedOps, tierUnlocked } = saved;
+  const reputation = isNonnegativeInteger(saved.reputation) ? saved.reputation : defaults.reputation;
   const validCurrency = isNonnegativeInteger(currency);
   const validGear = isIdList(unlockedGear);
   const validPerks = isIdList(unlockedPerks);
   const validTier = isNonnegativeInteger(tierUnlocked);
   const ops = Array.isArray(completedOps) ? completedOps.filter(isOpRecord) : defaults.completedOps;
   if (strict && !(validCurrency && validGear && validPerks && validTier
+    && isNonnegativeInteger(saved.reputation)
     && Array.isArray(completedOps) && ops.length === completedOps.length)) {
     throw new TypeError('Incomplete or invalid profile data');
   }
@@ -63,7 +77,8 @@ function normalizeProfile(saved, defaults, { strict = false } = {}) {
     career: normalizeCareer(saved.career, strict),
     unlockedPerks: validPerks ? unlockedPerks : defaults.unlockedPerks,
     completedOps: ops,
-    tierUnlocked: validTier ? Math.max(defaults.tierUnlocked, tierUnlocked) : defaults.tierUnlocked,
+    reputation,
+    tierUnlocked: tierForReputation(reputation),
   });
 }
 
@@ -121,7 +136,13 @@ export function awardDebrief(state, result, { paidCredits = result.currencyEarne
   const currency = state.currency + currencyFor({ currencyEarned: paidCredits });
   if (!Number.isSafeInteger(currency)) throw new RangeError('Profile currency exceeds its supported range');
 
-  const next = { ...state, currency, career: recordCareerRun(state.career, result) };
+  const reputation = (state.reputation ?? progression.startingProfile.reputation) + reputationFor(result);
+  if (!Number.isSafeInteger(reputation)) throw new RangeError('Profile reputation exceeds its supported range');
+
+  const next = {
+    ...state, currency, reputation, tierUnlocked: tierForReputation(reputation),
+    career: recordCareerRun(state.career, result),
+  };
   if (result.outcome !== 'success') return next;
 
   const { missionId, objectiveClean, civiliansKilled } = result;
@@ -135,6 +156,5 @@ export function awardDebrief(state, result, { paidCredits = result.currencyEarne
   next.completedOps = prior
     ? state.completedOps.map(op => op.missionId === missionId ? record : op)
     : [...state.completedOps, record];
-  next.tierUnlocked = tierAfterClears(next);
   return awardOperationUnlocks(next);
 }

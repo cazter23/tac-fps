@@ -40,10 +40,9 @@ export function normalizeDeskRecords(saved, strict) {
 
 export function runStyle(result) {
   if (result.peakAlert === 'alarm') return 'loud';
-  if (result.outcome === 'success' && (result.ghost ?? ['unaware', 'suspicious'].includes(result.peakAlert))) {
-    return 'ghost';
-  }
-  return ['unaware', 'suspicious'].includes(result.peakAlert) ? 'quiet' : 'unknown';
+  const quiet = result.peakAlert === 'unaware' || result.peakAlert === 'suspicious';
+  if (result.outcome === 'success' && (result.ghost ?? (result.strictGhost || quiet))) return 'ghost';
+  return quiet ? 'quiet' : 'unknown';
 }
 
 export function recordSettlement(profile, previousTier, contract, result, invoice) {

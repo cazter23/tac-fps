@@ -92,7 +92,9 @@ function navigateHotspots(room, hotspots) {
   requestAnimationFrame(poll);
 }
 
-export function createDesk(stage, openDestination) {
+export function createDesk(reputation, openDestination) {
+  const stage = Object.entries(desk.stageThresholds).reduce((current, [level, required]) =>
+    reputation >= required ? Math.max(current, Number(level)) : current, 1);
   const fallback = element('div', { className: 'desk-placeholder' });
   fallback.innerHTML = placeholder(stage);
   const art = element('img', { className: 'desk-art' });
@@ -102,6 +104,7 @@ export function createDesk(stage, openDestination) {
   art.addEventListener('error', () => { art.hidden = true; });
   art.src = `${import.meta.env.BASE_URL}assets/hub/hub-stage${stage}.png`;
   const room = element('div', { className: 'desk-room' }, fallback, art);
+  room.dataset.stage = stage;
   if (import.meta.env.DEV && new URLSearchParams(location.search).get('hubDebug') === '1') {
     room.classList.add('desk-debug');
   }

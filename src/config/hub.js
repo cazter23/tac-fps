@@ -1,3 +1,5 @@
+import { progression } from './progression.js';
+
 // Bounds are [left, top, width, height] as percentages of the 16:9 art.
 const placeholderBounds = {
   laptop: [39, 46, 17, 22],
@@ -9,6 +11,7 @@ const placeholderBounds = {
 };
 
 export const desk = {
+  stageThresholds: progression.reputation.tierThresholds,
   hotspots: {
     1: { ...placeholderBounds },
     2: { ...placeholderBounds },

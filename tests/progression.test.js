@@ -100,12 +100,13 @@ test('successful replays keep the best score and any clean clear without countin
   assert.deepEqual(before.completedOps, []);
 });
 
-test('tier gates count distinct clean successes and never revoke access', () => {
-  let state = awardDebrief(fresh(), debrief());
-  state = awardDebrief(state, debrief({ missionId: 'intel-01' }));
+test('tier gates count reputation from replays and never revoke access on failure', () => {
+  let state = awardDebrief(fresh(), debrief({ ghost: true }));
+  state = awardDebrief(state, debrief({ ghost: true }));
   assert.equal(canAccessMission(state, { difficulty: 3 }), false);
-  state = awardDebrief(state, debrief({ missionId: 'sabotage-01' }));
+  state = awardDebrief(state, debrief({ ghost: true }));
   assert.equal(canAccessMission(state, { difficulty: 3 }), true);
+  assert.equal(state.completedOps.length, 1);
   state = awardDebrief(state, debrief({ outcome: 'failed', objectiveClean: false }));
   assert.equal(state.tierUnlocked, 3);
 });

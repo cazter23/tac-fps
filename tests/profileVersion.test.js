@@ -23,16 +23,16 @@ const v1 = {
   tierUnlocked: 2,
 };
 
-test('v3, v2, v1 and unversioned saves migrate forward while preserving earned progress', () => {
+test('v4, v3, v2, v1 and unversioned saves migrate forward while preserving earned progress', () => {
   const storage = memoryStorage();
   const profile = createProfile(storage);
   const { version, ...legacy } = v1;
   const v3 = { ...v1, version: 3, factionTrust: startingProfile.factionTrust };
-  for (const old of [v3, { ...v1, version: 2 }, v1, legacy]) {
+  for (const old of [{ ...v3, version: 4 }, v3, { ...v1, version: 2 }, v1, legacy]) {
     const raw = JSON.stringify(old);
     storage.setItem(storageKey, raw);
     const migrated = profile.load();
-    assert.equal(migrated.version, 4);
+    assert.equal(migrated.version, 5);
     assert.deepEqual(migrated.factionTrust, startingProfile.factionTrust);
     assert.equal(migrated.currency, v1.currency);
     assert.equal(migrated.tierUnlocked, v1.tierUnlocked);
@@ -40,7 +40,7 @@ test('v3, v2, v1 and unversioned saves migrate forward while preserving earned p
     assert.ok(migrated.unlockedGear.includes('flashbang'));
     assert.equal(storage.getItem(storageKey), raw);
     profile.save(migrated);
-    assert.equal(JSON.parse(storage.getItem(storageKey)).version, 4);
+    assert.equal(JSON.parse(storage.getItem(storageKey)).version, 5);
     assert.deepEqual(profile.load(), migrated);
   }
 });

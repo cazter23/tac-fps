@@ -24,7 +24,8 @@ export const factionTrust = {
 export const progression = {
   storageKey: 'tac-fps.profile',
   startingProfile: {
-    version: 4,
+    version: 5,
+    reputation: 0,
     factionTrust: Object.fromEntries(factionTrust.factions.map(faction => [faction, factionTrust.initial])),
     currency: 0,
     consumableStock: {},
@@ -39,8 +40,11 @@ export const progression = {
     completedOps: [],
     tierUnlocked: 1,
   },
-  // Each threshold counts distinct missions cleared cleanly.
-  tierCleanClears: { 2: 1, 3: 3 },
+  reputation: {
+    points: { ghost: 3, clean: 2, casualties: 1, failure: 0 },
+    legacyPoints: { clean: 2, other: 1 },
+    tierThresholds: { 2: 3, 3: 9 },
+  },
   gadgetSlots: { 1: 1, 2: 2, 3: 3 },
   gear: {
     flashbang: {
