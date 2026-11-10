@@ -1,3 +1,4 @@
+import { desk } from '../config/hub.js';
 import { button, element } from './dom.js';
 
 function placeholder(stage) {
@@ -57,7 +58,41 @@ function placeholder(stage) {
   </svg>`;
 }
 
-export function createDesk(stage, openBoard) {
+function navigateHotspots(room, hotspots) {
+  const move = direction => {
+    const from = hotspots.indexOf(document.activeElement);
+    const next = from < 0 ? 0 : (from + direction + hotspots.length) % hotspots.length;
+    hotspots[next].focus();
+  };
+  room.addEventListener('keydown', event => {
+    const direction = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    move(direction);
+  });
+
+  const { confirm, up, down, left, right } = desk.controller;
+  const controls = [up, down, left, right, confirm];
+  let held = new Set();
+  function poll() {
+    if (!room.isConnected) return;
+    const pad = document.hasFocus() && Array.from(navigator.getGamepads?.() ?? [])
+      .find(candidate => candidate?.mapping === 'standard');
+    const pressed = new Set(controls.filter(index => pad?.buttons?.[index]?.pressed));
+    const justPressed = index => pressed.has(index) && !held.has(index);
+    if (justPressed(up) || justPressed(left)) move(-1);
+    if (justPressed(down) || justPressed(right)) move(1);
+    if (justPressed(confirm)) {
+      if (hotspots.includes(document.activeElement)) document.activeElement.click();
+      else hotspots[0].focus();
+    }
+    held = pressed;
+    requestAnimationFrame(poll);
+  }
+  requestAnimationFrame(poll);
+}
+
+export function createDesk(stage, openDestination) {
   const fallback = element('div', { className: 'desk-placeholder' });
   fallback.innerHTML = placeholder(stage);
   const art = element('img', { className: 'desk-art' });
@@ -67,7 +102,20 @@ export function createDesk(stage, openBoard) {
   art.addEventListener('error', () => { art.hidden = true; });
   art.src = `${import.meta.env.BASE_URL}assets/hub/hub-stage${stage}.png`;
   const room = element('div', { className: 'desk-room' }, fallback, art);
+  if (import.meta.env.DEV && new URLSearchParams(location.search).get('hubDebug') === '1') {
+    room.classList.add('desk-debug');
+  }
+  const hotspots = Object.entries(desk.destinations).map(([id, name]) => {
+    const hotspot = button('', () => openDestination(id), 'desk-hotspot');
+    hotspot.dataset.destination = id;
+    hotspot.append(element('span', { text: name }));
+    const [left, top, width, height] = desk.hotspots[stage][id].map(value => value + '%');
+    Object.assign(hotspot.style, { left, top, width, height });
+    room.append(hotspot);
+    return hotspot;
+  });
+  navigateHotspots(room, hotspots);
   const title = element('h1', { className: 'desk-title', text: 'Operations room' });
   title.tabIndex = -1;
-  return element('section', { className: 'desk' }, title, room, button('Open contract board', openBoard));
+  return element('section', { className: 'desk' }, title, room);
 }

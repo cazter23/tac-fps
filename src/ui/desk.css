@@ -37,6 +37,44 @@
 
 .desk-art[hidden] { display: none; }
 
+.desk-hotspot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: .25rem;
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.desk-hotspot span {
+  opacity: 0;
+  padding: .3rem .55rem;
+  white-space: nowrap;
+  background: var(--night);
+  border: 1px solid var(--lamplight);
+  border-radius: .2rem;
+  font-size: .875rem;
+  pointer-events: none;
+}
+
+.desk-hotspot:is(:hover, :focus-visible), .desk-debug .desk-hotspot {
+  border-color: var(--lamplight);
+  background: rgb(240 193 128 / .16);
+}
+
+.desk-hotspot:focus-visible { outline: 2px solid var(--lamplight); outline-offset: 2px; }
+.desk-hotspot:is(:hover, :focus-visible) span, .desk-debug .desk-hotspot span { opacity: 1; }
+
+@media (hover: none) {
+  .desk-hotspot span { opacity: 1; font-size: clamp(.625rem, 2.5vw, .875rem); }
+}
+
 .desk-title {
   position: absolute;
   inline-size: 1px;
