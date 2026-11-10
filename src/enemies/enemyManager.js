@@ -12,7 +12,7 @@ import { perceiveTarget } from './ai/perception.js';
 import { stepEnemy, hearSound, setCompoundOrder } from './ai/stateMachine.js';
 import { hearersOf } from '../sound/soundModel.js';
 import { applyAimError, dirBetween } from './ai/aim.js';
-import { pushOut, circleOverlapsBox } from '../world/collision.js';
+import { pushOut, circleOverlapsBox, groundFollow } from '../world/collision.js';
 
 export function createEnemyManager({ world, events, rng, defs, player, civilians, allocateActorId, nav = null, doors = null }) {
   const list = [];
@@ -54,12 +54,17 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     fire: shoot,
     // A route (waypoints) from where the enemy stands to `goal`, or null if there is none.
     path: (e, goal, snap) => (nav ? nav.findPath(e.position, goal, { snap, openDoors: !!doors }) : [{ x: goal.x, z: goal.z }]),
+    // Is `point` (feet, a sound, a sighting) on the level this enemy stands on? Being right above
+    // or below something on another floor is not being there.
+    sameLevel: (e, point) => !nav || point.y === undefined
+      || Math.abs(nav.groundBelow(point) - e.position.y) <= e.def.nav.levelTolerance,
     // A door not yet open enough to walk through, close ahead along (dirX, dirZ).
     doorAhead(e, dirX, dirZ) {
       if (!doors) return null;
       const { doorLookahead, doorProbeRadius, doorNearRadius } = e.def.nav;
       for (const d of doors.list) {
         if (doors.isPassable(d)) continue;
+        if (d.box.min.y >= e.position.y + e.height || d.box.max.y <= e.position.y) continue;   // another floor
         if (circleOverlapsBox(e.position.x + dirX * doorLookahead, e.position.z + dirZ * doorLookahead, doorProbeRadius, d.box)
           || circleOverlapsBox(e.position.x, e.position.z, doorNearRadius, d.box)) return d;
       }
@@ -74,6 +79,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
       e.position.x += dx;
       e.position.z += dz;
       pushOut(world, e.position, e.radius, e.position.y + e.def.body.stepHeight, e.position.y + e.height);
+      groundFollow(world, e.position, e.radius, e.def.body.stepHeight);   // stairs: up and down a step at a time
       return Math.hypot(e.position.x - bx, e.position.z - bz);
     },
   };

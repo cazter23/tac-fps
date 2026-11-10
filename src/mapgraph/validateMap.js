@@ -1,6 +1,9 @@
 import { feel } from '../config/feel.js';
+import { mapGraph } from '../config/mapGraph.js';
 import { longCorridors } from './corridors.js';
-import { containsPoint, isFootprint, isPosition, isTraversable, overlaps, sharedWall, wallPortal } from './geometry.js';
+import {
+  containsPoint, isFootprint, isPosition, isTraversable, overlaps, sharedWall, stairGeometry, wallPortal,
+} from './geometry.js';
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const label = value => typeof value === 'string' && value.trim().length > 0;
@@ -79,6 +82,7 @@ export function validateMap(graph) {
   }
 
   const gaps = [];
+  const flights = [];
   const traversable = [];
   rows('connections', (connection, path) => {
     const { kind, width } = connection;
@@ -88,10 +92,18 @@ export function validateMap(graph) {
       if (!lower || !upper) return;
       const a = connection.lower.position;
       const b = connection.upper.position;
-      if (check(lower.floor < upper.floor, `${path} needs ordered landings on distinct floors`)
-        && check((a.x === b.x) !== (a.z === b.z), `${path} needs a nonzero axis-aligned stair run`)
-        && check(positive(width), `${path} needs a positive width`)
-        && isTraversable(connection)) traversable.push({ kind, rooms: [lower.id, upper.id] });
+      if (!check(lower.floor < upper.floor, `${path} needs ordered landings on distinct floors`)
+        || !check((a.x === b.x) !== (a.z === b.z), `${path} needs a nonzero axis-aligned stair run`)
+        || !check(positive(width), `${path} needs a positive width`)) return;
+      const shape = stairGeometry(connection);
+      const { maxPitchDegrees } = mapGraph.stairs;
+      // A guideline, like the corridor limit: steep fixtures still validate, with a warning.
+      if (shape.tread < feel.body.radius || shape.pitchDegrees > maxPitchDegrees) {
+        warnings.push(`${path} is too steep: ${shape.steps} steps of ${shape.tread.toFixed(2)} m at ${shape.pitchDegrees.toFixed(1)}°`
+          + ` (a tread needs ${feel.body.radius} m and the pitch limit is ${maxPitchDegrees}°)`);
+      }
+      flights.push({ id: connection.id, shape, rooms: { [lower.floor]: lower.id, [upper.floor]: upper.id } });
+      if (isTraversable(connection)) traversable.push({ kind, rooms: [lower.id, upper.id] });
       return;
     }
 
@@ -120,6 +132,31 @@ export function validateMap(graph) {
     gaps.push(gap);
     if (isTraversable(connection)) traversable.push(gap);
   });
+
+  // A door or opening into a room with stairs must lead onto a landing or a walkway beside the
+  // flight. The run's footprint is the open shaft on the upper floor and the side of the steps on
+  // the lower one, so a gap facing it is a drop or a ledge. Windows are not walking routes.
+  if (positive(graph.wallThickness)) {
+    const body = 2 * feel.body.radius;
+    const face = graph.wallThickness / 2;
+    for (const gap of gaps) {
+      if (gap.kind === 'window') continue;
+      for (const { id, shape, rooms: landingRooms } of flights) {
+        if (!gap.rooms.includes(landingRooms[gap.floor])) continue;
+        const side = { from: shape.centre - shape.width / 2, to: shape.centre + shape.width / 2 };
+        // Along the wall, the flight covers its length (a side wall) or its width (an end wall).
+        const facing = gap.axis === shape.axis ? shape : side;
+        const blocked = Math.min(gap.to, facing.to) - Math.max(gap.from, facing.from);
+        if (blocked <= 0) continue;
+        const clear = gap.axis === shape.axis
+          ? Math.min(Math.abs(gap.at - side.from), Math.abs(gap.at - side.to)) - face
+          : Math.min(Math.abs(gap.at - shape.from), Math.abs(gap.at - shape.to)) - face;
+        check(clear >= body - 1e-9 || gap.width - blocked >= body - 1e-9,
+          `connections "${gap.id}" opens onto the stair run "${id}" instead of a landing`
+          + ` (${Math.max(0, clear).toFixed(2)} m clear; a body needs ${body} m)`);
+      }
+    }
+  }
 
   rows('cover', (item, path) => {
     const room = rooms.get(item.roomId);

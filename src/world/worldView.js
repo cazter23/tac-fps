@@ -1,5 +1,8 @@
 // BROWSER SIDE: draws the world's boxes, the ground grid, night lighting and fog.
 // Reads the world built by world/blocks.js; never changes it. Created by main.js.
+//
+// The static boxes are batched: one InstancedMesh (one draw call) per box kind, however many
+// boxes the map has. Doors move, so world/doorView.js draws those.
 import * as THREE from 'three';
 
 export function createWorldView(scene, world, render) {
@@ -14,29 +17,57 @@ export function createWorldView(scene, world, render) {
   moon.position.set(l.moonDirection.x, l.moonDirection.y, l.moonDirection.z);
   scene.add(moon);
 
-  const materials = {
-    ground: new THREE.MeshLambertMaterial({ color: c.ground }),
-    wall: new THREE.MeshLambertMaterial({ color: c.wall }),
-    interior: new THREE.MeshLambertMaterial({ color: c.interior }),
-    roof: new THREE.MeshLambertMaterial({ color: c.roof }),
-    prop: new THREE.MeshLambertMaterial({ color: c.prop }),
-  };
+  const byKind = new Map();
+  for (const b of world.boxes) {
+    if (b.kind === 'door') continue;   // drawn (and swung) by world/doorView.js
+    const kind = c[b.kind] === undefined ? 'wall' : b.kind;
+    if (!byKind.has(kind)) byKind.set(kind, []);
+    byKind.get(kind).push(b);
+  }
+
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const group = new THREE.Group();
-  for (const b of world.boxes) {
-    if (b.kind === 'door') continue;   // drawn (and hidden when open) by doors/doorView
-    const mesh = new THREE.Mesh(unitBox, materials[b.kind] ?? materials.wall);
-    mesh.scale.set(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z);
-    mesh.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
+  const matrix = new THREE.Matrix4();
+  const position = new THREE.Vector3();
+  const scale = new THREE.Vector3();
+  const upright = new THREE.Quaternion();
+  for (const [kind, boxes] of byKind) {
+    const mesh = new THREE.InstancedMesh(unitBox, new THREE.MeshLambertMaterial({ color: c[kind] }), boxes.length);
+    boxes.forEach((b, i) => {
+      position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
+      scale.set(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z);
+      mesh.setMatrixAt(i, matrix.compose(position, upright, scale));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
     mesh.matrixAutoUpdate = false;
-    mesh.updateMatrix();
+    mesh.name = 'world-' + kind;
     group.add(mesh);
   }
-  // 1 m grid: lets you read your speed and distances in the gray box.
-  const grid = new THREE.GridHelper(world.size, world.size, c.grid, c.grid);
-  grid.position.y = 0.003;
-  group.add(grid);
 
+  group.add(world.floors.length === 1 && !world.stairs.length ? flatGrid(world, c.grid) : groundGrid(world, c.grid));
   scene.add(group);
   return { group };
+}
+
+// 1 m grid: lets you read your speed and distances in the gray box.
+function flatGrid(world, color) {
+  const grid = new THREE.GridHelper(world.size, world.size, color, color);
+  grid.position.y = 0.003;
+  return grid;
+}
+
+// The same grid on a map with floors: drawn on open ground only, so no lines hang over a
+// stairwell or run through a building.
+function groundGrid(world, color) {
+  const points = [];
+  for (const b of world.boxes) {
+    if (b.kind !== 'ground') continue;
+    const y = b.max.y + 0.003;
+    for (let x = Math.ceil(b.min.x); x <= b.max.x; x++) points.push(x, y, b.min.z, x, y, b.max.z);
+    for (let z = Math.ceil(b.min.z); z <= b.max.z; z++) points.push(b.min.x, y, z, b.max.x, y, z);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  return new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color }));
 }

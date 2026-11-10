@@ -25,7 +25,8 @@ test('a live mission starts from the chosen insertion and resets the attempt the
   assert.notEqual(g.missionRunner, oldRunner);
   assert.equal(g.missionRunner.stats.timeSeconds, 0);
   assert.throws(() => makeHeadlessGame({ mission, insertionId: 'missing' }), /Unknown insertion/);
-  assert.throws(() => makeHeadlessGame({ mission: loadMission('nightingale') }), /Map cannot be built/);
+  // Nightingale builds since the MapGraph builder (task 004); Proxy's map is still a placeholder.
+  assert.throws(() => makeHeadlessGame({ mission: loadMission('proxy') }), /Map cannot be built/);
 });
 
 test('a real player shot raises Alarm through guard hearing and spawns delayed reinforcements once', () => {

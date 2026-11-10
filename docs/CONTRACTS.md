@@ -275,11 +275,12 @@ Coordinates per ARCHITECTURE.md (−Z is "north"; metres; ground at y = 0).
   } ],
   boxes: [ { x, z, y?, width, depth, height, kind: 'prop' } ],  // x/z = centre, y = base
   ambientEmitters?: AmbientEmitter[], // flat-world playback uses floor 0
-  doors: [ { id, x, z, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' } ]
+  doors: [ { id, x, z, y?, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' } ]
                                                // (added M2; hinge + swing added M3) a leaf sitting in a
                                                // doorway; x/z = centre of the CLOSED slab, axis = way the
                                                // width runs, hinge = which end it turns on (default min =
                                                // the −x / −z end). It swings away from whoever opens it.
+                                               // y = base elevation (default 0), set by the MapGraph builder.
                                                // Always 'door' boxes in the world: the closed slab, or
                                                // 4 small boxes along the leaf while it is open/moving.
 }
@@ -337,6 +338,65 @@ role. Every list is present, with empty lists allowed except for floors and room
 Rooms need two traversable entries unless `allowSingleEntry` gives a nonempty
 reason. The graph must still be connected.
 
+A door or opening into a room that holds a stair landing must lead onto a landing
+or a walkway beside the flight. The run's footprint is the open shaft upstairs and
+the side of the steps downstairs, so a gap facing it is an error unless a body's
+width (2 × `feel.body.radius`) of floor separates them, or that much of the gap
+clears the run. Windows are exempt. A flight is cut into the fewest risers no taller
+than `mapGraph.stairs.maxRiser`. A tread narrower than the body radius, or a pitch
+over `mapGraph.stairs.maxPitchDegrees`, gives a warning. `stairGeometry(connection)`
+in `mapgraph/geometry.js` returns the run axis, extent, step count, riser, tread and pitch.
+
+### Built world
+
+`buildWorld(map, tuning?)` in `world/blocks.js` accepts either a Map or a MapGraph and
+picks the builder by shape (`rooms` and `floors` mean MapGraph, built by
+`world/graphWorld.js` with `config/worldBuild.js`). Both return the same world:
+
+```ts
+type World = {
+  map,                      // the source data, unchanged
+  boxes: Box[],             // { min, max, kind } plus `standable` and `id` on cover
+  size: number,             // square extent centred on the origin (navigation grid)
+  floors: { floor: number, y: number }[],   // lowest first; a flat map has one
+  doors: DoorDef[],         // Map doors, or one per MapGraph door connection with base `y`
+  stairs: Stair[],          // stairGeometry fields + id, lower, upper, room and floor ids, shaft
+  spawn: { x, y?, z, yaw }, // start with no mission
+  facing(position): number, // default yaw for an insertion that names none
+}
+```
+
+MapGraph box kinds add `floor`, `stairs` and `railing` to the legacy set. Floors are
+slabs per room, thin where a room below is their ceiling. Floor 0 gets flat terrain out
+to the world edge. Stairs are solid steps. The floor above is cut open where a standing
+body lacks headroom, and the opening has a waist-high railing on every reachable edge
+except the head. Interior rooms with nothing above get a roof. The player can vault a
+railing into the stairwell (`feel.vault.railMaxDrop`), and never climbs onto cover
+authored `standable: false`.
+
+### Navigation across floors
+
+`createNavGrid({ world, doors, radius, cell, doorPenalty })` in `world/navGrid.js` keeps
+one grid layer per entry in `world.floors` and links the layers through `world.stairs`.
+
+- A point is `{ x, y?, z }`. `y` can be anywhere from the feet to head height (a sound, a
+  sighting). The ground under the point decides its floor, and a missing `y` means 0.
+- `findPath(from, to, { snap, openDoors })` returns waypoints `{ x, y, z }`, `[]` when
+  already within `snap` on the same floor, or `null`. A flight is always two waypoints,
+  one landing then the other. A start or goal part-way up a flight routes by a landing.
+- `walkable(a, b)` is true only for two points on one floor with a clear line, or on the
+  same flight. `locate(point)` returns `{ layer, y }` or `{ flight, d, y }`, and
+  `groundBelow(point)` the height of the ground under a point.
+- An open door's leaf blocks the cells it covers outside its own doorway, so routes go
+  round a leaf lying across a walkway or another doorway.
+
+Walkers stay on the ground with `groundFollow(world, pos, radius, stepHeight)` in
+`world/collision.js`: up a step, down a step, never off a drop. Guards and the escorted
+hostage use stairs and doors only. The state machine's `actions.sameLevel(e, point)` says
+whether a point is on the enemy's floor (`enemies.guard.nav.levelTolerance`), so standing
+above or below a goal is not arriving. Door checks ignore doors on another floor. Hearing
+is 3D distance with no occlusion between floors. Sight is a 3D raycast, so floors block it.
+
 ### AmbientEmitter
 
 This is the shared emitter schema for map authoring and the audio and masking systems.
@@ -376,6 +436,11 @@ returns separate `{ errors: string[], warnings: string[] }` lists.
   or `position` marker (`insertion`, `extraction`) from the supplied mission. Shapes may carry their
   source ID. `renderPlanSvg(shapes, title?)` returns standalone SVG markup
   using +X right and +Z down.
+- `missionPlan(mission, maps)` in `mapgraph/missionPlan.js` is what the briefing uses. It
+  returns `null` for a mission whose map is not a room graph, else
+  `{ floors: [{ floor, label }], svg(floor) }` with the ground floor first.
+- `floorAt(world, y)` in `world/blocks.js` gives the floor index for a feet height. The
+  browser passes it as the audio listener's `floor`.
 
 ## Objective (a state machine)
 

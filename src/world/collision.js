@@ -62,6 +62,16 @@ export function supportHeight(world, x, z, r, maxY) {
   return best;
 }
 
+// Keep a walker's feet on the ground as it moves: up a step, down a step, never off a drop.
+// Mutates pos.y. Returns false (and leaves y alone) when the ground ahead is more than a step
+// down, so guards and the hostage stay on floors and stairs. The player has its own gravity.
+export function groundFollow(world, pos, r, stepHeight) {
+  const ground = supportHeight(world, pos.x, pos.z, r, pos.y + stepHeight);
+  if (ground < pos.y - stepHeight - EPS) return false;
+  pos.y = ground;
+  return true;
+}
+
 // Would a cylinder standing at (x, y, z) with this radius and height be free of boxes?
 export function fitsAt(world, x, y, z, r, height) {
   for (const b of world.boxes) {

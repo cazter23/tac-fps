@@ -64,7 +64,8 @@ src/
                    game.js (tick rate, start map, seed), render.js (fov, lights, colours,
                    view model, hit marks), feel.js (look/move/body/lean/vault), controls.js,
                    weapons.js, enemies.js, audio.js (loudness), progression.js, missions/,
-                   maps/ (Map data, e.g. graybox.js), assets.js (which model/sound
+                   maps/ (Map data, e.g. graybox.js, and MapGraphs such as nightingale.js),
+                   worldBuild.js (MapGraph → boxes tuning), assets.js (which model/sound
                    file each thing uses + how it's fitted; see docs/ASSETS.md)
   assets/        models.js — BROWSER SIDE: loads .glb/.gltf from public/ (views only)
   core/          loop.js (fixed-step accumulator), input.js (action mapping), math.js
@@ -72,9 +73,10 @@ src/
   weapons/       weaponState.js (ammo/cadence/reload, fires), hitscan.js, recoil.js, noise.js,
                  hitMarksView.js + viewModel.js (browser side)
   enemies/       enemy.js, enemyManager.js, civilian.js, civilianManager.js (+ *View.js), ai/perception.js, ai/stateMachine.js
-                   hostageEscort.js handles recruitment, ground navigation, and escort footsteps
-  world/         blocks.js (Map data → boxes), collision.js (rays, cylinder vs boxes), door.js,
-                 worldView.js (browser side)
+                   hostageEscort.js handles recruitment, following across floors and stairs, and escort footsteps
+  world/         blocks.js (Map data → boxes; picks the builder by shape), graphWorld.js (MapGraph →
+                 boxes: slabs, stairs, railings, walls, roofs, doors), collision.js (rays, cylinder
+                 vs boxes), door.js, navGrid.js, worldView.js + doorView.js (browser side)
   recon/         tagging.js (mission-scoped spotted and identified tags)
   mapgraph/      validateMap.js, geometry.js, derive.js, corridors.js, floor-plan renderer and preview
   sound/         soundModel.js — PURE LOGIC: hearersOf(soundEvent, enemies) (no audio)
@@ -168,3 +170,5 @@ Fixed in M0. Don't drift from these.
   `config/feel.js` → body). Eye = feet + `eye` (smoothed between stance heights).
 - **Collision world = axis-aligned boxes**, including the ground (a box whose top is
   y = 0). Walls, sills, lintels, roofs and crates are all just boxes with a `kind`.
+  MapGraph maps add floor slabs at each floor's elevation, stairs as solid steps and
+  railings; floor 0 stays at y = 0 and basements are below it.

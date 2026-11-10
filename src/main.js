@@ -17,6 +17,7 @@ import { deploymentBlock } from './config/maps/index.js';
 import { createFixedStep } from './core/loop.js';
 import { createInput } from './core/input.js';
 import { createWorldView } from './world/worldView.js';
+import { floorAt } from './world/blocks.js';
 import { createHitMarksView } from './weapons/hitMarksView.js';
 import { createViewModel } from './weapons/viewModel.js';
 import { createEnemyView } from './enemies/enemyView.js';
@@ -71,15 +72,22 @@ function bindingLabel(action) {
     .replace(/^(Shift|Control|Alt|Meta)(Left|Right)$/, '$1'));
   return [...new Set(labels)].join('/') || 'Unbound';
 }
-const mission = loadMission(deployment?.missionId ?? config.game.devMission);
-if (deploymentBlock(mission)) throw new Error('This mission is unavailable');
-const requestedInsertion = new URLSearchParams(window.location.search).get('insertion');
+// Direct play (no deployment from the hub): ?mission=<id> loads any mission whose map builds,
+// ?insertion=<id> picks its entry point. Without them it is the dev mission.
+const query = new URLSearchParams(window.location.search);
+const requestedMission = query.get('mission');
+const mission = loadMission(deployment?.missionId
+  ?? (Object.hasOwn(config.missions, requestedMission) ? requestedMission : config.game.devMission));
+if (deployment ? deploymentBlock(mission) : !Object.hasOwn(config.maps, mission.mapId)) {
+  throw new Error('This mission is unavailable');
+}
+const requestedInsertion = query.get('insertion');
 const insertionId = deployment?.insertionId
   ?? mission.insertionPoints.find(point => point.id === requestedInsertion)?.id;
 const game = createGame({ config, input, mission, insertionId, loadout: deployment?.loadout ?? starterLoadout });
 document.title = mission.name + ' · Tac FPS';
 
-let listenerPose = { ...game.viewPose(), floor: 0 };
+let listenerPose = { ...game.viewPose(), floor: floorAt(game.world, game.player.pos.y) };
 const audio = createAudio(game.events, () => listenerPose, { getSettings });
 audio.setAmbience({ emitters: game.world.map.ambientEmitters });
 
@@ -106,7 +114,7 @@ const overlay = el('div', 'overlay', `
   <div class="title"></div>
   <div class="hint"></div>
   <div class="keys"><div class="movement"></div><div class="combat"></div>
-  Debug: F2 spawn guard ahead (unaware) · F7 spawn guard (hostile) · F4 god mode · F6 clear guards · F3 readout</div>`);
+  Debug: F2 spawn guard ahead (unaware) · F7 spawn guard (hostile) · F4 god mode · F6 clear guards · F3 readout · F8 jump to next map anchor</div>`);
 overlay.querySelector('.title').textContent = mission.name;
 overlay.querySelector('.hint').textContent = 'Click to play · ' + mission.briefingText;
 function refreshHints() {
@@ -278,6 +286,7 @@ window.addEventListener('keydown', (e) => {
     F7: () => game.debug.spawnEnemy({ facing: 'player' }),    // a guard already looking at you
     F4: () => game.debug.toggleGod(),
     F6: () => game.debug.clearEnemies(),
+    F8: () => game.debug.nextAnchor(),                        // MapGraph maps: hop between authored anchors
   };
   if (debugKeys[e.code]) {
     e.preventDefault();
@@ -318,7 +327,7 @@ function updateHud(pose) {
   if (debug.style.display !== 'none') {
     const p = game.player;
     debug.textContent = [
-      `pos   ${p.pos.x.toFixed(2)} ${p.pos.y.toFixed(2)} ${p.pos.z.toFixed(2)}`,
+      `pos   ${p.pos.x.toFixed(2)} ${p.pos.y.toFixed(2)} ${p.pos.z.toFixed(2)}  floor ${listenerPose.floor}${game.debug.anchor ? '  @ ' + game.debug.anchor : ''}`,
       `speed ${p.speed.toFixed(2)} m/s`,
       `stance ${p.stance()}${p.onGround ? '' : ' (air)'}`,
       `lean  ${p.lean.toFixed(2)}  reach ${p.leanReach.toFixed(2)} m`,
@@ -334,7 +343,7 @@ const stepper = createFixedStep({ step: game.dt, maxFrameSeconds: config.game.ma
 
 function render(alpha, frameSeconds) {
   const pose = game.viewPose(alpha);
-  listenerPose = { ...pose, floor: 0 };
+  listenerPose = { ...pose, floor: floorAt(game.world, game.player.pos.y) };
   audio.update();
   camera.position.set(pose.x, pose.y, pose.z);
   camera.rotation.set(pose.pitch, pose.yaw, pose.roll);
