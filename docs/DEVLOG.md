@@ -13,6 +13,43 @@ Format:
 
 ---
 
+## 2026-11-09 — Task 012: operator’s desk and outfit reputation (Codex) — branch `desk-hub`
+
+- Did:
+  1. `1ac45dd` Illustrated desk scene with three SVG fallback stages and drop-in PNG support.
+  2. `14a0256` Configurable hotspot hitboxes, keyboard and standard gamepad navigation, and a dev overlay.
+  3. `a4ddd21` All six destinations, armory kit and restocking, and persisted intel and settlement records.
+  4. `263a6d1` Weighted reputation, tier and room thresholds, and v5 migration.
+  5. `ca85b79` Debrief returns to the desk. Screen transitions respect reduced motion and restore hotspot focus.
+  6. `8826d9a` Regression coverage and browser-driven refinements for focus and narrow layouts.
+- Try it:
+  1. Run `npm run dev` and open `/src/ui/index.html` on the printed URL. Tab or hover across the desk.
+     Add `?hubDebug=1` to outline the six hitboxes while aligning art.
+  2. Laptop → Graybox Rescue → Configure loadout → South gate → Deploy. Click to play.
+     F4 toggles god mode, F6 clears guards, and F3 shows the position readout.
+  3. Cross the yard to house B. Use F to recruit the hostage in the west room and walk
+     them back to the south gate extraction zone. View the invoice, then Return to desk.
+  4. Check the safe, phone, corkboard and wall map. Does the desk feel like a place between
+     jobs? Did you find the board and locker on sight? Did the invoice and follow-up make the
+     job feel like work for an outfit? Did the room change register?
+  5. For a quick repeat, open `/src/ui/index.html?preview` and deploy on Nightingale.
+     Adjust hitboxes and stage thresholds in `src/config/hub.js`, and reputation weights and
+     tier thresholds in `src/config/progression.js`.
+- Next: Drop in the three owner-supplied PNGs, align each stage with the overlay, and credit
+  the source when the actual art is committed. Owner playtest the mood and progression pace.
+- Half-finished / watch out: 410 tests and the production build passed after checking against main.
+  Vite reported its game bundle size warning. Headless Chrome verified native keyboard activation,
+  a simulated standard controller, phone and desktop layouts, every destination, a temporary PNG,
+  all three stages, a scripted live extraction and a simulated preview run. Physical controller,
+  audible mix and manual mission play still need the owner's check. Legacy history starts with
+  the first new settlement, while active purchased intel carries into the archive.
+- Decisions I made: The room letterboxes to preserve every object on narrow displays. Failed
+  runs below Alarm are recorded as Quiet, and old results with missing alert data can be
+  Unclassified. The safe shows five invoice summaries. The armory validates its default kit
+  against the highest unlocked tier, then each deployment validates against its own limits.
+- Shared files touched: `src/config/hub.js`, `src/config/progression.js`, `docs/CONTRACTS.md`,
+  `docs/design/hub.md`, `docs/design/progression-and-economy.md`, and this DEVLOG.
+
 ## 2026-11-09 — Task 007: scoring cleanup (Codex) — branch `scoring-cleanup`
 
 - Did: Removed the speed and accuracy bonuses in `d2ddbb2`. Both stats appear
