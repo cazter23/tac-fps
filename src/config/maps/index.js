@@ -6,13 +6,8 @@ import { nightingale } from '../nightingale.js';
 
 export const maps = { graybox, nightingale };
 
-// Maps that build and can be walked, but whose mission is not ready to deploy from the hub.
-const notMissionReady = new Set(['nightingale']);
-
 export function deploymentBlock(mission, buildableMaps = maps) {
   if (mission.deploymentUnavailable) return mission.deploymentUnavailable;
-  const ready = Object.hasOwn(buildableMaps, mission.mapId)
-    && !(buildableMaps === maps && notMissionReady.has(mission.mapId));
-  return ready ? null
+  return Object.hasOwn(buildableMaps, mission.mapId) ? null
     : 'Live deployment unavailable. This map cannot be built yet.';
 }

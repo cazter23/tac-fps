@@ -83,9 +83,11 @@ spawn and route anchors. Nightingale has authored room-graph data, a
 [standalone floor-plan preview](../../src/mapgraph/nightingale.html), and an
 operations offer. The 3D builder turns a room graph into the live world with floor
 slabs, stairs, railings, and doors on every floor. Guards and the escorted hostage
-navigate between floors by the stairs. Nightingale can be walked in direct play at
-`/?mission=nightingale`, and its hub deployment stays blocked until the mission is
-wired. Its three interior guards are a placeholder layout. The validator rejects a
+navigate between floors by the stairs. Nightingale deploys from the operations room
+from either insertion and plays through to extraction and debrief, and also runs in
+direct play at `/?mission=nightingale`. Its briefing shows the room-graph floor plan
+with a floor selector. Intel overlays on the plan are planned. Its guard layout is a
+placeholder: four generated yard patrols and three interior guards. The validator rejects a
 door or opening that faces a stair run without a landing. An open door leaf is a real
 obstacle, so hinge stairwell doors away from the stairhead and foot. Other
 preview missions still reference placeholder maps. Live hearing uses 3D distance, with

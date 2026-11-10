@@ -110,6 +110,12 @@ dd { margin-top: 0.3rem; font-size: 1.12rem; font-weight: 650; }
   border: 1px solid var(--line);
 }
 
+.plan-frame { padding: 0.6rem; }
+.plan { width: 100%; }
+.plan svg { display: block; width: 100%; height: auto; max-height: 26rem; }
+.plan-floor { display: flex; gap: 0.6rem; align-items: center; margin-block: 0.6rem; }
+.plan-key { font-size: 0.8rem; margin-top: 0.5rem; }
+
 .plot {
   width: min(100%, 14rem);
   aspect-ratio: 1;

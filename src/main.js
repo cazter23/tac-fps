@@ -17,6 +17,7 @@ import { deploymentBlock } from './config/maps/index.js';
 import { createFixedStep } from './core/loop.js';
 import { createInput } from './core/input.js';
 import { createWorldView } from './world/worldView.js';
+import { floorAt } from './world/blocks.js';
 import { createHitMarksView } from './weapons/hitMarksView.js';
 import { createViewModel } from './weapons/viewModel.js';
 import { createEnemyView } from './enemies/enemyView.js';
@@ -86,7 +87,7 @@ const insertionId = deployment?.insertionId
 const game = createGame({ config, input, mission, insertionId, loadout: deployment?.loadout ?? starterLoadout });
 document.title = mission.name + ' · Tac FPS';
 
-let listenerPose = { ...game.viewPose(), floor: 0 };
+let listenerPose = { ...game.viewPose(), floor: floorAt(game.world, game.player.pos.y) };
 const audio = createAudio(game.events, () => listenerPose, { getSettings });
 audio.setAmbience({ emitters: game.world.map.ambientEmitters });
 
@@ -326,7 +327,7 @@ function updateHud(pose) {
   if (debug.style.display !== 'none') {
     const p = game.player;
     debug.textContent = [
-      `pos   ${p.pos.x.toFixed(2)} ${p.pos.y.toFixed(2)} ${p.pos.z.toFixed(2)}${game.debug.anchor ? '  @ ' + game.debug.anchor : ''}`,
+      `pos   ${p.pos.x.toFixed(2)} ${p.pos.y.toFixed(2)} ${p.pos.z.toFixed(2)}  floor ${listenerPose.floor}${game.debug.anchor ? '  @ ' + game.debug.anchor : ''}`,
       `speed ${p.speed.toFixed(2)} m/s`,
       `stance ${p.stance()}${p.onGround ? '' : ' (air)'}`,
       `lean  ${p.lean.toFixed(2)}  reach ${p.leanReach.toFixed(2)} m`,
@@ -342,7 +343,7 @@ const stepper = createFixedStep({ step: game.dt, maxFrameSeconds: config.game.ma
 
 function render(alpha, frameSeconds) {
   const pose = game.viewPose(alpha);
-  listenerPose = { ...pose, floor: 0 };
+  listenerPose = { ...pose, floor: floorAt(game.world, game.player.pos.y) };
   audio.update();
   camera.position.set(pose.x, pose.y, pose.z);
   camera.rotation.set(pose.pitch, pose.yaw, pose.roll);

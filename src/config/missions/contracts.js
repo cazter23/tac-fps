@@ -84,7 +84,24 @@ export const contractMissions = [
       { id: 'service', name: 'Service entrance', exposure: 'low', ...missionAnchor('service-approach') },
     ],
     extractionPoint: missionAnchor('extraction-approach'),
+    // The rescue template's objective, plus leaving together (as Graybox Rescue has).
+    objectives: [
+      { ...rescue.objectives[0], label: 'Rescue the aid worker' },
+      {
+        id: 'extract', label: 'Reach extraction together', type: 'extract', target: 'player', optional: false, state: 'pending',
+        completeOn: { event: 'entity-reached', entity: 'player', zone: 'extraction' },
+        failOn: { event: 'entity-died', entity: 'player' },
+      },
+    ],
+    resultTitles: { success: 'Aid worker extracted', failed: 'Operation failed', 'hostage-dead': 'Aid worker lost', 'player-dead': 'You died' },
     alertRules: [{ level: 'alarm', effect: 'reinforcements', delaySeconds: 30 }],
+    // The Alarm's reinforcements come in by the front gate (owner decision 2026-11-09).
+    reinforcementSpawns: {
+      'front-approach': [0, 2].map(offset => {
+        const { position } = missionAnchor('front-approach');
+        return { archetype: 'guard', position: { ...position, x: position.x + offset }, yaw: 0 };
+      }),
+    },
     briefingText: 'Recover an aid worker held by militia in a mountain compound.',
     floorPlanId: 'mountain-compound-survey', targetLocation: 'Main building basement',
   }),
