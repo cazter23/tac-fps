@@ -13,6 +13,21 @@ Format:
 
 ---
 
+## 2026-11-09 — Task 007: scoring cleanup (Codex) — branch `scoring-cleanup`
+
+- Did: Removed the speed and accuracy bonuses in `d2ddbb2`. Both stats appear
+  above the invoice. The five-style regression covers ghost and loud payouts,
+  including the civilian deduction. Integrated at `ed029a5`.
+- Try it: Run `npm run dev`, open `/src/ui/index.html?preview`, open Nightingale's
+  briefing, configure the loadout, and Deploy with **Success · quiet clear**.
+  Check **Run statistics** and the 300-credit **Performance award**.
+- Next: Desk-hub work can merge the updated main.
+- Half-finished / watch out: All 405 tests and the production build passed on
+  the merged branch. Headless Chrome verified the simulated debrief.
+- Decisions I made: Used Nightingale for the browser check because Graybox
+  Rescue appears in the live hub only.
+- Shared files touched: Scoring config, CONTRACTS.md, progression design, and DEVLOG.
+
 ## 2026-11-09 — Task 004: MapGraph to 3D builder, Nightingale playable (Claude Code / Fable 5.2) — branch `mapgraph-builder`
 - Did:
   1. `867dc57` Validator rule and east stairwell fix. `validateMap` rejects a door or opening that
