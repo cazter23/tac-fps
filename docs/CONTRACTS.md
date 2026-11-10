@@ -436,6 +436,11 @@ returns separate `{ errors: string[], warnings: string[] }` lists.
   or `position` marker (`insertion`, `extraction`) from the supplied mission. Shapes may carry their
   source ID. `renderPlanSvg(shapes, title?)` returns standalone SVG markup
   using +X right and +Z down.
+- `missionPlan(mission, maps)` in `mapgraph/missionPlan.js` is what the briefing uses. It
+  returns `null` for a mission whose map is not a room graph, else
+  `{ floors: [{ floor, label }], svg(floor) }` with the ground floor first.
+- `floorAt(world, y)` in `world/blocks.js` gives the floor index for a feet height. The
+  browser passes it as the audio listener's `floor`.
 
 ## Objective (a state machine)
 

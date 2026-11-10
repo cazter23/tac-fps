@@ -33,7 +33,9 @@ test('the graybox rescue loads with two insertions and both required objectives'
     .map(objective => objective.completeOn.entity), ['hostage-1', 'player']);
   assert.equal(mission.civilianSpawns.find(spawn => spawn.id === 'hostage-1').role, 'hostage');
   assert.equal(deploymentBlock(mission), null);
-  assert.match(deploymentBlock(loadMission('nightingale')), /map cannot be built/);
+  // Nightingale deploys since the MapGraph builder (task 004); Proxy's map is still a placeholder.
+  assert.equal(deploymentBlock(loadMission('nightingale')), null);
+  assert.match(deploymentBlock(loadMission('proxy')), /map cannot be built/);
 });
 
 test('every rescue objective names a hostage-role spawn', () => {
@@ -43,7 +45,7 @@ test('every rescue objective names a hostage-role spawn', () => {
       assert.equal(mission.civilianSpawns.find(spawn => spawn.id === objective.target)?.role, 'hostage', id);
     }
   }
-  assert.match(deploymentBlock(loadMission('nightingale')), /map cannot be built/i);
+  assert.match(deploymentBlock(loadMission('proxy')), /map cannot be built/i);
   const lullaby = loadMission('lullaby');
   assert.match(deploymentBlock(lullaby, { [lullaby.mapId]: {} }), /capturing a target is planned/i);
 });

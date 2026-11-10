@@ -77,6 +77,14 @@ export function buildingBoxes(b) {
   return out;
 }
 
+// The floor index someone at height `y` (their feet) is on: the highest floor at or below them,
+// with a step of slack. On a flight of stairs that is the floor being left or climbed from.
+export function floorAt(world, y, slack = 0.3) {
+  let floor = world.floors[0].floor;
+  for (const entry of world.floors) if (entry.y <= y + slack) floor = entry.floor;
+  return floor;
+}
+
 // Map data -> world. The ground is a box too, so collision and raycasts need no special case.
 // A MapGraph (rooms + floors) goes to world/graphWorld.js; the legacy Map shape is built here.
 // Either way the world is:
