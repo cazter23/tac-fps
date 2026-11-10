@@ -26,12 +26,14 @@ tense missions makes the hub feel like decompression.
 
 ## Current implementation
 
-The operations room plays synthesized ambience and rotates a seeded board gated
-by tier and faction trust. Players can buy intel, choose an insertion and
-loadout for Graybox Rescue, and return from the game page to a real invoice.
-Settlement saves credits, trust, inventory and career changes. The simulated
-board is available in development with its own profile. The illustrated desk,
-hotspots, news, intel archive, and dedicated career and finance views are planned.
+The operations room opens at an illustrated desk with six hotspots. Reputation
+changes the room in three stages. Each stage can use a supplied illustration or
+the built-in scene. The laptop opens the rotating board, gated by reputation tier
+and faction trust. The locker supports a default kit and restocking. The wall map
+shows standings, news from settled contracts and purchased intel. The phone,
+corkboard and safe show handler notes, career history and recent invoices.
+Players return to the desk after debrief. The operations room uses synthesized
+ambience, and the simulated board has its own development profile.
 
 See [Contract](../CONTRACTS.md#contract), [progression and economy](progression-and-economy.md),
 and [narrative](narrative.md).

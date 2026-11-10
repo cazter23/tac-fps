@@ -11,7 +11,8 @@ const placeholderBounds = {
 };
 
 export const desk = {
-  stageThresholds: progression.reputation.tierThresholds,
+  stageThresholds: { ...progression.reputation.tierThresholds },
+  transitionMs: 140,
   hotspots: {
     1: { ...placeholderBounds },
     2: { ...placeholderBounds },

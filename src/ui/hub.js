@@ -1,3 +1,4 @@
+import { desk } from '../config/hub.js';
 import { deploymentBlock } from '../config/maps/index.js';
 import { availableKit } from '../progression/deskRecords.js';
 import { purchaseIntel, restockConsumable, settleContract } from '../progression/economy.js';
@@ -17,6 +18,7 @@ export function mountHub(root, {
 }) {
   let state = profile.load();
   let loadout = availableKit(state.preferredLoadout ?? initialLoadout, state);
+  root.style.setProperty('--desk-transition', desk.transitionMs + 'ms');
 
   function show(screen, focus = true) {
     root.replaceChildren(screen);
@@ -28,28 +30,34 @@ export function mountHub(root, {
     state = next;
   }
 
-  function openDesk(focus = true) {
-    show(createDesk(state.reputation, openDestination), focus);
+  function openDesk(destination, focus = true) {
+    const room = createDesk(state.reputation, openDestination);
+    show(room, false);
+    if (focus) {
+      const target = destination ? room.querySelector(`[data-destination="${destination}"]`) : room.querySelector('h1');
+      target.focus();
+    }
   }
 
   function openDestination(destination) {
+    const back = () => openDesk(destination);
     switch (destination) {
       case 'laptop': openBoard(); break;
-      case 'locker': openArmory(); break;
-      case 'map': show(factionMap(state, missions, () => openDesk())); break;
-      case 'phone': show(handlerPhone(state, () => openDesk())); break;
-      case 'corkboard': show(careerBoard(state, missions, () => openDesk())); break;
-      case 'safe': show(finances(state, missions, () => openDesk())); break;
+      case 'locker': openArmory(back); break;
+      case 'map': show(factionMap(state, missions, back)); break;
+      case 'phone': show(handlerPhone(state, back)); break;
+      case 'corkboard': show(careerBoard(state, missions, back)); break;
+      case 'safe': show(finances(state, missions, back)); break;
     }
   }
 
   function openBoard() {
-    show(createMissionBoard(generateBoard(state), missions, state, openBriefing, () => openDesk()));
+    show(createMissionBoard(generateBoard(state), missions, state, openBriefing, () => openDesk('laptop')));
   }
 
-  function openArmory() {
+  function openArmory(onBack) {
     show(createLoadoutScreen(null, loadout, state, {
-      onBack: () => openDesk(),
+      onBack,
       onBuy: buyGear,
       onSave(selection) {
         save({ ...state, preferredLoadout: selection });
@@ -142,9 +150,9 @@ export function mountHub(root, {
         const settlement = await apply();
         state = settlement.profile;
         loadout = availableKit(state.preferredLoadout ?? selection, state);
-        const returnButton = button('Return to mission board', () => {
+        const returnButton = button('Return to desk', () => {
           if (deployment) clearDeployment();
-          openBoard();
+          openDesk('laptop');
         });
         show(createDebriefScreen(result, settlement, briefing, truth, returnButton));
       } catch {
@@ -166,10 +174,10 @@ export function mountHub(root, {
       button('Resume deployment', resume),
       button('Abandon deployment', () => {
         clearDeployment();
-        openBoard();
+        openDesk('laptop');
       }, 'button secondary'),
     ), false);
   } else {
-    openDesk(false);
+    openDesk(undefined, false);
   }
 }
