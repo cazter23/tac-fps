@@ -3,6 +3,17 @@
 // Mutual lethality: `fire.damage` against the player's health (config/feel.js → health),
 // and weapon damage against `health` here, decide how many hits each side survives.
 export const enemies = {
+  // How the compound responds to Suspicious and Alarm (enemies/enemyManager.js).
+  compoundResponse: {
+    suspiciousRadius: 15,   // metres (3D) from the cause: guards this close search there, the rest stay put
+    alarmResponders: 2,     // at Alarm, this many guards nearest the last-known position hunt; the rest hold the objective
+    lastKnownSeconds: 12,   // the shared last-known position goes cold this long after the last sighting or heard shot
+    searchSpacing: 1.8,     // metres between guards sent to the same point
+    spreadSamples: 12,      // spots tried per ring around that point
+    spreadRings: 2,         // rings tried, `searchSpacing` further out each
+    retargetDistance: 0.75, // a new spot this close to the current one keeps the current order
+    reassignSeconds: 0.5,   // Alarm roles are re-evaluated at most this often
+  },
   guard: {
     id: 'guard',
     health: 100,               // rifle (100) kills in one hit, pistol (60) in two
@@ -20,7 +31,7 @@ export const enemies = {
     forgetSeconds: 0.6,        // out of sight this long and the reaction progress resets
     loseSightSeconds: 1.2,     // engaged but blind this long → go investigate where you were
     turnRate: 7,               // rad/s
-    compoundAlert: { retargetDistance: 0.75, suspiciousSpeedScale: 1, alarmSpeedScale: 1.25 },
+    compoundAlert: { suspiciousSpeedScale: 1, alarmSpeedScale: 1.25 },
     moveSpeed: 2.2,            // m/s when investigating
     fire: {
       rpm: 300,

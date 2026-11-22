@@ -10,11 +10,15 @@ gets a readable warning before a guard commits and shoots.
 
 - **Unaware.** Guards follow routines. Baseline.
 - **Suspicious.** Triggered by a found body/unconscious guard, a missed radio check-in, a noise
-  investigated without finding the cause, or a guard who glimpsed you and lost you. Guards search,
-  patrols tighten. **Decays back to Unaware** after a quiet cooldown.
+  investigated without finding the cause, or a guard who glimpsed you and lost you. Guards near the
+  cause search around it, spread out; the rest stay at their posts but count as alerted. Every guard
+  keeps hearing. **Decays back to Unaware** after a quiet cooldown, and everyone returns to his
+  route or post.
 - **Alarm.** Triggered by a guard who sees you and **calls it in** (a 1-2s radio action —
-  killing/stopping him first prevents it), or an unsuppressed gunshot a guard reacts to. Guards
-  converge, reinforcements arrive on a timer, mission consequences fire. Does not decay.
+  killing/stopping him first prevents it). An unsuppressed gunshot a guard hears starts the same
+  call-in (1.5 s today). The nearest guards hunt the last known position (it goes cold after a
+  while), the rest hold around the objective, reinforcements arrive on a timer and hunt, mission
+  consequences fire. Does not decay.
 
 **Mission data (`alertRules`) defines the consequences.** Alarm can start a hostage execution timer,
 wipe intel, or make extraction hot. The objective system reacts to `alert-changed`.
@@ -97,11 +101,13 @@ forfeit the clean bonus and cost contract pay and faction trust at settlement.
 
 The [compound alert system](../../src/stealth/alert.js) handles all three tiers,
 the Suspicious cooldown, and mission rule scheduling. The live runner reports peak
-alert to the debrief and current alert to the HUD. Guards search on Suspicious
-and converge on last known positions on Alarm. The graybox schedules east-breach
-reinforcements on Alarm. The game reports sight loss, investigation outcomes and
-guard reactions to unsuppressed fire. Bodies, check-ins, call-ins, takedowns and
-awareness barks are planned.
+alert to the debrief and current alert to the HUD. Guards near the cause search on
+Suspicious; on Alarm the nearest hunt and the rest hold the objective (numbers in
+`compoundResponse`, [config/enemies.js](../../src/config/enemies.js)). Unsuppressed shots carry
+60 m, beyond sight, and a heard shot is called in after 1.5 s unless the guard is dropped first.
+A round landing within 3 m of a guard, or an ally dropping in his view, turns him toward the
+shooter. Graybox and Nightingale schedule reinforcements on Alarm. Bodies, check-ins,
+sight call-ins, takedowns and awareness barks are planned.
 
 Contract settlement pays 25% of base for a successful `ghost` run with peak
 alert below Alarm. A successful `strictGhost` run that stays Unaware earns 40%

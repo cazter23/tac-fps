@@ -181,7 +181,12 @@ test('a gunshot within range makes an unseen enemy face it, then investigate, th
   assert.equal(e.state, 'search', 'arrived and is looking around');
   assert.ok(dist2d(e.position, e.heardAt) <= 1.5, `arrived near the sound (${dist2d(e.position, e.heardAt).toFixed(1)} m)`);
   run(g, cfg.enemies.guard.hearing.lookSeconds + 1);
+  // Task 006: a guard with no route walks back to his post, then stands watch there.
+  assert.equal(e.state, 'return', 'heading back to his post');
+  for (let i = 0; i < 60 * 40 && e.state === 'return'; i++) step(g, 1);
   assert.equal(e.state, 'idle', 'back to standing watch');
+  assert.ok(dist2d(e.position, e.post) < 0.5, 'at his post');
+  assert.ok(Math.abs(angleDiff(e.yaw, e.post.yaw)) < 1e-3, 'facing the way he was');
 });
 
 test('out of earshot: no reaction. Slow-walk footsteps are not heard where normal ones are', () => {
@@ -220,9 +225,10 @@ test('an engaged enemy ignores noise; a dead one cannot hear; hears about gunfir
   s.g.health.god = true;
   const a = s.g.enemies.spawn({ archetype: 'guard', position: { x: 0, z: -10 }, yaw: Math.PI });
   const b = s.g.enemies.spawn({ archetype: 'guard', position: { x: 9, z: -10 }, yaw: 0 });
-  run(s.g, 1.5);
+  run(s.g, 1.2);   // before B's call-in completes and the Alarm hands out roles (task 006)
   assert.equal(a.state, 'engage');
   assert.ok(['alert', 'investigate'].includes(b.state), `B heard A's gunfire (was ${b.state})`);
+  assert.ok(b.callin, 'and is calling it in');
 });
 
 test('a noise never alerts its own source, but alerts the same noise from anyone else', () => {

@@ -9,11 +9,16 @@ export function createEnemy({ id, def, position, yaw = 0, patrolRoute = null }) 
     def,
     position: { x: position.x, y: position.y ?? 0, z: position.z },   // the feet
     yaw,
+    post: { x: position.x, y: position.y ?? 0, z: position.z, yaw },   // where he stands guard; he returns here
+    compoundOrder: null,      // enemyManager's order { level, kind, position, speedScale } or null
+    followingOrder: false,    // walking to / watching at that order (vs his own investigation)
+    compoundAlerted: false,   // the compound is Suspicious or worse (task 003 notices faster)
+    reinforcement: false,     // spawned by an Alarm consequence
     radius: def.body.radius,
     height: def.body.height,
     health: def.health,
     alive: true,
-    state: patrolRoute?.length ? 'patrol' : 'idle',   // idle | patrol | alert | investigate | search | engage | dead
+    state: patrolRoute?.length ? 'patrol' : 'idle',   // idle | patrol | alert | investigate | search | return | engage | dead
     reaction: createReactionTimer(def.reactionSeconds, def.forgetSeconds),
     fireCooldown: 0,
     lastSeen: null,           // where the player was last in view

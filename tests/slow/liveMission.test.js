@@ -11,6 +11,17 @@ import { grayboxOffer } from '../../src/config/contracts.js';
 import { starterLoadout } from '../../src/config/loadout.js';
 import { createScriptedInput, makeHeadlessGame, step } from '../helpers/headlessGame.js';
 
+const response = config.enemies.compoundResponse;
+const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
+// The furthest a spread-out spot can be from its centre (outermost ring, a crowd of `count`).
+const spreadReach = (count) => Math.max(response.searchSpacing, count * response.searchSpacing / (2 * Math.PI))
+  + (response.spreadRings - 1) * response.searchSpacing + 0.01;
+function assertSpread(points) {
+  for (const [i, a] of points.entries()) {
+    for (const b of points.slice(i + 1)) assert.ok(dist(a, b) >= response.searchSpacing - 1e-6, 'guards sent to one point spread out');
+  }
+}
+
 test('a live mission starts from the chosen insertion and resets the attempt there', () => {
   const mission = loadMission('graybox-dev');
   const g = makeHeadlessGame({ mission, insertionId: 'east' });
@@ -56,9 +67,12 @@ test('a real player shot raises Alarm through guard hearing and spawns delayed r
   step(g, 3);
   const reinforcements = g.enemies.list.slice(originalCount);
   assert.equal(reinforcements.length, g.missionRunner.mission.reinforcementSpawns['east-breach'].length);
+  // Task 006: reinforcements hunt. Nobody has been seen and the heard shot has gone cold, so
+  // the hunt falls back to the objective (the hostage), spread out around it.
   const hostage = g.civilians.list.find(c => c.role === 'hostage');
-  assert.ok(reinforcements.every(enemy => enemy.state === 'investigate'));
-  for (const enemy of reinforcements) assert.deepEqual(enemy.heardAt, hostage.position);
+  assert.ok(reinforcements.every(enemy => enemy.reinforcement && enemy.compoundOrder?.kind === 'hunt'));
+  for (const enemy of reinforcements) assert.ok(dist(enemy.compoundOrder.position, hostage.position) <= spreadReach(g.enemies.list.length));
+  assertSpread(g.enemies.list.map(enemy => enemy.compoundOrder.position));
   step(g, delayTicks);
   assert.equal(g.enemies.list.length, originalCount + reinforcements.length);
 });
@@ -250,21 +264,38 @@ test('hostage death wins on the same tick as both actors would reach extraction'
   assert.equal(g.missionRunner.failureReason, 'hostage-dead');
 });
 
-test('Suspicious sends guards to the reported position, then releases their patrols', () => {
+// Task 006 (owner decision, replaces "every guard investigates"): only guards near the cause
+// search there, spread out; the far ones stay at their posts but count as alerted; afterwards
+// everyone goes back to his route or post.
+test('Suspicious sends only nearby guards to search around the cause, then everyone returns to duty', () => {
   const { g } = grayboxRescue();
   const patroller = g.enemies.list.find(enemy => enemy.route);
   const position = { ...patroller.position };
+  const before = new Map(g.enemies.list.map(enemy => [enemy.id, enemy.state]));
   g.events.emit('player-sight-lost', { entity: patroller.id, position });
   assert.equal(g.missionRunner.alertLevel, 'suspicious');
-  for (const enemy of g.enemies.list) {
+  const near = g.enemies.list.filter(enemy => dist(enemy.position, position) <= response.suspiciousRadius);
+  const far = g.enemies.list.filter(enemy => !near.includes(enemy));
+  assert.ok(near.includes(patroller) && far.length > 0, 'the mission has guards on both sides of the radius');
+  for (const enemy of g.enemies.list) assert.equal(enemy.compoundAlerted, true);
+  for (const enemy of near) {
     assert.equal(enemy.state, 'investigate');
-    assert.deepEqual(enemy.heardAt, position);
+    assert.equal(enemy.compoundOrder.kind, 'search');
+    assert.ok(dist(enemy.heardAt, position) <= spreadReach(near.length));
   }
-  step(g, 60);
-  assert.equal(patroller.state, 'search');
+  assertSpread(near.map(enemy => enemy.heardAt));
+  for (const enemy of far) {
+    assert.equal(enemy.compoundOrder, null);
+    assert.equal(enemy.state, before.get(enemy.id), `${enemy.id} stays on duty`);
+  }
   step(g, 1200);
   assert.equal(g.missionRunner.alertLevel, 'unaware');
   assert.equal(patroller.state, 'patrol');
+  step(g, 1800);
+  for (const enemy of g.enemies.list.filter(guard => !guard.route)) {
+    assert.equal(enemy.state, 'idle', `${enemy.id} is back on watch`);
+    assert.ok(dist(enemy.position, enemy.post) < 0.5, `${enemy.id} walked back to his post`);
+  }
 });
 
 test('Alarm uses confirmed position updates for guards and newly spawned reinforcements', () => {
@@ -277,8 +308,20 @@ test('Alarm uses confirmed position updates for guards and newly spawned reinfor
   assert.ok(Number.isFinite(lastSeen.x));
   g.events.emit('callin-started', { entity: observer.id });
   g.events.emit('callin-completed', { entity: observer.id, position: { x: 0, y: 0, z: 0 } });
-  for (const guard of g.enemies.list) assert.deepEqual(guard.heardAt, lastSeen);
-  const reinforcement = g.enemies.spawn({ position: { x: 25, y: 0, z: -10 } });
+  // Task 006: the nearest guards hunt the confirmed sighting (a call-in's vaguer position does
+  // not override it); the rest hold around the hostage; a reinforcement joins the hunt.
+  const hostage = g.civilians.list.find(c => c.role === 'hostage');
+  const count = g.enemies.list.length + 1;
+  const hunters = g.enemies.list.filter(guard => guard.compoundOrder?.kind === 'hunt');
+  const holders = g.enemies.list.filter(guard => guard.compoundOrder?.kind === 'hold');
+  assert.equal(hunters.length, response.alarmResponders);
+  assert.ok(hunters.includes(observer), 'the guard who saw the player is among the nearest');
+  assert.equal(hunters.length + holders.length, g.enemies.list.length);
+  for (const guard of hunters) assert.ok(dist(guard.compoundOrder.position, lastSeen) <= spreadReach(count));
+  for (const guard of holders) assert.ok(dist(guard.compoundOrder.position, hostage.position) <= spreadReach(count));
+  const reinforcement = g.enemies.spawn({ position: { x: 25, y: 0, z: -10 } }, { reinforcement: true });
   assert.equal(reinforcement.state, 'investigate');
-  assert.deepEqual(reinforcement.heardAt, lastSeen);
+  assert.equal(reinforcement.compoundOrder.kind, 'hunt');
+  assert.ok(dist(reinforcement.heardAt, lastSeen) <= spreadReach(count));
+  assertSpread(g.enemies.list.map(guard => guard.compoundOrder.position));
 });

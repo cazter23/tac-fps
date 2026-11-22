@@ -123,3 +123,56 @@ test('a guard who hears the shot calls it in: Alarm after the call-in time, unle
     }
   }
 });
+
+const blind = () => {
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.vision.range = 0;   // hearing only
+  return cfg;
+};
+const response = config.enemies.compoundResponse;
+const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
+
+test('nobody goes deaf: a guard on a Suspicious search order still hears, checks it, then takes the order up again', () => {
+  const { g } = yardGame({ cfg: blind() });
+  const guard = guardAhead(g, 'searcher', 6);
+  g.events.emit('player-sight-lost', { entity: guard.id, position: { x: 0, y: 0, z: -4 } });
+  assert.equal(guard.compoundOrder?.kind, 'search');
+  assert.equal(guard.followingOrder, true);
+  const noise = { x: 3, y: 0, z: 1 };
+  g.events.emit('sound', { position: noise, loudness: 10, type: 'footstep', source: 'player' });
+  assert.equal(guard.state, 'alert', 'he heard it');
+  assert.equal(guard.followingOrder, false, 'his own lead now');
+  assert.deepEqual(guard.heardAt, noise);
+  for (let i = 0; i < 60 * 30 && !guard.followingOrder; i++) step(g);
+  assert.equal(guard.followingOrder, true, 'back on his order once he had looked');
+  assert.equal(g.missionRunner.alertLevel, 'suspicious');
+});
+
+test('steady gunfire does not pin a guard turning toward it: he still moves off to investigate', () => {
+  const { g } = yardGame({ cfg: blind() });
+  const listener = guardAhead(g, 'listener', 10);
+  const shooter = guardAhead(g, 'shooter', 10, { dx: 8 });
+  const { alertSeconds, callinSeconds } = config.enemies.guard.hearing;
+  assert.ok(3 * alertSeconds < callinSeconds - 0.2, 'checked before the call-in hands out Alarm orders');
+  for (let t = 0; t < 3 * alertSeconds; t += 0.1) {
+    g.events.emit('sound', { position: { ...shooter.position, y: 1.6 }, loudness: config.audio.loudness.gunshot, type: 'gunshot', source: shooter.id });
+    run(g, 0.1);
+  }
+  assert.notEqual(g.missionRunner.alertLevel, 'alarm');
+  assert.equal(listener.state, 'investigate');
+});
+
+test('the shared last-known position goes cold: hunters fall back to the objective', () => {
+  const { g } = yardGame({ cfg: blind() });
+  for (const [id, dx] of [['h1', 0], ['h2', 3], ['h3', -3]]) guardAhead(g, id, 6, { dx });
+  const seenAt = { x: 0, y: 0, z: -2 };
+  g.events.emit('callin-started', { entity: 'h1' });
+  g.events.emit('callin-completed', { entity: 'h1', position: seenAt });
+  assert.equal(g.missionRunner.alertLevel, 'alarm');
+  const hunters = () => g.enemies.list.filter(guard => guard.compoundOrder?.kind === 'hunt');
+  assert.equal(hunters().length, response.alarmResponders);
+  for (const guard of hunters()) assert.ok(dist(guard.compoundOrder.position, seenAt) < 4);
+  run(g, response.lastKnownSeconds + response.reassignSeconds + 0.1);
+  const hostage = g.civilians.list.find(c => c.role === 'hostage');
+  for (const guard of hunters()) assert.ok(dist(guard.compoundOrder.position, hostage.position) < 4, 'the trail went cold');
+});
