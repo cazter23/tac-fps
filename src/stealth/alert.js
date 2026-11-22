@@ -85,10 +85,11 @@ export function createAlertSystem(bus, alertRules = []) {
     deadGuards.add(entity);
     activeCalls.delete(entity);
   });
-  on('callin-completed', ({ entity }) => {
-    if (activeCalls.delete(entity)) changeLevel('alarm', 'callin-completed');
+  // A heard shot is no longer an instant Alarm: the guard who heard it calls it in
+  // (enemyManager), and only a call that completes raises the Alarm.
+  on('callin-completed', ({ entity, position }) => {
+    if (activeCalls.delete(entity)) changeLevel('alarm', 'callin-completed', position);
   });
-  on('unsuppressed-shot-reacted', ({ position }) => changeLevel('alarm', 'unsuppressed-shot-reacted', position));
   on('mission-ended', dispose);
   scheduleRules();
   emitDueConsequences();

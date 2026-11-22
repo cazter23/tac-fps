@@ -26,9 +26,10 @@ test('fires all five consequence kinds in deadline order and keeps authored orde
 
   alert.update(40);
   assert.deepEqual(events, []);
-  bus.emit('unsuppressed-shot-reacted', { entity: 'guard' });
+  bus.emit('callin-started', { entity: 'guard' });
+  bus.emit('callin-completed', { entity: 'guard' });
   assert.deepEqual(events, [
-    { level: 'alarm', previous: 'unaware', cause: 'unsuppressed-shot-reacted' },
+    { level: 'alarm', previous: 'unaware', cause: 'callin-completed' },
     { kind: 'intel-wiped', target: 'laptop' },
     { kind: 'extraction-hot' },
   ]);
@@ -40,7 +41,8 @@ test('fires all five consequence kinds in deadline order and keeps authored orde
     { kind: 'target-flees', target: 'commander' },
     { kind: 'reinforcements' },
   ]);
-  bus.emit('unsuppressed-shot-reacted', { entity: 'another-guard' });
+  bus.emit('callin-started', { entity: 'another-guard' });
+  bus.emit('callin-completed', { entity: 'another-guard' });
   alert.update(30);
   assert.equal(events.length, 6);
 });
@@ -78,7 +80,8 @@ for (const end of ['mission-ended', 'dispose']) {
     if (end === 'dispose') alert.dispose();
     else bus.emit('mission-ended', { outcome: 'success' });
     alert.update(30);
-    bus.emit('unsuppressed-shot-reacted', { entity: 'guard' });
+    bus.emit('callin-started', { entity: 'guard' });
+    bus.emit('callin-completed', { entity: 'guard' });
     assert.equal(alert.level, 'suspicious');
     assert.equal(events.length, 1);
   });
@@ -96,7 +99,8 @@ test('preview mission rules survive loading and fire for their own mission', () 
     bus.emit('checkin-missed', { entity: 'guard' });
     alert.update(30);
     assert.equal(events.some(event => event.kind), false);
-    bus.emit('unsuppressed-shot-reacted', { entity: 'guard' });
+    bus.emit('callin-started', { entity: 'guard' });
+    bus.emit('callin-completed', { entity: 'guard' });
     if (delay) {
       alert.update(delay - 1);
       assert.equal(events.some(event => event.kind), false);

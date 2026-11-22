@@ -97,6 +97,9 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
     } else if (hit) {
       events.emit('shot-hit', { weaponId: def.id, ...hit });
     }
+    // After the damage: the noise (weapons/noise.js) and the guards' reactions come from this, so
+    // a guard the shot just killed can't hear it.
+    events.emit('shot-resolved', { weaponId: def.id, origin, dir, hit });
     const climb = recoil.kick(def.recoil);
     applyAim(climb.pitch, climb.yaw);
   }

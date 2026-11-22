@@ -7,7 +7,8 @@ export const EVENTS = {
   entityCaptured: 'entity-captured', // { entity } (planned)
   intelExtracted: 'intel-extracted', // { entity, zone } (planned)
   shotFired: 'shot-fired',           // { weaponId, origin, dir, ammo }  (ammo left after the shot)
-  shotHit: 'shot-hit',               // { weaponId or enemyId, point, normal, distance, kind } (CONTRACTS.md)
+  shotResolved: 'shot-resolved',     // { weaponId, origin, dir, hit }  after damage; hit is castShot's result or null
+  shotHit: 'shot-hit',              // { weaponId or enemyId, point, normal, distance, kind } (CONTRACTS.md)
   dryFire: 'dry-fire',               // { weaponId }  trigger pulled on an empty magazine
   reloadStart: 'reload-start',       // { weaponId, seconds }
   reloadDone: 'reload-done',         // { weaponId }
@@ -35,10 +36,10 @@ export const EVENTS = {
   checkinMissed: 'checkin-missed',        // { entity }
   investigationEnded: 'investigation-ended', // { entity, foundCause }
   playerSightLost: 'player-sight-lost',   // { entity }
-  unsuppressedShotReacted: 'unsuppressed-shot-reacted', // { entity }
-  callinStarted: 'callin-started',        // { entity }
-  callinInterrupted: 'callin-interrupted', // { entity }
-  callinCompleted: 'callin-completed',    // { entity }
+  unsuppressedShotReacted: 'unsuppressed-shot-reacted', // { entity, position }  a guard heard a shot (his call-in starts)
+  callinStarted: 'callin-started',        // { entity }  a guard begins reporting (Alarm when it completes)
+  callinInterrupted: 'callin-interrupted', // { entity }  killed or cut off before finishing
+  callinCompleted: 'callin-completed',    // { entity, position? }  the report got through: Alarm
   takedown: 'takedown',                   // { entity, lethal }
   alertChanged: 'alert-changed',          // { level, previous, cause }
   consequenceTriggered: 'consequence-triggered', // { kind, target? }

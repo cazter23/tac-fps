@@ -83,14 +83,20 @@ test('a guard who dies mid-call cannot raise Alarm with a stale completion', () 
 });
 
 for (const previous of ['unaware', 'suspicious']) {
-  test(`a guard reacting to an unsuppressed shot raises terminal Alarm from ${previous}`, () => {
+  // Task 006 (owner decision): a heard shot starts a call-in; only the completed call raises Alarm.
+  test(`a shot reaction alone is not Alarm; its completed call-in raises terminal Alarm from ${previous}`, () => {
     const { bus, alert, changes } = setup();
     if (previous === 'suspicious') bus.emit('checkin-missed', guard);
+    const before = changes.length;
 
     bus.emit('unsuppressed-shot-reacted', guard);
-    assert.deepEqual(changes.at(-1), { level: 'alarm', previous, cause: 'unsuppressed-shot-reacted' });
+    assert.equal(changes.length, before);
+    bus.emit('callin-started', guard);
+    bus.emit('callin-completed', guard);
+    assert.deepEqual(changes.at(-1), { level: 'alarm', previous, cause: 'callin-completed' });
     const count = changes.length;
-    bus.emit('unsuppressed-shot-reacted', otherGuard);
+    bus.emit('callin-started', otherGuard);
+    bus.emit('callin-completed', otherGuard);
     bus.emit('player-sight-lost', guard);
     alert.update(cooldown * 2);
     assert.equal(alert.level, 'alarm');
@@ -104,7 +110,8 @@ test('disposal freezes the tier and prevents future changes', () => {
   alert.dispose();
   alert.dispose();
   alert.update(cooldown);
-  bus.emit('unsuppressed-shot-reacted', guard);
+  bus.emit('callin-started', guard);
+  bus.emit('callin-completed', guard);
   assert.equal(alert.level, 'suspicious');
   assert.equal(changes.length, 1);
 });

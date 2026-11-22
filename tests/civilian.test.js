@@ -57,7 +57,7 @@ test('a gunshot or a kicked door within earshot sends it down, facing away; quie
 
 test('the player\'s own gunshot and a guard\'s gunfire both scare it', () => {
   const { g, input } = setup();
-  const c = spawn(g, 0, -8);
+  const c = spawn(g, 3, -8);   // off the line of fire: the noise comes after the round lands (task 006)
   input.tap('fire');
   step(g, 2);
   assert.equal(c.state, 'cower', 'you fired');

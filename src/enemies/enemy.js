@@ -19,6 +19,7 @@ export function createEnemy({ id, def, position, yaw = 0, patrolRoute = null }) 
     lastSeen: null,           // where the player was last in view
     lostTime: 0,              // seconds since the player was last in view
     heardAt: null,            // where the last sound came from
+    callin: null,             // { secondsLeft, position } while reporting a heard shot (enemyManager)
     stateTime: 0,             // seconds in the current state
     stuckTime: 0,
     searchYaw: 0,

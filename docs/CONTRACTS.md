@@ -26,6 +26,7 @@ plain `{ x, y, z }` objects.
 | --- | --- | --- |
 | `shot-fired` | `{ weaponId, origin, dir, ammo }` | Player weapon fires a round. `ammo` is rounds left in the magazine. |
 | `actor-hit` | `{ weaponId, actorId, damage, point, distance }` | Player bullet hits an actor, once per round that hits. This is the existing event for the requested `hit`. |
+| `shot-resolved` | `{ weaponId, origin, dir, hit }` | Player weapon, after the round's `actor-hit` or `shot-hit` (so after its damage). `hit` is the cast result (`kind: 'actor'` with `actorId`, or a world hit) or null. The hearing `sound` for the shot and guard reactions to the impact come from this, so a guard the round killed never hears it. |
 | `shot-hit` | `{ weaponId, point, normal, distance, kind }` | Player or enemy round hits world geometry. `kind` is the collision box kind. Used for hit marks. |
 | `entity-died` | `{ entity, kind }` | Emit when an entity dies. `kind` is `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Any death clears a call-in for that ID. |
 | `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. Normal opening and closing emit `sound` with type `door-open`. A kick emits `sound` with type `door-kick`. |
@@ -58,7 +59,7 @@ plain `{ x, y, z }` objects.
 ### Stealth events
 
 The alert system and run stats consume the 3D inputs below. The live game emits
-investigation-ended, player-sight-lost, and unsuppressed-shot-reacted. The other
+investigation-ended, player-sight-lost, unsuppressed-shot-reacted and the three call-in events. The other
 guard and takedown producers are scheduled for later milestones. Entity references are mission-scoped IDs.
 
 | Event | Payload | Producer and timing |
@@ -68,10 +69,10 @@ guard and takedown producers are scheduled for later milestones. Entity referenc
 | `checkin-missed` | `{ entity }` | Planned. The scheduled radio check-in passes without a response from this guard. |
 | `investigation-ended` | `{ entity, foundCause, position? }` | Guard `entity` finishes investigating. Set `foundCause` to false when the guard failed to find the cause. |
 | `player-sight-lost` | `{ entity, position? }` | This guard loses sight of the player after a glimpse or confirmed contact. Position is the last seen point. |
-| `unsuppressed-shot-reacted` | `{ entity, position? }` | This guard reacts to an unsuppressed gunshot. Position is the sound origin. Emit on the guard reaction. |
-| `callin-started` | `{ entity }` | Planned. This guard starts an interruptible radio call. |
-| `callin-interrupted` | `{ entity }` | Planned. This guard's active call is stopped before it finishes. |
-| `callin-completed` | `{ entity }` | Planned. This guard finishes its active call alive and uninterrupted. |
+| `unsuppressed-shot-reacted` | `{ entity, position? }` | This guard reacts to an unsuppressed gunshot. Position is the sound origin. Emitted with the guard's `callin-started`; it no longer raises Alarm by itself. |
+| `callin-started` | `{ entity }` | A guard who heard an unsuppressed gunshot below Alarm starts reporting it (`enemies.guard.hearing.callinSeconds`). The later call-in system plugs into the same three events. |
+| `callin-interrupted` | `{ entity }` | This guard's active call is stopped before it finishes (today: he is killed). |
+| `callin-completed` | `{ entity, position? }` | This guard finishes its active call alive and uninterrupted. The alert system raises Alarm; `position` is what he heard. |
 | `takedown` | `{ entity, lethal }` | Planned. A player takedown completes on this guard. `lethal` is a boolean. A lethal takedown also produces `entity-died`. |
 | `alert-changed` | `{ level, previous, cause, position? }` | The alert system emits on a tier change. Both tier fields use `AlertLevel`. `cause` is the triggering event name or `quiet-cooldown`. When the cause supplies a world position, the event includes a copy for guard investigation. |
 | `consequence-triggered` | `{ kind, target? }` | The alert system emits when a mission rule is due. `kind` and `target` follow the rule's `effect` and `target`. |

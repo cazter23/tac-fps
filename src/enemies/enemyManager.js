@@ -42,10 +42,36 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     });
   }
 
+  // Call-ins: a guard who hears an unsuppressed shot reports it after `hearing.callinSeconds`
+  // (callin-completed → the alert system raises Alarm). Dying first cuts it off.
+  function startCallin(e, position) {
+    if (e.callin || alertLevel === 'alarm') return;
+    e.callin = { secondsLeft: e.def.hearing.callinSeconds, position: { ...position } };
+    events.emit('callin-started', { entity: e.id });
+  }
+
+  function interruptCallin(e) {
+    if (!e.callin) return;
+    e.callin = null;
+    events.emit('callin-interrupted', { entity: e.id });
+  }
+
+  function stepCallin(e, dt) {
+    if (!e.callin) return;
+    e.callin.secondsLeft -= dt;
+    if (e.callin.secondsLeft > 1e-9) return;
+    const { position } = e.callin;
+    e.callin = null;
+    events.emit('callin-completed', { entity: e.id, position });
+  }
+
   events.on('alert-changed', ({ level, position }) => {
     alertLevel = level;
     causePosition = position;
-    for (const e of list) syncOrder(e);
+    for (const e of list) {
+      if (level === 'alarm') e.callin = null;   // nothing left to report
+      syncOrder(e);
+    }
   });
 
   const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
@@ -171,6 +197,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
           });
         }
         if (sightLost) events.emit('player-sight-lost', { entity: e.id, position: { ...e.lastSeen } });
+        stepCallin(e, dt);
       }
     },
   };
@@ -183,8 +210,9 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
       const e = list.find(guard => guard.id === enemyId);
       if (e.compoundOrder && sound.type !== 'gunshot') continue;
       if (e.compoundOrder?.level === 'alarm') continue;
-      if (hearSound(e, position) && sound.type === 'gunshot') {
+      if (hearSound(e, position) && sound.type === 'gunshot' && !e.callin && alertLevel !== 'alarm') {
         events.emit('unsuppressed-shot-reacted', { entity: enemyId, position });
+        startCallin(e, position);
       }
     }
   });
@@ -193,6 +221,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
   events.on('actor-hit', ({ actorId, damage }) => {
     const e = list.find((x) => x.id === actorId);
     if (e && e.takeDamage(damage)) {
+      interruptCallin(e);
       events.emit('entity-died', { entity: e.id, kind: 'enemy' });
       events.emit('enemy-died', { enemy: e });
     }

@@ -135,7 +135,8 @@ test('Alarm brings two reinforcements in by the front gate, once', () => {
   const spawned = [];
   const arrivedAt = [];
   g.events.on('enemy-spawned', ({ enemy }) => { spawned.push(enemy); arrivedAt.push({ ...enemy.position }); });
-  g.events.emit('unsuppressed-shot-reacted', { entity: 'gate-guard', position: { ...g.player.pos } });
+  g.events.emit('callin-started', { entity: 'gate-guard' });
+  g.events.emit('callin-completed', { entity: 'gate-guard', position: { ...g.player.pos } });
   assert.equal(g.missionRunner.alertLevel, 'alarm');
   run(g, 29);
   assert.equal(spawned.length, 0);
