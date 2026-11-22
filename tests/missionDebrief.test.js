@@ -72,7 +72,7 @@ function playRescue({ playerDies = false, peakAlert = 'unaware' } = {}) {
 test('scores a full successful debrief from the mission event sequence', () => {
   assert.deepEqual(playRescue({ playerDies: false }), {
     missionId: 'rescue-01', outcome: 'success', timeSeconds: 150,
-    shotsFired: 2, hits: 1, accuracy: 0.5, civiliansKilled: 0,
+    shotsFired: 2, hits: 1, accuracy: 0.5, civiliansKilled: 0, collateralCivilians: 0,
     objectiveClean: true, currencyEarned: 300,
     kills: 2, killedEntities: ['guard-1', 'guard-2'], nonTargetKills: 2, nonLethalTakedowns: 2, peakAlert: 'unaware', ghost: true, strictGhost: true,
   });
@@ -81,7 +81,7 @@ test('scores a full successful debrief from the mission event sequence', () => {
 test('scores a full failed debrief when the player dies after the objective is complete', () => {
   assert.deepEqual(playRescue({ playerDies: true }), {
     missionId: 'rescue-01', outcome: 'failed', timeSeconds: 150,
-    shotsFired: 2, hits: 1, accuracy: 0.5, civiliansKilled: 0,
+    shotsFired: 2, hits: 1, accuracy: 0.5, civiliansKilled: 0, collateralCivilians: 0,
     objectiveClean: false, currencyEarned: 0,
     kills: 2, killedEntities: ['guard-1', 'guard-2'], nonTargetKills: 2, nonLethalTakedowns: 2, peakAlert: 'unaware', ghost: false, strictGhost: false,
   });

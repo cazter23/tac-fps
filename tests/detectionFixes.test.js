@@ -169,6 +169,32 @@ test('the escorted hostage keeps the player\'s actual pace and stance', () => {
   assert.equal(heard.at(-1).loudness, audio.loudness.footstep * audio.hostageFootstepLoudnessScale * audio.crouchWalkFootstepScale);
 });
 
+test('a guard\'s stray bullet can kill any civilian: collateral on the debrief, no cost to the player', async () => {
+  const { scoreRun } = await import('../src/progression/scoring.js');
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.fire.aimError = 0;
+  const { g, input } = yardGame({ cfg });
+  const bystander = g.civilians.spawn({ id: 'bystander', position: { x: 0, y: 0, z: 4 } });   // between guard and player
+  guardAhead(g, 'shooter', 10, { facing: Math.PI });                                          // facing the player
+  run(g, 1);
+  assert.equal(bystander.alive, false, 'the guard\'s round hit the civilian in the way');
+  let stats = g.missionRunner.stats;
+  assert.equal(stats.collateralCivilians, 1);
+  assert.equal(stats.civiliansKilled, 0);
+  assert.ok(!stats.killedEntities.includes('bystander'));
+  const scored = scoreRun({ ...stats, outcome: 'success', objectives: stats.objectives.map(o => ({ ...o, state: 'complete' })) });
+  assert.equal(scored.collateralCivilians, 1);
+  assert.equal(scored.objectiveClean, true, 'a guard\'s kill does not spoil the clean result');
+
+  // The player's own kill still counts against him.
+  const victim = g.civilians.spawn({ id: 'victim', position: { x: 6, y: 0, z: 2 } });
+  shootAt(g, input, victim);
+  stats = g.missionRunner.stats;
+  assert.equal(victim.alive, false);
+  assert.equal(stats.civiliansKilled, 1);
+  assert.equal(stats.collateralCivilians, 1);
+});
+
 const blind = () => {
   const cfg = structuredClone(config);
   cfg.enemies.guard.vision.range = 0;   // hearing only
