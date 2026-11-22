@@ -29,13 +29,15 @@ export const render = {
     door: 0x6b4f35,
     hostage: 0xe3a45e,
   },
-  // Readability at night (task 006): a guard visibly carries a rifle; a cowering civilian
-  // holds both hands up. Offsets are metres in the figure's own frame (−Z is forward).
+  // Readability at night (task 006): a guard (dark clothes) visibly carries a rifle across his
+  // chest; civilians wear pale clothes and a cowering one holds both hands up. Offsets are
+  // metres in the figure's own frame (−Z is forward).
   guardRifle: {
-    color: 0x8492a2,       // light gunmetal, with a faint glow so it reads against dark bodies
-    emissive: 0x111721,
-    offset: [0.23, 1.27, -0.33],   // where the receiver sits (right hip / chest)
-    readyYaw: -0.95,       // low-ready: angled across the body; engaged guards level it forward
+    color: 0x9aa6b4,       // light gunmetal, with a faint glow so it reads against dark bodies
+    emissive: 0x263040,
+    offset: [0.06, 1.2, -0.38],    // the receiver, in front of the chest
+    readyYaw: 0.55,        // low-ready: muzzle across the body to his left...
+    readyPitch: -0.45,     // ...and down; engaged guards level it straight ahead
     muzzleZ: -0.69,        // muzzle flash position along the rifle
     parts: [
       { size: [0.15, 0.16, 0.43], offset: [0, 0, 0] },           // receiver
@@ -44,6 +46,7 @@ export const render = {
       { size: [0.105, 0.2, 0.13], offset: [0, -0.14, -0.06] },   // magazine
     ],
   },
+  civilianColors: { calm: 0xc4bca6, cower: 0xd8d0b8, dead: 0x3a3a34 },   // pale stone vs the guards' slate
   civilianHandsUp: {
     armRadius: 0.075,
     handRadius: 0.095,

@@ -2,14 +2,13 @@
 // when cowering, toppled when dead). Reads game state and listens to g.events; never changes the game.
 import * as THREE from 'three';
 
-const COLOURS = { calm: 0x6f8f8a, cower: 0x8fb3ad, dead: 0x2c3a38 };
-
 export function createCivilianView(scene, game) {
   const views = new Map();   // civilian.id -> { civilian, group, body, fall }
   const events = game.events;
   const bodyGeo = new THREE.CapsuleGeometry(0.28, 1.1, 4, 10);
   const headGeo = new THREE.SphereGeometry(0.16, 10, 8);
   const headMat = new THREE.MeshLambertMaterial({ color: 0x9b8a76 });
+  const COLOURS = game.config.render.civilianColors;
   const pose = game.config.render.civilianHandsUp;
   const sleeveGeo = new THREE.CylinderGeometry(pose.armRadius, pose.armRadius, 1, 8);
   const handGeo = new THREE.SphereGeometry(pose.handRadius, 8, 6);
