@@ -94,13 +94,14 @@ test('hearing is plain 3D distance: a floor neither blocks nor shortens it', () 
   assert.deepEqual(hearersOf(sound(17.8), listeners).map(entry => entry.enemyId), ['above']);
   assert.deepEqual(hearersOf(sound(18), listeners).map(entry => entry.enemyId), ['above', 'yard']);
 
-  // In the game: the unsuppressed shot from the basement reaches the hall guard and the yard post.
+  // In the game: the unsuppressed shot from the basement reaches the hall guard and the yard post,
+  // and (task 006: gunshots carry beyond sight, about 60 m) the gate post as well.
   const { g } = quietGame();
   const hall = g.enemies.spawn({ id: 'hall', position: anchor('hall-post') });
   const yard = g.enemies.spawn({ id: 'yard', position: anchor('yard-post') });
   const gate = g.enemies.spawn({ id: 'gate', position: anchor('gate-post') });
   g.events.emit('sound', { position: { x: 2, y: -1.7, z: -12 }, loudness: config.audio.loudness.gunshot, type: 'gunshot', source: 'test' });
-  assert.deepEqual([hall.state, yard.state, gate.state], ['alert', 'alert', 'idle']);
+  assert.deepEqual([hall.state, yard.state, gate.state], ['alert', 'alert', 'alert']);
 });
 
 test('floors block sight; the stairwell opens it', () => {
