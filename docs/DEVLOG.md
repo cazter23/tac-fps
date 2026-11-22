@@ -13,6 +13,26 @@ Format:
 
 ---
 
+## 2026-11-22 — 015 test speed (Claude Code / Sonnet 5.5) — branch `test-speed`
+- Did: (1) `npm test` and `npm run test:full` pass `--test-concurrency=2`. (2) Heavy sims
+  (`floorsAi`, `liveMission`, `nightingaleMission`) moved to `tests/slow/`; `npm test` is the
+  fast tier (384 tests, ~5 s), `test:full` runs all 410 (~7 s). Before the change the uncapped
+  suite took ~4 s, so the 15 s target was already met; the gain is the two-core cap. Convention in
+  `docs/tests.md`. (3) Testing rules aligned in CLAUDE.md, AGENTS.md and the session-handoff,
+  integrate-branch and fix-bug skills; session-handoff now says to stop dev servers and previews.
+  (4) Codex lane split removed from CLAUDE.md, AGENTS.md, MILESTONES.md, WORKFLOW.md.
+  (5) integrate-branch now fast-forwards main inside the main folder and never leaves it detached.
+- Try it: `npm test`, then `npm run test:full`.
+- Next: housekeeping, the owner decides which stale worktrees to remove (merged branches:
+  audio-synth, audit-fixes, codex/core-review-fixes, core, design-alignment, desk-hub, integration,
+  map-graph, mapgraph-builder, scoring-cleanup, skills, stealth-alert, ui-logic). Unmerged, keep:
+  audit-gemini, review, weapon-models, detection-fixes. Dirty state of worktrees not checked.
+- Half-finished / watch out: a worktree-isolated session cannot run `git -C <main folder>`, so
+  the owner ran the main fast-forward by hand; the new integrate-branch procedure is untested.
+- Decisions I made: threshold for slow tests is about 0.5 s per file; used a `tests/slow/`
+  directory convention rather than file naming.
+- Shared files touched: CLAUDE.md, AGENTS.md, package.json scripts, docs, skills. No config or contracts.
+
 ## 2026-11-09 — Task 012: operator’s desk and outfit reputation (Codex) — branch `desk-hub`
 
 - Did:
