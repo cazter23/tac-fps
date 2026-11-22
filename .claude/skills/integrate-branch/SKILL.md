@@ -29,19 +29,25 @@ that. Follow these steps exactly and in order.
      both behaviours survive. If you can't tell what the other side intended, stop and ask.
 3. **Verify the merged result, once:** `npm run test:full` and `npm run build`. Both must pass. Never weaken or
    delete a test to make the merge pass.
-4. **Find who holds main:** `git worktree list`. Look for the line ending in `[main]`.
-   - Nobody: go to step 5.
-   - A worktree whose folder **no longer exists on disk**: run `git worktree prune`.
-   - A worktree that exists: run `git -C <that path> status`.
-     - Clean: `git -C <that path> switch --detach` to free main.
-     - Has uncommitted changes: **STOP and ask the owner.** Don't discard anything.
-5. **Fast-forward main to your branch.** From your own worktree:
-   `git switch main` (now possible), then `git merge --ff-only <your-branch>`.
-   - If `--ff-only` refuses, main moved after your step 2. Switch back to your branch and
-     repeat from step 2.
-6. **Let go of main:** `git switch --detach` (or switch back to your branch), so the next
-   session can take main. Leaving main checked out in your worktree is what blocked other
-   sessions on 2026-11-09.
+4. **Fast-forward main inside the main folder.** The main folder
+   (`C:\Users\User\Projects\tac-fps`) normally holds `main`, so update it in place and
+   never switch branches in it:
+   `git -C C:\Users\User\Projects\tac-fps merge --ff-only <your-branch>`
+   - This works when that folder is on `main` and has no uncommitted changes to tracked
+     files. Untracked files are fine.
+   - If `--ff-only` refuses because main moved after your step 2, repeat from step 2.
+   - If it refuses because of uncommitted tracked changes: **STOP and ask the owner.**
+     Don't discard anything.
+   - If the main folder is not on `main` (check `git worktree list` for the `[main]` line):
+     if the holder is a worktree whose folder no longer exists, run `git worktree prune`; if
+     it is another clean worktree, detach it with `git -C <that path> switch --detach`,
+     do the fast-forward from your own worktree (`git switch main`, `git merge --ff-only
+     <your-branch>`, `git switch --detach`), and put the holder back on main afterwards
+     (`git -C <that path> switch main`).
+5. **Leave the main folder on `main`, never detached.** Whoever detached it must restore it.
+   Leaving main checked out in your own worktree is what blocked other sessions on 2026-11-09.
+6. **Check:** `git -C C:\Users\User\Projects\tac-fps status` shows branch `main` at your
+   branch's commit.
 7. Write your DEVLOG entry last (see the `session-handoff` skill), after the merge, so it
    doesn't conflict with other sessions' entries.
 
