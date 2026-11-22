@@ -30,11 +30,8 @@ Two things, together:
 
 ## Which agent, which model, when
 
-- **Codex (OpenAI):** your sub runs out in 4 days and you have 2 resets — so **burn it
-  this week** on its lane (UI screens + pure-logic modules; see MILESTONES.md). That work
-  is self-contained and testable, so it's safe to let Codex run hard on it in parallel.
-- **Claude Code (Max sub):** your long game. Use it for the 3D core — the feel work that
-  needs hands-on iteration.
+- **Codex:** no longer part of this project.
+- **Claude Code (Max sub):** owns the whole repo; every task is a full feature slice.
 - **Opus vs Sonnet:** Opus for *planning* a milestone and for *nasty bugs* that need real
   reasoning. Sonnet for *grinding implementation* once the plan is clear — it's faster and
   cheaper and perfectly good at executing a well-specified task. A common rhythm: one Opus
@@ -54,8 +51,9 @@ almost always **testing the wrong layer.**
 - **A forcing function worth copying from mall-zombies:** a test that fails if a new file
   in `src/` isn't described in the docs. It keeps the docs from rotting as the code grows.
 
-So: tests live mostly in Codex's lane (pure logic), where they're cheap and valuable.
-Claude's lane (3D feel) is validated by you playing the build.
+So: tests cover pure logic, where they're cheap and valuable. 3D feel is validated by you
+playing the build. Two tiers keep parallel sessions light: `npm test` (fast) before each
+commit, `npm run test:full` once before integrating. See [tests.md](tests.md).
 
 ## Skills — not yet
 

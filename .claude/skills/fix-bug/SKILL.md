@@ -22,7 +22,9 @@ them are wrong. One outside audit invented files and design text that don't exis
      no game code, and record "could not reproduce" in the DEVLOG with what you tried.
 4. **Fix the cause, not the symptom.** Keep the change small and inside the right module.
    Tunable numbers go in `src/config/`, never hardcoded.
-5. **Verify:** the new test passes, and `npm test` and `npm run build` pass.
+5. **Verify:** the new reproduction test passes (it may run alone: `node --test <file>`), and
+   `npm test` (fast tier) passes. Leave `npm run test:full` and `npm run build` to the
+   integration step.
 
 ## Rules
 

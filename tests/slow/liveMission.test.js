@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { damagePlayer } from '../src/player/health.js';
-import { yawTo } from '../src/enemies/ai/perception.js';
-import { scoreRun } from '../src/progression/scoring.js';
-import { config } from '../src/config/index.js';
-import { loadMission } from '../src/mission/loadMission.js';
-import { generateContractBoard } from '../src/progression/contracts.js';
-import { settleContract } from '../src/progression/economy.js';
-import { grayboxOffer } from '../src/config/contracts.js';
-import { starterLoadout } from '../src/config/loadout.js';
-import { createScriptedInput, makeHeadlessGame, step } from './helpers/headlessGame.js';
+import { damagePlayer } from '../../src/player/health.js';
+import { yawTo } from '../../src/enemies/ai/perception.js';
+import { scoreRun } from '../../src/progression/scoring.js';
+import { config } from '../../src/config/index.js';
+import { loadMission } from '../../src/mission/loadMission.js';
+import { generateContractBoard } from '../../src/progression/contracts.js';
+import { settleContract } from '../../src/progression/economy.js';
+import { grayboxOffer } from '../../src/config/contracts.js';
+import { starterLoadout } from '../../src/config/loadout.js';
+import { createScriptedInput, makeHeadlessGame, step } from '../helpers/headlessGame.js';
 
 test('a live mission starts from the chosen insertion and resets the attempt there', () => {
   const mission = loadMission('graybox-dev');

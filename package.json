@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test --test-concurrency=2 tests/*.test.js",
+    "test:full": "node --test --test-concurrency=2 tests/*.test.js tests/slow/*.test.js"
   },
   "dependencies": {
     "three": "0.169.0"

@@ -1,4 +1,4 @@
-# Milestones and lanes
+# Milestones
 
 Movement and gunplay are the foundation. Playtest the feel, test the rules headless, and
 leave each milestone playable before starting the next.
@@ -12,8 +12,6 @@ leave each milestone playable before starting the next.
 | **M2 — Mutual lethality** | Guards with vision, reaction, and fire, player health and death, plus sound events and distance-based hearing. |
 | **M3 — Room clearing** | Patrols, navigation, investigation and search, hinged quiet-open and kick doors, and cowering civilians. Graybox restart resets actors and doors. |
 | **M4 — Live mission runner** | Choose Graybox Rescue in the operations room, select insertion and loadout, escort the hostage to extraction, and return to a saved invoice. The game shows the shared HUD and plays positional audio. The owner playtest is the next check. |
-
-Codex's delivered modules and previews are integrated on the same branch as the graybox.
 
 - **Mission logic.** Validation and loading, three placeholder missions, objective and phase
   state machines, run stats, and configurable debrief scoring. Event-driven success and
@@ -74,19 +72,10 @@ which will arrive with tag projection. Gadget use and perk consumers remain plan
    the standalone catalog can carry the game. Play through the target scene as a core
    acceptance check.
 
-## Lanes and handoff
+## Ownership
 
-- **Codex — DOM UI and headless logic.** Own the operator's desk and screens, HUD,
-  sound model, objectives and phase/scoring helpers, tag registry, settings, progression,
-  factions, economy, intel, codenames, and the compound alert state machine and rule handling.
-  Test this work with `node:test`.
-- **Claude — 3D core and integration.** Own movement, weapons, guard perception and reactions,
-  takedowns and bodies, world and map generation, drone flight and observation, browser
-  integration, and game and mission-runner wiring. Validate game feel in a playtest.
-- **Shared.** Coordinate changes to `src/config/`, [Contracts](CONTRACTS.md),
-  [DEVLOG](DEVLOG.md), and the agent notes. Flag config and contract changes in the
-  commit message and the dev log.
-
-Codex's subscription ends around **12 November 2026**. Claude then owns the full repo.
-Until the handoff, the ordinary lanes use `ui-logic` and `core` and integrate chunks into
-`main`. Keep commits small and update the dev log at the end of a session.
+Claude Code owns the whole repo (3D core, DOM UI, headless logic, audio, config and docs).
+Codex is no longer part of the project, so there are no lanes: every task is a full feature
+slice. Validate game feel in a playtest. Coordinate changes to `src/config/`,
+[Contracts](CONTRACTS.md) and [DEVLOG](DEVLOG.md) by flagging them in the commit message and
+the dev log. Keep commits small and update the dev log at the end of a session.
