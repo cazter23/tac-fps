@@ -68,6 +68,32 @@ test('being shot at gets a reaction: a round landing close, or an ally dropping 
   assert.ok(facing(neighbour) < 0.2 && facing(witness) < 0.2, 'they turn toward the shooter');
 });
 
+// Fire one round high into the sky, so no impact lands near anyone: only hearing is tested.
+function fireIntoSky(g, input) {
+  g.player.pitch = 1.2;
+  input.tap('fire');
+  step(g);
+}
+
+test('gunshots carry beyond sight: guards past vision range hear an unsuppressed shot, a suppressed one stays local', () => {
+  const { loudness } = config.audio;
+  assert.ok(loudness.gunshot > config.enemies.guard.vision.range + 15, 'well beyond sight');
+  const loud = yardGame();
+  const near = guardAhead(loud.g, 'near', 40);
+  const across = guardAhead(loud.g, 'across', loudness.gunshot - 5);
+  const beyond = guardAhead(loud.g, 'beyond', loudness.gunshot + 5);
+  const calls = [];
+  loud.g.events.on('callin-started', ({ entity }) => calls.push(entity));
+  fireIntoSky(loud.g, loud.input);
+  assert.deepEqual([near.state, across.state, beyond.state], ['alert', 'alert', 'idle']);
+  assert.deepEqual(calls.sort(), ['across', 'near']);
+
+  const quiet = yardGame({ cfg: suppressedConfig() });
+  const close = guardAhead(quiet.g, 'close', loudness['suppressed-shot'] + 3);
+  fireIntoSky(quiet.g, quiet.input);
+  assert.equal(close.state, 'idle', 'a suppressed shot is not heard a few metres past its radius');
+});
+
 test('a guard who hears the shot calls it in: Alarm after the call-in time, unless he is dropped first', () => {
   const { callinSeconds } = config.enemies.guard.hearing;
   for (const dropHim of [false, true]) {
