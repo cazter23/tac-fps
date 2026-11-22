@@ -187,3 +187,60 @@ test('the briefing gets a floor plan per floor for a room-graph map, and none fo
   assert.equal(missionPlan(loadMission('graybox-dev'), maps), null);
   assert.equal(missionPlan(loadMission('proxy'), maps), null);
 });
+
+// Task 006 on 004's multi-floor map: the Alarm response must work across floors.
+const response = config.enemies.compoundResponse;
+const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+function raiseAlarm(g, position) {
+  g.events.emit('callin-started', { entity: 'gate-guard' });
+  g.events.emit('callin-completed', { entity: 'gate-guard', position });
+  assert.equal(g.missionRunner.alertLevel, 'alarm');
+}
+
+test('Nightingale Alarm: holders go down to the basement hostage and spread out; the nearest hunt', () => {
+  const mission = loadMission('nightingale');
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.vision.range = 0;   // orders only: nobody spots the player
+  const g = makeHeadlessGame({ config: cfg, mission, insertionId: 'service' });
+  g.debug.toggleGod();
+  const hostage = g.civilians.list.find(c => c.role === 'hostage');
+  assert.ok(hostage.position.y < -3, 'the hostage is in the basement');
+  raiseAlarm(g, anchor('yard-post'));
+  const hunters = g.enemies.list.filter(e => e.compoundOrder?.kind === 'hunt');
+  const holders = g.enemies.list.filter(e => e.compoundOrder?.kind === 'hold');
+  assert.equal(hunters.length, response.alarmResponders);
+  assert.equal(hunters.length + holders.length, g.enemies.list.length);
+  for (const e of holders) assert.ok(Math.abs(e.compoundOrder.position.y - hostage.position.y) < 0.5, `${e.id} holds on the hostage's floor`);
+  run(g, 25);   // before reinforcements, long enough to walk down the stairs
+  const arrived = holders.filter(e => e.state === 'search' && e.followingOrder);
+  assert.ok(arrived.length >= holders.length - 1, `holders arrived (${arrived.map(e => e.id)})`);
+  for (const e of arrived) assert.ok(Math.abs(e.position.y - hostage.position.y) < 0.5, `${e.id} went down a floor`);
+  const standing = g.enemies.list.filter(e => e.state === 'search');
+  for (const [i, a] of standing.entries()) {
+    for (const b of standing.slice(i + 1)) assert.ok(dist3(a.position, b.position) >= response.searchSpacing * 0.6, `${a.id} and ${b.id} are not stacked`);
+  }
+});
+
+test('Nightingale reinforcements: warned by radio, spawned outside the front gate, and they walk in through a firefight', () => {
+  const mission = loadMission('nightingale');
+  const g = makeHeadlessGame({ mission, insertionId: 'front' });
+  g.debug.toggleGod();
+  const said = [];
+  g.events.on('handler-radio', ({ line }) => said.push({ line, t: g.time }));
+  const spawned = [];
+  g.events.on('enemy-spawned', ({ enemy }) => spawned.push({ enemy, t: g.time, at: { ...enemy.position } }));
+  // Stand in the yard in plain view so the guards keep shooting (steady gunfire all round).
+  g.player.respawn({ ...anchor('yard-post'), x: anchor('yard-post').x + 4, yaw: 0 });
+  raiseAlarm(g, { ...g.player.pos });
+  run(g, 32);
+  assert.equal(spawned.length, 2);
+  const warning = said.find(({ line }) => line === mission.handlerRadio.reinforcements['front-approach']);
+  assert.ok(warning, 'the handler named the front gate');
+  assert.ok(spawned[0].t - warning.t >= config.stealth.reinforcementWarningLeadSeconds - 0.05, 'warned ahead of them');
+  for (const { at } of spawned) assert.ok(at.z > 22 && at.y === 0, 'outside the front gate');
+  const shots = [];
+  g.events.on('enemy-shot', ({ enemyId }) => shots.push(enemyId));
+  run(g, 25);
+  assert.ok(shots.length > 10, 'a firefight is going on');
+  assert.ok(spawned.some(({ enemy }) => enemy.position.z < 20), 'a reinforcement walked into the compound under fire');
+});
