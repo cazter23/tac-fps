@@ -152,6 +152,7 @@ Format:
   `config/game.js`, `config/maps/index.js`, `config/index.js`, new `config/worldBuild.js`,
   `config/missions/contracts.js`, `ui/briefing.js`, `ui/operations.css`, `docs/CONTRACTS.md`,
   `docs/ARCHITECTURE.md`, `docs/design/maps.md`, `docs/design/stealth.md`.
+
 ## 2026-11-09 — Tasks 009 and 010: weapon models and placeholder hands (Codex) — branch `weapon-models`
 
 - Did: Added low-poly gloves and sleeves for both fitted weapons in `3b39adf`.
