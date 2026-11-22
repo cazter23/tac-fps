@@ -6,11 +6,36 @@
 import * as THREE from 'three';
 import { damp } from '../core/math.js';
 import { loadModel } from '../assets/models.js';
+import { addHands } from './viewModelHands.js';
 
 export function createViewModel(camera, game, render, assets, signal) {
-  const views = Object.values(game.weapons).filter(Boolean)
-    .map(weapon => createWeaponView(camera, game, render, assets, weapon, signal));
-  return { update: dt => views.forEach(view => view.update(dt)) };
+  const cfg = render.viewModel;
+  const views = new Map(Object.values(game.weapons).filter(Boolean)
+    .map(weapon => [weapon, createWeaponView(camera, game, render, assets, weapon, signal)]));
+  let shown = game.weapon;
+  let switchLower = 0;
+  let lowered = 0;
+
+  return {
+    update(dt) {
+      const step = dt / cfg.switchTravelSeconds;
+      if (shown !== game.weapon) {
+        switchLower = Math.min(1, Math.max(switchLower, lowered) + step);
+        if (switchLower === 1) shown = game.weapon;
+      } else {
+        switchLower = Math.max(0, switchLower - step);
+      }
+
+      const duration = shown.def.reloadSeconds;
+      const travel = Math.min(cfg.reloadTravelSeconds, duration / 2);
+      const reloadLower = shown.reloading()
+        ? Math.min(1, (duration - shown.reloadLeft) / travel, shown.reloadLeft / travel)
+        : 0;
+      lowered = Math.max(switchLower, reloadLower);
+      const dip = cfg.lowerDistance * THREE.MathUtils.smoothstep(lowered, 0, 1);
+      for (const [weapon, view] of views) view.update(dt, weapon === shown, dip);
+    },
+  };
 }
 
 function createWeaponView(camera, game, render, assets, weapon, signal) {
@@ -27,7 +52,7 @@ function createWeaponView(camera, game, render, assets, weapon, signal) {
   );
   group.add(standIn);
   const flash = new THREE.PointLight(flashCfg.color, 0, flashCfg.distance);
-  flash.position.set(fit?.muzzle.x ?? 0, fit?.muzzle.y ?? 0, fit?.muzzle.z ?? -size.z / 2);
+  flash.position.z = -size.z / 2;
   group.add(flash);
   camera.add(group);
 
@@ -37,6 +62,7 @@ function createWeaponView(camera, game, render, assets, weapon, signal) {
       model.rotation.set(fit.rotation.x, fit.rotation.y, fit.rotation.z);
       model.scale.setScalar(fit.scale);
       model.position.set(fit.offset.x, fit.offset.y, fit.offset.z);
+      if (fit.hands) addHands(model, fit.hands, cfg.hands);
       model.traverse((o) => { o.frustumCulled = false; });   // it's always in view; skip bounds checks
       group.remove(standIn);
       standIn.geometry.dispose();
@@ -57,7 +83,6 @@ function createWeaponView(camera, game, render, assets, weapon, signal) {
   }
 
   let kick = 0;
-  let dip = 0;
   let flashLeft = 0;
   game.events.on('shot-fired', ({ weaponId: fired }) => {
     if (fired !== weaponId || game.weapon !== weapon) return;
@@ -66,16 +91,11 @@ function createWeaponView(camera, game, render, assets, weapon, signal) {
   });
 
   return {
-    update(dt) {
+    update(dt, visible, dip) {
       kick = damp(kick, 0, cfg.kickRecover, dt);
-      group.visible = game.weapon === weapon;
-      if (!group.visible) {
-        dip = 0;
-        flashLeft = 0;
-      }
-      dip = damp(dip, weapon.reloading() ? cfg.reloadDip : 0, cfg.dipRate, dt);
+      group.visible = visible;
       group.position.set(cfg.offset.x, cfg.offset.y - dip, cfg.offset.z + kick);
-      flash.intensity = flashLeft > 0 ? flashCfg.intensity : 0;
+      flash.intensity = visible && game.weapon === weapon && flashLeft > 0 ? flashCfg.intensity : 0;
       flashLeft -= dt;
     },
   };
