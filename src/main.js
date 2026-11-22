@@ -177,8 +177,9 @@ const health = el('div', 'health');
 hud.appendChild(health);
 const hurt = el('div', 'hurt');
 hud.appendChild(hurt);
-const resultScreen = el('div', 'dead', '<div class="title"></div><div class="hint"></div>');
+const resultScreen = el('div', 'dead', '<div class="title"></div><div class="recap"></div><div class="hint"></div>');
 const resultTitle = resultScreen.querySelector('.title');
+const resultRecap = resultScreen.querySelector('.recap');
 const debriefButton = el('button', 'button', 'View debrief');
 debriefButton.type = 'button';
 if (deployment) resultScreen.append(debriefButton);
@@ -255,6 +256,7 @@ game.events.on('mission-ended', ({ outcome }) => {
   const titles = mission.resultTitles;
   resultTitle.textContent = titles?.[game.missionRunner.failureReason] ?? titles?.[outcome]
     ?? (success ? 'Operation successful' : 'Operation failed');
+  resultRecap.textContent = success ? '' : game.missionRunner.deathRecap?.text ?? '';
   resultScreen.classList.toggle('success', success);
   resultScreen.style.display = 'flex';
   if (deployment) {
