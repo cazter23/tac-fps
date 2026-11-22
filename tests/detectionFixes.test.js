@@ -206,6 +206,40 @@ test('R4: stealth tuning comes from the game config (config.stealth reaches the 
   assert.equal(g.missionRunner.alertLevel, 'unaware', 'the injected 2 s cooldown, not the default');
 });
 
+test('the handler radio tells the player what the compound is doing, and warns before reinforcements arrive', async () => {
+  const { validateMission } = await import('../src/mission/validateMission.js');
+  const { stealth } = config;
+  const { g } = yardGame();
+  const mission = g.missionRunner.mission;
+  const said = [];
+  g.events.on('handler-radio', ({ line }) => said.push([g.time, line]));
+  const spawnedAt = [];
+  g.events.on('enemy-spawned', () => spawnedAt.push(g.time));
+
+  g.events.emit('player-sight-lost', { entity: 'nobody', position: { x: 0, y: 0, z: 0 } });
+  assert.equal(g.missionRunner.radioLine, mission.handlerRadio.suspicious);
+  run(g, stealth.handlerLineSeconds + 0.1);
+  assert.equal(g.missionRunner.radioLine, '', 'a line is short and timed');
+
+  g.events.emit('callin-started', { entity: 'nobody' });
+  g.events.emit('callin-completed', { entity: 'nobody', position: { x: 0, y: 0, z: 0 } });
+  const alarmAt = g.time;
+  assert.equal(g.missionRunner.radioLine, mission.handlerRadio.alarm);
+  const { delaySeconds, target } = mission.alertRules[0];
+  run(g, delaySeconds + 1);
+  const warning = said.find(([, line]) => line === mission.handlerRadio.reinforcements[target]);
+  assert.ok(warning, 'the reinforcement line names where they come from');
+  assert.equal(spawnedAt.length, mission.reinforcementSpawns[target].length);
+  assert.ok(Math.abs(spawnedAt[0] - warning[0] - stealth.reinforcementWarningLeadSeconds) < 0.05, 'said ahead of their arrival');
+  assert.ok(warning[0] > alarmAt);
+
+  // Lines are mission data, checked like the rest of it.
+  const bad = structuredClone(mission);
+  bad.handlerRadio.reinforcements = { 'north-gate': 'Nobody is coming from here.' };
+  assert.ok(validateMission(bad).some(problem => problem.startsWith('handlerRadio.reinforcements.north-gate:')));
+  assert.deepEqual(validateMission(mission), []);
+});
+
 const blind = () => {
   const cfg = structuredClone(config);
   cfg.enemies.guard.vision.range = 0;   // hearing only

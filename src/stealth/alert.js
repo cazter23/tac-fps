@@ -36,6 +36,11 @@ export function createAlertSystem(bus, alertRules = [], tuning = defaultStealth)
       if (rule.level !== level) continue;
       const { effect: kind, target, delaySeconds = 0 } = rule;
       const payload = target === undefined ? { kind } : { kind, target };
+      // Reinforcements are announced ahead of time (the handler radio warns the player).
+      if (kind === 'reinforcements' && delaySeconds > 0) {
+        const lead = Math.min(delaySeconds, tuning.reinforcementWarningLeadSeconds ?? 0);
+        if (lead > 0) pending.push({ deadline: time + delaySeconds - lead, order, payload, warning: true });
+      }
       pending.push({ deadline: time + delaySeconds, order, payload });
     }
     pending.sort((a, b) => a.deadline - b.deadline || a.order - b.order);
@@ -43,8 +48,9 @@ export function createAlertSystem(bus, alertRules = [], tuning = defaultStealth)
 
   function emitDueConsequences() {
     while (pending.length && pending[0].deadline <= time) {
-      const { payload } = pending.shift();
-      bus.emit('consequence-triggered', payload);
+      const { payload, warning } = pending.shift();
+      if (warning) bus.emit('consequence-warning', payload);
+      else bus.emit('consequence-triggered', payload);
     }
   }
 

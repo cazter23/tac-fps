@@ -95,6 +95,11 @@ export const contractMissions = [
     ],
     resultTitles: { success: 'Aid worker extracted', failed: 'Operation failed', 'hostage-dead': 'Aid worker lost', 'player-dead': 'You died' },
     alertRules: [{ level: 'alarm', effect: 'reinforcements', delaySeconds: 30 }],
+    handlerRadio: {
+      suspicious: "They're looking for something. Stay low.",
+      alarm: "You're made. Expect company.",
+      reinforcements: { 'front-approach': 'Vehicles at the front gate. Two more coming in.' },
+    },
     // The Alarm's reinforcements come in by the front gate (owner decision 2026-11-09).
     reinforcementSpawns: {
       'front-approach': [0, 2].map(offset => {

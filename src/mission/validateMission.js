@@ -104,6 +104,19 @@ export function validateMission(mission) {
       check(string(row.target), `${path}.target`, 'expected a nonempty target id');
     }
   });
+  const radio = mission.handlerRadio;
+  if (radio !== undefined && check(record(radio), 'handlerRadio', 'expected an object')) {
+    for (const level of ['suspicious', 'alarm']) {
+      if (radio[level] !== undefined) check(string(radio[level]), `handlerRadio.${level}`, 'expected a nonempty line');
+    }
+    if (radio.reinforcements !== undefined
+      && check(record(radio.reinforcements), 'handlerRadio.reinforcements', 'expected lines by reinforcement site')) {
+      for (const [site, line] of Object.entries(radio.reinforcements)) {
+        check(Object.hasOwn(mission.reinforcementSpawns ?? {}, site) && string(line),
+          `handlerRadio.reinforcements.${site}`, 'expected a nonempty line for a declared reinforcement site');
+      }
+    }
+  }
   rows(mission.objectives, 'objectives', (row, path) => {
     id(row.id, `${path}.id`, objectives);
     check(['rescue', 'hvt', 'intel', 'sabotage', 'extract'].includes(row.type), `${path}.type`, 'unknown objective type');
