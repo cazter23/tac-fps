@@ -42,6 +42,32 @@ test('H1: a lone guard shot dead from 10 m behind does not raise Alarm', () => {
   assert.notEqual(g.missionRunner.alertLevel, 'alarm');
 });
 
+function suppressedConfig() {
+  const cfg = structuredClone(config);
+  cfg.weapons['rifle-basic'].suppressed = true;   // only the impact and the sight can warn them
+  return cfg;
+}
+
+test('being shot at gets a reaction: a round landing close, or an ally dropping in view, turns guards to the shooter', () => {
+  const { g, input } = yardGame({ cfg: suppressedConfig() });
+  const victim = guardAhead(g, 'victim', 10);
+  const neighbour = guardAhead(g, 'neighbour', 10, { dx: 1.5 });              // back turned, 1.5 m from the round
+  const witness = guardAhead(g, 'witness', 10, { dx: 5, facing: Math.PI / 2 }); // looking at the victim, not the player
+  const far = guardAhead(g, 'far', 10, { dx: -9 });                             // back turned, too far from it
+  const { x, y, z } = g.viewPose(1);
+  const origin = { x, y, z };
+  shootAt(g, input, victim);
+  assert.equal(victim.alive, false);
+  for (const guard of [neighbour, witness]) {
+    assert.equal(guard.state, 'alert', guard.id);
+    assert.ok(Math.hypot(guard.heardAt.x - origin.x, guard.heardAt.z - origin.z) < 0.5, `${guard.id} goes toward the shot's origin`);
+  }
+  assert.equal(far.state, 'idle');
+  run(g, 1.5);
+  const facing = (guard) => Math.abs(Math.atan2(Math.sin(guard.yaw - yawTo(guard.position, origin)), Math.cos(guard.yaw - yawTo(guard.position, origin))));
+  assert.ok(facing(neighbour) < 0.2 && facing(witness) < 0.2, 'they turn toward the shooter');
+});
+
 test('a guard who hears the shot calls it in: Alarm after the call-in time, unless he is dropped first', () => {
   const { callinSeconds } = config.enemies.guard.hearing;
   for (const dropHim of [false, true]) {
