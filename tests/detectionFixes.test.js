@@ -240,6 +240,33 @@ test('the handler radio tells the player what the compound is doing, and warns b
   assert.deepEqual(validateMission(mission), []);
 });
 
+test('the death recap names what killed you, and repeats the handler\'s warning for reinforcements', () => {
+  const kill = (g, enemyId) => g.events.emit('player-hit', { enemyId, damage: g.health.max * 2, point: { ...g.player.pos } });
+
+  const byGuard = yardGame();
+  byGuard.g.health.god = false;
+  const guard = guardAhead(byGuard.g, 'shooter', 10);
+  kill(byGuard.g, guard.id);
+  step(byGuard.g, 2);
+  assert.equal(byGuard.g.missionRunner.outcome, 'failed');
+  assert.deepEqual(byGuard.g.missionRunner.deathRecap, { by: 'guard', text: 'Killed by a guard.' });
+
+  const { g } = yardGame();
+  g.health.god = false;
+  const mission = g.missionRunner.mission;
+  g.events.emit('callin-started', { entity: 'nobody' });
+  g.events.emit('callin-completed', { entity: 'nobody', position: { x: 0, y: 0, z: 0 } });
+  run(g, mission.alertRules[0].delaySeconds + 0.5);
+  const reinforcement = g.enemies.list.find(enemy => enemy.reinforcement);
+  assert.ok(reinforcement);
+  kill(g, reinforcement.id);
+  step(g, 2);
+  const recap = g.missionRunner.deathRecap;
+  assert.equal(recap.by, 'reinforcement');
+  assert.equal(recap.site, 'east-breach');
+  assert.ok(recap.text.includes(mission.handlerRadio.reinforcements['east-breach']), recap.text);
+});
+
 const blind = () => {
   const cfg = structuredClone(config);
   cfg.enemies.guard.vision.range = 0;   // hearing only

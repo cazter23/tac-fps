@@ -15,6 +15,9 @@ export function createMissionRunner(g, mission) {
   const arrivals = new Set();
   const reinforcementSites = Object.keys(mission.reinforcementSpawns ?? {});
   let radio;   // { line, until }: the handler line on screen
+  const reinforcementSite = new Map();   // reinforcement enemy id -> the site it came in by
+  const warned = new Map();              // site -> the handler line that announced it
+  let deathRecap = null;                 // { by, text } once the player has died
   let death;
   let outcome;
 
@@ -40,15 +43,36 @@ export function createMissionRunner(g, mission) {
   subscriptions.push(
     events.on('alert-changed', ({ level }) => say(lines[level])),
     events.on('consequence-warning', ({ kind, target }) => {
-      if (kind === 'reinforcements') say(lines.reinforcements?.[target ?? reinforcementSites[0]]);
+      if (kind !== 'reinforcements') return;
+      const site = target ?? reinforcementSites[0];
+      const line = lines.reinforcements?.[site];
+      if (line) warned.set(site, line);
+      say(line);
     }),
+    // What killed the player, for the result screen: no death from a source never mentioned.
+    events.on('player-died', ({ cause }) => { deathRecap = recap(cause); }),
   );
+
+  function recap(cause) {
+    if (cause === 'out-of-bounds') return { by: 'out-of-bounds', text: 'You fell out of the area.' };
+    const shooter = cause?.enemyId && g.enemies.list.find(e => e.id === cause.enemyId);
+    if (!shooter) return { by: 'unknown', text: '' };
+    if (!shooter.reinforcement) return { by: 'guard', text: 'Killed by a guard.' };
+    const site = reinforcementSite.get(shooter.id);
+    const warning = warned.get(site);
+    return {
+      by: 'reinforcement', site,
+      text: 'Killed by a reinforcement.' + (warning ? ` The handler warned you: "${warning}"` : ''),
+    };
+  }
   subscriptions.push(events.on('consequence-triggered', ({ kind, target }) => {
     switch (kind) {
       case 'reinforcements': {
         const locations = mission.reinforcementSpawns ?? {};
-        const spawns = locations[target ?? reinforcementSites[0]];
-        for (const spawn of spawns ?? []) g.enemies.spawn(spawn, { reinforcement: true });
+        const site = target ?? reinforcementSites[0];
+        for (const spawn of locations[site] ?? []) {
+          reinforcementSite.set(g.enemies.spawn(spawn, { reinforcement: true }).id, site);
+        }
         break;
       }
       case 'hostage-execution': {
@@ -104,6 +128,7 @@ export function createMissionRunner(g, mission) {
     get alertLevel() { return alert.level; },
     get outcome() { return outcome; },
     // The handler line to show now, or '' (none, or the attempt is over).
+    get deathRecap() { return deathRecap; },
     get radioLine() { return !outcome && radio && g.time < radio.until ? radio.line : ''; },
     get failureReason() { return death ? death.kind + '-dead' : null; },
     get stats() { return stats.snapshot; },

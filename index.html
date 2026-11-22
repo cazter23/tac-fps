@@ -26,6 +26,8 @@
       #hud .dead { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
         gap: 8px; background: rgba(20, 0, 0, 0.55); text-align: center; pointer-events: none; }
       #hud .dead .title { font-size: 34px; letter-spacing: 0.3em; color: #e0453a; }
+      #hud .dead .recap { max-width: min(36rem, 90vw); font-size: 17px; color: #ffcf83; }
+      #hud .dead .recap:empty { display: none; }
       #hud .dead .hint { font-size: 16px; color: #fff; }
       #hud .dead button { pointer-events: auto; }
       #hud .dead.success { background: rgba(0, 25, 20, 0.55); }
