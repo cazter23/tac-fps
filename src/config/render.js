@@ -29,6 +29,28 @@ export const render = {
     door: 0x6b4f35,
     hostage: 0xe3a45e,
   },
+  // Readability at night (task 006): a guard visibly carries a rifle; a cowering civilian
+  // holds both hands up. Offsets are metres in the figure's own frame (−Z is forward).
+  guardRifle: {
+    color: 0x8492a2,       // light gunmetal, with a faint glow so it reads against dark bodies
+    emissive: 0x111721,
+    offset: [0.23, 1.27, -0.33],   // where the receiver sits (right hip / chest)
+    readyYaw: -0.95,       // low-ready: angled across the body; engaged guards level it forward
+    muzzleZ: -0.69,        // muzzle flash position along the rifle
+    parts: [
+      { size: [0.15, 0.16, 0.43], offset: [0, 0, 0] },           // receiver
+      { size: [0.065, 0.065, 0.48], offset: [0, 0.025, -0.45] }, // barrel
+      { size: [0.11, 0.14, 0.21], offset: [0, 0, 0.3] },         // stock
+      { size: [0.105, 0.2, 0.13], offset: [0, -0.14, -0.06] },   // magazine
+    ],
+  },
+  civilianHandsUp: {
+    armRadius: 0.075,
+    handRadius: 0.095,
+    shoulder: [0.19, 1.22, 0],    // the right side; mirrored for the left
+    elbow: [0.47, 1.05, -0.06],
+    hand: [0.54, 1.64, -0.11],
+  },
   extractionMarker: {
     color: 0x57d6ad,
     width: 0.12,

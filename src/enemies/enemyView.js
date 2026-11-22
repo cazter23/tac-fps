@@ -1,5 +1,5 @@
-// BROWSER SIDE: draws enemies (a low-poly body, head and gun) plus their tracers and muzzle
-// flashes. Reads game state and listens to g.events; never changes the game.
+// BROWSER SIDE: draws enemies (a low-poly body, head and a rifle that reads at night) plus
+// their tracers and muzzle flashes. Reads game state and listens to g.events; never changes the game.
 // Body colour shows the AI state while we tune: grey idle/patrol, amber alert/investigating,
 // white-hot while it is spotting you, red engaged. Corpses lie down and stay.
 import * as THREE from 'three';
@@ -10,6 +10,7 @@ const STATE_COLOURS = {
   alert: 0xd6a02a,
   investigate: 0xd6a02a,
   search: 0xb08a3a,
+  return: 0x66707a,
   engage: 0xc8372d,
   dead: 0x2c2f33,
 };
@@ -24,8 +25,9 @@ export function createEnemyView(scene, game) {
 
   const bodyGeo = new THREE.CapsuleGeometry(0.3, 1.2, 4, 10);   // 1.8 m in total
   const headGeo = new THREE.SphereGeometry(0.17, 10, 8);
-  const gunGeo = new THREE.BoxGeometry(0.07, 0.09, 0.5);
-  const gunMat = new THREE.MeshLambertMaterial({ color: 0x111317 });
+  const rifle = game.config.render.guardRifle;
+  const rifleGeos = rifle.parts.map(({ size }) => new THREE.BoxGeometry(...size));
+  const gunMat = new THREE.MeshLambertMaterial({ color: rifle.color, emissive: rifle.emissive });
   const headMat = new THREE.MeshLambertMaterial({ color: 0x8a7a66 });
   const tracerMat = new THREE.LineBasicMaterial({ color: 0xffd27a });
 
@@ -36,13 +38,19 @@ export function createEnemyView(scene, game) {
     body.position.y = 0.9;
     const head = new THREE.Mesh(headGeo, headMat);
     head.position.y = 1.62;
-    const gun = new THREE.Mesh(gunGeo, gunMat);
-    gun.position.set(0.22, 1.3, -0.4);
+    const gun = new THREE.Group();
+    gun.position.set(...rifle.offset);
+    rifle.parts.forEach(({ offset }, i) => {
+      const part = new THREE.Mesh(rifleGeos[i], gunMat);
+      part.position.set(...offset);
+      gun.add(part);
+    });
     const flash = new THREE.PointLight(0xffc870, 0, 6);
-    flash.position.set(0.22, 1.3, -0.7);
-    group.add(body, head, gun, flash);
+    flash.position.z = rifle.muzzleZ;
+    gun.add(flash);
+    group.add(body, head, gun);
     scene.add(group);
-    views.set(enemy.id, { enemy, group, body, flash, flashLeft: 0, fall: 0 });
+    views.set(enemy.id, { enemy, group, body, gun, flash, flashLeft: 0, fall: 0 });
   }
 
   function remove(enemy) {
@@ -83,13 +91,14 @@ export function createEnemyView(scene, game) {
     dispose() {
       for (const { enemy } of views.values()) remove(enemy);
       while (tracers.length) removeTracer(tracers.length - 1);
-      for (const resource of [bodyGeo, headGeo, gunGeo, gunMat, headMat, tracerMat]) resource.dispose();
+      for (const resource of [bodyGeo, headGeo, ...rifleGeos, gunMat, headMat, tracerMat]) resource.dispose();
     },
     update(frameSeconds) {
       for (const v of views.values()) {
         const e = v.enemy;
         v.group.position.set(e.position.x, e.position.y, e.position.z);
         v.group.rotation.y = e.yaw;
+        v.gun.rotation.y = e.state === 'engage' ? 0 : rifle.readyYaw;   // levelled only to shoot
         const spotting = e.alive && e.state !== 'engage' && e.reaction.started();
         v.body.material.color.setHex(spotting ? SPOTTING : (STATE_COLOURS[e.state] ?? STATE_COLOURS.idle));
         if (!e.alive) {
