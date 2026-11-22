@@ -152,6 +152,66 @@ Format:
   `config/game.js`, `config/maps/index.js`, `config/index.js`, new `config/worldBuild.js`,
   `config/missions/contracts.js`, `ui/briefing.js`, `ui/operations.css`, `docs/CONTRACTS.md`,
   `docs/ARCHITECTURE.md`, `docs/design/maps.md`, `docs/design/stealth.md`.
+## 2026-11-09 — Tasks 009 and 010: weapon models and placeholder hands (Codex) — branch `weapon-models`
+
+- Did: Added low-poly gloves and sleeves for both fitted weapons in `3b39adf`.
+  Reload lowers the weapon and raises it by the end of the magazine change.
+  Switching lowers the outgoing weapon and raises the selected one. The combined
+  branch includes main through `c233b0d`. All 357 tests and the build passed.
+  Moved both gun-and-hands assemblies 4 cm closer at the owner’s request.
+  Both sleeve poses still clear the near plane at full recoil.
+- Try it: Open `http://127.0.0.1:5189/` with Vite running from the task worktree,
+  click to play and press F6 to clear guards. At the south gate, fire, tap R
+  and let the weapon return. Tap V to watch the swap, then repeat with the
+  other weapon. Lean with Q and E. Try 50°, 75° and 110° in pause Settings.
+  Check that the grip reads as held and that reload and switch are easy to
+  distinguish. Tune hand placement in `src/config/assets.js` and motion timing
+  in `src/config/render.js`.
+- Next: Fast-forward both tasks together once the owner releases the main
+  checkout. Replace the placeholder hands with rigged arms in the look-and-feel phase.
+- Half-finished / watch out: Chrome verified recoil, muzzle, reload clearance,
+  switch, both leans and the missing-file fallback at the three FOVs before the
+  final rifle sleeve angle adjustment. The browser debug endpoint failed to
+  start on follow-up runs. A direct Three.js check verified the final sleeve
+  near-plane clearance at full recoil and checked both full reload poses and
+  the rapid-switch reversal. The first browser pass captured idle and firing
+  screenshots in `node_modules/weapon-hands-qa/`.
+- Decisions I made: Used rigid faceted gloves and tapered sleeves in model space.
+  The switch animation is visual and gameplay selects the weapon immediately.
+  The gray boxes omit the hands and flash from the front face.
+- Shared files touched: `src/config/assets.js` holds per-weapon hand positions,
+  `src/config/render.js` holds geometry, colors and timing. Updated the art
+  implementation status and this log.
+
+## 2026-11-09 — Task 009: first-person weapon models (Codex) — branch `weapon-models`
+
+- Did: Fitted the CC BY 4.0 Carbine and Sidearm in `d585cf8`. Both use metre-scale
+  geometry, a grip origin, a separate magazine and a muzzle anchor. The
+  Carbine is 11,632 triangles and 1.24 MB. The Sidearm is 3,652 triangles and
+  349 KB. Both use solid materials. All 357 tests and the production build passed.
+- Try it: Run `npm run dev` from this worktree and open `http://localhost:5173/`
+  or the URL Vite prints. Click to play, press F6 to clear guards and stay at
+  the south gate. Fire with left click, reload with R, switch with V during a
+  reload, then lean with Q and E. Use Escape → Settings to try 50°, 75° and
+  110° FOV. Check whether both silhouettes read at night, whether the stock
+  obstructs the aim point, and whether the flash feels anchored to the barrel.
+  Fit knobs are each weapon's offset and rotation in `src/config/assets.js`.
+- Next: Fast-forward main from the task worktree once the owner releases the
+  main checkout. Then use the playtest above to judge the final framing.
+- Half-finished / watch out: Headless Chrome used a simulated pointer lock
+  and verified firing, reload, switching and lean at all three FOVs. Blocking
+  each GLB separately produced a working gray box and a fallback warning.
+  At 75° the screenshots show both weapons idle and with the muzzle light on.
+  They are in this worktree's `node_modules/weapon-qa-screenshots/` as
+  `rifle-basic-idle.png`, `rifle-basic-firing.png`, `pistol-basic-idle.png` and
+  `pistol-basic-firing.png`.
+- Decisions I made: Edited the source glTF directly and converted it to GLB.
+  Removed the loose display rounds, retained the original dimensions, softened
+  the material response in night lighting and angled the weapons slightly
+  toward the aim point. The rifle stock sits partly below the frame at 75°.
+- Shared files touched: `src/config/assets.js` records model paths, fit and
+  muzzle defaults. `CREDITS.md` records the source, CC BY 4.0 and changes for
+  each weapon. Updated the art implementation status and this log.
 
 ## 2026-11-09 — Firefox controls freeze after deploying (Codex) — branch `integration`
 
