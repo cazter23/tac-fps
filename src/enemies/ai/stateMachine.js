@@ -2,7 +2,12 @@
 //
 //   idle/patrol ──heard──▶ alert (turn to face it) ──▶ investigate (walk there) ──▶ search (look around)
 //        ▲                                                                              │
-//        └─────────── back to the route (patrol) or standing watch (idle) ◀─────────────┘
+//        └──── back to the route (patrol), or walk back to the post (return → idle) ◀───┘
+//
+// Compound orders (enemyManager: search near a Suspicious cause, hunt or hold at Alarm) reuse
+// investigate → search with `e.followingOrder` set; such a guard stays on his order until it is
+// withdrawn. He never goes deaf: a sound he hears is his own investigation, and he takes the
+// order up again when it is done. `e.post` (where he spawned, and his facing) is where he returns.
 //   any non-engaged state ── sees the player for `reactionSeconds` ──▶ engage (face, shoot)
 //                                                       ──blind a while──▶ investigate
 //
@@ -53,6 +58,7 @@ export function stepEnemy(e, seen, actions, dt) {
         }
       } else if (e.lostTime > def.loseSightSeconds) {
         e.reaction.reset();
+        e.followingOrder = false;   // his own lead now; the order resumes after
         e.heardAt = { ...e.lastSeen };
         setState(e, 'investigate');
       }
@@ -71,14 +77,26 @@ export function stepEnemy(e, seen, actions, dt) {
         beginSearch(e);
         break;
       }
-      const result = walkTo(e, e.heardAt, { speed: def.moveSpeed * (e.compoundOrder?.speedScale ?? 1), arrive: def.hearing.arriveRadius, snap: def.nav.investigateSnap }, actions, dt);
+      const order = e.followingOrder ? e.compoundOrder : null;
+      const result = walkTo(e, e.heardAt, {
+        speed: def.moveSpeed * (order?.speedScale ?? 1),
+        arrive: order ? def.nav.waypointRadius * 2 : def.hearing.arriveRadius,   // an order's spot is exact (spread out)
+        snap: order ? def.nav.patrolSnap : def.nav.investigateSnap,
+      }, actions, dt);
       if (result !== 'moving') beginSearch(e);   // got there, or there is no way there
       break;
     }
     case 'search': {
       const h = def.hearing;
       e.yaw = e.searchYaw + Math.sin((e.stateTime / h.lookSeconds) * 2 * Math.PI * h.lookSweeps) * h.lookSweep;
-      if (e.stateTime >= h.lookSeconds && !e.compoundOrder) setState(e, e.route ? 'patrol' : 'idle');
+      if (e.stateTime >= h.lookSeconds && !e.followingOrder) resumeDuty(e);   // on an order: keep watching there
+      break;
+    }
+    case 'return': {
+      const result = walkTo(e, e.post, { speed: def.patrol.speed, arrive: def.nav.waypointRadius * 2, snap: def.nav.patrolSnap }, actions, dt);
+      if (result === 'moving') break;
+      turnToward(e, e.post.yaw, dt);
+      if (Math.abs(angleDiff(e.yaw, e.post.yaw)) < 1e-6) setState(e, 'idle');
       break;
     }
     case 'patrol':
@@ -89,24 +107,42 @@ export function stepEnemy(e, seen, actions, dt) {
   }
 }
 
+// The compound gives (or, with null, withdraws) an order: { level, kind, position, speedScale }.
+// A guard on his own investigation finishes it first (resumeDuty picks the order up), except
+// that an Alarm order overrides it. An engaged guard keeps fighting and takes it up afterwards.
 export function setCompoundOrder(e, order) {
-  const hadOrder = e.compoundOrder;
+  const wasFollowing = e.followingOrder;
+  const raisesAlarm = order?.level === 'alarm' && e.compoundOrder?.level !== 'alarm';
   e.compoundOrder = order;
-  if (e.state === 'engage') return;
-  if (order) {
-    e.heardAt = order.position;
+  if (!order) e.followingOrder = false;
+  if (e.state === 'engage' || e.state === 'dead') return;
+  const ownInvestigation = !wasFollowing && ['alert', 'investigate', 'search'].includes(e.state);
+  if (wasFollowing || raisesAlarm || !ownInvestigation) resumeDuty(e);
+}
+
+// Back to what he was doing before his own investigation: his order if he has one, else his
+// route, else his post.
+function resumeDuty(e) {
+  e.followingOrder = !!e.compoundOrder;
+  if (e.followingOrder) {
+    e.heardAt = { ...e.compoundOrder.position };
     setState(e, 'investigate');
-  } else if (hadOrder) {
-    setState(e, e.route ? 'patrol' : 'idle');
+  } else {
+    setState(e, e.route ? 'patrol' : 'return');
   }
 }
 
-// A sound reached this enemy. Engaged enemies ignore it; one already walking over just
-// updates where to; anyone else stops to face it first.
+// A sound reached this enemy. Engaged enemies ignore it. One already turning toward a sound
+// just updates where it came from (without restarting the turn, so steady gunfire can't pin
+// him in place); one already walking over on his own updates where to; anyone else, including
+// a guard on a compound order, stops to face it first.
 export function hearSound(e, position) {
   if (!e.alive || e.state === 'engage') return false;
   e.heardAt = { x: position.x, y: position.y, z: position.z };
-  if (e.state !== 'investigate') setState(e, 'alert');
+  if (e.state === 'alert') return true;
+  const wasFollowing = e.followingOrder;
+  e.followingOrder = false;
+  if (wasFollowing || e.state !== 'investigate') setState(e, 'alert');
   return true;
 }
 

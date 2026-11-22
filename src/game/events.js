@@ -41,7 +41,8 @@ export const EVENTS = {
   callinInterrupted: 'callin-interrupted', // { entity }  killed or cut off before finishing
   callinCompleted: 'callin-completed',    // { entity, position? }  the report got through: Alarm
   takedown: 'takedown',                   // { entity, lethal }
-  alertChanged: 'alert-changed',          // { level, previous, cause }
+  alertChanged: 'alert-changed',          // { level, previous, cause, position? }
+  alertCauseUpdated: 'alert-cause-updated', // { cause, position }  a fresh Suspicious cause while already Suspicious
   consequenceTriggered: 'consequence-triggered', // { kind, target? }
   civilianDied: 'civilian-died',       // { civilian, point }  a player bullet killed one (entity-died fires too)
 };

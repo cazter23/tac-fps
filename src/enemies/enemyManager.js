@@ -14,32 +14,93 @@ import { hearersOf } from '../sound/soundModel.js';
 import { applyAimError, dirBetween } from './ai/aim.js';
 import { pushOut, circleOverlapsBox, groundFollow } from '../world/collision.js';
 
-export function createEnemyManager({ world, events, rng, defs, player, civilians, allocateActorId, nav = null, doors = null }) {
+export function createEnemyManager({ world, events, rng, defs, player, civilians, allocateActorId, mission = null, nav = null, doors = null }) {
   const list = [];
+  const tuning = defs.compoundResponse;
   let alertLevel = 'unaware';
-  let causePosition;
-  let lastKnownPlayer;
+  let elapsed = 0;
+  let lastKnownPlayer;        // { position, expires } shared by the compound at Alarm
+  let ordersDirty = true;     // a death, spawn or clear: hand the Alarm roles out again
+  let nextAssignment = 0;     // the earliest time Alarm orders are re-evaluated
+  let assigned = {};          // the hunt and hold centres last handed out
+  const distance = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
+  const isEnemy = (id) => list.some(e => e.id === id);
+  // The mission's main objective (not extraction): what Alarm holders guard.
+  const objective = mission?.objectives?.find(o => !o.optional && o.target !== 'player' && o.type !== 'extract');
 
-  function syncOrder(e) {
-    if (!e.alive) return;
-    if (alertLevel === 'unaware') {
-      if (e.compoundOrder) setCompoundOrder(e, null);
-      return;
+  function recordSighting(position) {
+    lastKnownPlayer = { position: { ...position }, expires: elapsed + tuning.lastKnownSeconds };
+  }
+
+  function objectivePoint() {
+    const target = objective?.target;
+    const actor = [...civilians.list, ...list].find(a => a.id === target);
+    if (actor?.alive) return actor.position;
+    return mission?.itemSpawns?.find(item => item.id === target)?.position
+      ?? actor?.post ?? actor?.position
+      ?? civilians.list.find(c => c.alive && c.role === 'hostage')?.position;
+  }
+
+  // Hand `guards` spots around `center`, `searchSpacing` apart and on its floor, each one free
+  // on the nav grid and reachable from where that guard stands. Each guard starts from his own
+  // bearing to the centre, so they fan out instead of crossing. Spots in `claimed` are taken.
+  function spreadOrders(guards, center, kind, claimed) {
+    const { searchSpacing: spacing, spreadSamples, spreadRings } = tuning;
+    const samples = Math.max(spreadSamples, guards.length);
+    const radius = Math.max(spacing, guards.length * spacing / (2 * Math.PI));
+    for (const e of guards) {
+      let goal = null;
+      if (center) {
+        const bearing = Math.atan2(e.position.z - center.z, e.position.x - center.x);
+        for (let slot = 0; slot < samples * spreadRings && !goal; slot++) {
+          const ring = Math.floor(slot / samples);
+          const step = slot % samples;
+          const angle = bearing + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 2 * Math.PI / samples;
+          const r = radius + ring * spacing;
+          const spot = { x: center.x + r * Math.cos(angle), y: center.y, z: center.z + r * Math.sin(angle) };
+          if (claimed.some(point => distance(point, spot) < spacing)) continue;
+          if (nav && (!nav.isFree(spot.x, spot.z, spot.y)
+            || !nav.findPath(e.position, spot, { snap: e.def.nav.patrolSnap, openDoors: !!doors }))) continue;
+          goal = spot;
+        }
+      }
+      goal ??= { ...e.position };   // nowhere free: hold where he is
+      claimed.push(goal);
+      const prior = e.compoundOrder;
+      if (prior?.level === alertLevel && prior.kind === kind && distance(prior.position, goal) < tuning.retargetDistance) continue;
+      const scale = e.def.compoundAlert;
+      setCompoundOrder(e, {
+        level: alertLevel, kind, position: goal,
+        speedScale: alertLevel === 'alarm' ? scale.alarmSpeedScale : scale.suspiciousSpeedScale,
+      });
     }
+  }
 
-    if (e.state === 'engage') return;
-    const position = alertLevel === 'alarm'
-      ? lastKnownPlayer ?? civilians.list.find(c => c.alive && c.role === 'hostage')?.position ?? causePosition
-      : causePosition;
-    if (!position) return;
-    const { compoundAlert } = e.def;
-    const prior = e.compoundOrder;
-    if (prior?.level === alertLevel && Math.hypot(position.x - prior.position.x, position.z - prior.position.z)
-      < compoundAlert.retargetDistance) return;
-    setCompoundOrder(e, {
-      level: alertLevel, position: { ...position },
-      speedScale: alertLevel === 'alarm' ? compoundAlert.alarmSpeedScale : compoundAlert.suspiciousSpeedScale,
-    });
+  // Suspicious: only guards within `suspiciousRadius` of the cause go and search around it; the
+  // rest stay at their posts (alerted). A new cause re-picks who responds.
+  function assignSuspicious(cause) {
+    const near = cause ? list.filter(e => e.alive && distance(e.position, cause) <= tuning.suspiciousRadius) : [];
+    for (const e of list) if (e.alive && e.compoundOrder && !near.includes(e)) setCompoundOrder(e, null);
+    spreadOrders(near, cause, 'search', []);
+  }
+
+  // Alarm: the `alarmResponders` regular guards nearest the last-known position hunt there with
+  // every reinforcement; the rest hold around the objective. Re-run when the picture changes.
+  function assignAlarm(force = false) {
+    if (!force && elapsed < nextAssignment) return;
+    const hold = objectivePoint();
+    const hunt = lastKnownPlayer?.position ?? hold;
+    const moved = (before, after) => (before && after ? distance(before, after) >= tuning.retargetDistance : !!before !== !!after);
+    if (!force && !ordersDirty && !moved(assigned.hunt, hunt) && !moved(assigned.hold, hold)) return;
+    ordersDirty = false;
+    nextAssignment = elapsed + tuning.reassignSeconds;
+    assigned = { hunt: hunt && { ...hunt }, hold: hold && { ...hold } };
+    const alive = list.filter(e => e.alive);
+    const regulars = alive.filter(e => !e.reinforcement);
+    if (hunt) regulars.sort((a, b) => distance(a.position, hunt) - distance(b.position, hunt));
+    const claimed = [];
+    spreadOrders([...regulars.slice(0, tuning.alarmResponders), ...alive.filter(e => e.reinforcement)], hunt, 'hunt', claimed);
+    spreadOrders(regulars.slice(tuning.alarmResponders), hold, 'hold', claimed);
   }
 
   // Call-ins: a guard who hears an unsuppressed shot reports it after `hearing.callinSeconds`
@@ -67,11 +128,19 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
 
   events.on('alert-changed', ({ level, position }) => {
     alertLevel = level;
-    causePosition = position;
     for (const e of list) {
+      e.compoundAlerted = level !== 'unaware';
       if (level === 'alarm') e.callin = null;   // nothing left to report
-      syncOrder(e);
+      if (level === 'unaware' && e.compoundOrder) setCompoundOrder(e, null);   // stand down: back to posts
     }
+    if (level === 'suspicious') assignSuspicious(position);
+    if (level === 'alarm') {
+      if (position && !lastKnownPlayer) recordSighting(position);   // a fresher sighting beats what was heard
+      assignAlarm(true);
+    }
+  });
+  events.on('alert-cause-updated', ({ position }) => {
+    if (alertLevel === 'suspicious' && position) assignSuspicious(position);
   });
 
   const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
@@ -149,12 +218,16 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
   const manager = {
     list,
 
-    spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }) {
+    // `reinforcement`: brought in by an Alarm consequence (they hunt; the recap names them).
+    spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }, { reinforcement = false } = {}) {
       const def = defs[archetype];
       if (!def) throw new Error(`unknown enemy archetype: ${archetype}`);
       const e = createEnemy({ id: allocateActorId(archetype, id), def, position, yaw, patrolRoute });
+      e.reinforcement = reinforcement;
+      e.compoundAlerted = alertLevel !== 'unaware';
       list.push(e);
-      syncOrder(e);
+      ordersDirty = true;
+      if (alertLevel === 'alarm') assignAlarm(true);
       events.emit('enemy-spawned', { enemy: e });
       return e;
     },
@@ -162,12 +235,16 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     clear() {
       for (const e of list) events.emit('enemy-removed', { enemy: e });
       list.length = 0;
+      ordersDirty = true;
     },
 
     resetAlert() {
       alertLevel = 'unaware';
-      causePosition = undefined;
       lastKnownPlayer = undefined;
+      elapsed = 0;
+      nextAssignment = 0;
+      assigned = {};
+      ordersDirty = true;
     },
 
     alive: () => list.filter((e) => e.alive),
@@ -176,6 +253,8 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     hitTargets: () => list.filter((e) => e.alive),
 
     update(g, dt) {
+      elapsed += dt;
+      if (lastKnownPlayer && lastKnownPlayer.expires <= elapsed + 1e-9) lastKnownPlayer = undefined;   // the trail goes cold
       // Prefer the torso when visible and use the leaned head when it is the only target.
       const points = player.alive() ? [player.torso(), player.head()] : [];
       for (const e of list) {
@@ -185,12 +264,15 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
           : null;
         const sightLost = e.playerVisible && !seen;
         e.playerVisible = !!seen;
-        if (seen) lastKnownPlayer = { ...seen.point };
-        syncOrder(e);
+        if (seen) recordSighting(seen.point);
         const wasInvestigating = e.state === 'investigate' || e.state === 'search';
+        const wasFollowing = e.followingOrder;
         const investigationPosition = e.heardAt;
         stepEnemy(e, seen, actions, dt);
-        if (wasInvestigating && ['idle', 'patrol', 'engage'].includes(e.state)) {
+        // His own investigation is over (found the player, or gave up and went back to his
+        // duty). Walking an order's spot is not an investigation of his own.
+        if (wasInvestigating && (e.state === 'engage'
+          || (!wasFollowing && (e.followingOrder || ['idle', 'patrol', 'return'].includes(e.state))))) {
           events.emit('investigation-ended', {
             entity: e.id, foundCause: e.state === 'engage',
             position: { ...(e.state === 'engage' ? e.lastSeen : investigationPosition) },
@@ -199,17 +281,26 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
         if (sightLost) events.emit('player-sight-lost', { entity: e.id, position: { ...e.lastSeen } });
         stepCallin(e, dt);
       }
+      if (alertLevel === 'alarm') assignAlarm();
     },
   };
 
   // Anything noisy: ask the sound model who hears it, and turn those enemies toward it.
-  // (The emitter never hears its own noise; engaged enemies ignore it — see hearSound.)
+  // (The emitter never hears its own noise; engaged enemies ignore it — see hearSound.) Every
+  // guard keeps hearing at Unaware and Suspicious, on an order or not.
   events.on('sound', (sound) => {
     const listeners = list.filter((e) => e.alive && e.id !== sound.source);
-    for (const { enemyId, position } of hearersOf(sound, listeners)) {
+    const hearers = hearersOf(sound, listeners);
+    const byAlly = isEnemy(sound.source);
+    // At Alarm nobody is pulled off his role: the player's noise refreshes the compound's
+    // last-known position instead (hunters re-route), and allies' noise moves no one.
+    if (alertLevel === 'alarm') {
+      if (hearers.length && sound.source === 'player') recordSighting(sound.position);
+      return;
+    }
+    for (const { enemyId, position } of hearers) {
       const e = list.find(guard => guard.id === enemyId);
-      if (e.compoundOrder && sound.type !== 'gunshot') continue;
-      if (e.compoundOrder?.level === 'alarm') continue;
+      if (byAlly && sound.type !== 'gunshot') continue;   // an ally's door or footsteps: nothing to see
       if (hearSound(e, position) && sound.type === 'gunshot' && !e.callin && alertLevel !== 'alarm') {
         events.emit('unsuppressed-shot-reacted', { entity: enemyId, position });
         startCallin(e, position);
@@ -237,6 +328,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     const e = list.find((x) => x.id === actorId);
     if (e && e.takeDamage(damage)) {
       interruptCallin(e);
+      ordersDirty = true;
       events.emit('entity-died', { entity: e.id, kind: 'enemy' });
       events.emit('enemy-died', { enemy: e });
     }

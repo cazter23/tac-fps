@@ -75,6 +75,7 @@ guard and takedown producers are scheduled for later milestones. Entity referenc
 | `callin-completed` | `{ entity, position? }` | This guard finishes its active call alive and uninterrupted. The alert system raises Alarm; `position` is what he heard. |
 | `takedown` | `{ entity, lethal }` | Planned. A player takedown completes on this guard. `lethal` is a boolean. A lethal takedown also produces `entity-died`. |
 | `alert-changed` | `{ level, previous, cause, position? }` | The alert system emits on a tier change. Both tier fields use `AlertLevel`. `cause` is the triggering event name or `quiet-cooldown`. When the cause supplies a world position, the event includes a copy for guard investigation. |
+| `alert-cause-updated` | `{ cause, position }` | The alert system emits when a Suspicious trigger with a position arrives while already Suspicious (the level is unchanged). Guards near the new cause respond. |
 | `consequence-triggered` | `{ kind, target? }` | The alert system emits when a mission rule is due. `kind` and `target` follow the rule's `effect` and `target`. |
 
 Emit a call interruption or the guard's death before evaluating completion on the
