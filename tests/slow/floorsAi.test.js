@@ -2,11 +2,11 @@
 // be seen and heard between levels. Checkpoint B of the MapGraph builder (task 004).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { config } from '../src/config/index.js';
-import { nightingale } from '../src/config/nightingale.js';
-import { loadMission } from '../src/mission/loadMission.js';
-import { hearersOf } from '../src/sound/soundModel.js';
-import { createScriptedInput, makeHeadlessGame, run, step } from './helpers/headlessGame.js';
+import { config } from '../../src/config/index.js';
+import { nightingale } from '../../src/config/nightingale.js';
+import { loadMission } from '../../src/mission/loadMission.js';
+import { hearersOf } from '../../src/sound/soundModel.js';
+import { createScriptedInput, makeHeadlessGame, run, step } from '../helpers/headlessGame.js';
 
 const guardDef = config.enemies.guard;
 const far = { x: 30, y: 0, z: 30 };            // somewhere no guard can see

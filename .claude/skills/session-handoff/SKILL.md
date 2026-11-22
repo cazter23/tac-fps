@@ -10,9 +10,15 @@ handoff is how it learns what you did. Do every step.
 
 ## 1. Verify
 
-- `npm test` and `npm run build` must both pass.
+- Before each commit: `npm test` (fast tier) must pass. Before integrating into main:
+  `npm run test:full` and `npm run build`, once (see `integrate-branch`).
 - Never weaken or delete a test to get there. If something is genuinely blocked, record it in
   the DEVLOG instead (step 4).
+
+## 1b. Clean up
+
+- Stop any dev server, preview server or headless browser this session started
+  before handing off. Never leave `npm run dev` running.
 
 ## 2. Commit
 

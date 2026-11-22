@@ -3,16 +3,16 @@
 // listener and briefing floor plan.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { config } from '../src/config/index.js';
-import { deploymentBlock, maps } from '../src/config/maps/index.js';
-import { nightingale } from '../src/config/nightingale.js';
-import { selectAmbience } from '../src/audio/ambience.js';
-import { missionPlan } from '../src/mapgraph/missionPlan.js';
-import { planColors } from '../src/mapgraph/renderPlanSvg.js';
-import { loadMission } from '../src/mission/loadMission.js';
-import { scoreRun } from '../src/progression/scoring.js';
-import { buildWorld, floorAt } from '../src/world/blocks.js';
-import { createScriptedInput, makeHeadlessGame, run, step } from './helpers/headlessGame.js';
+import { config } from '../../src/config/index.js';
+import { deploymentBlock, maps } from '../../src/config/maps/index.js';
+import { nightingale } from '../../src/config/nightingale.js';
+import { selectAmbience } from '../../src/audio/ambience.js';
+import { missionPlan } from '../../src/mapgraph/missionPlan.js';
+import { planColors } from '../../src/mapgraph/renderPlanSvg.js';
+import { loadMission } from '../../src/mission/loadMission.js';
+import { scoreRun } from '../../src/progression/scoring.js';
+import { buildWorld, floorAt } from '../../src/world/blocks.js';
+import { createScriptedInput, makeHeadlessGame, run, step } from '../helpers/headlessGame.js';
 
 const anchor = id => nightingale.anchors.find(entry => entry.id === id).position;
 

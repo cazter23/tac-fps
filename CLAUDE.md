@@ -23,14 +23,11 @@ No physics engine — raycasts + simple box/capsule collision.
 | Models, sounds, licenses ($0 budget) | `docs/ASSETS.md` + `CREDITS.md` |
 | Where we left off | `docs/DEVLOG.md` (read first, update last) |
 
-## Your lane (Claude Code)
-The **3D core** — the feel work you tune by playing: `src/player/`, `src/weapons/`,
-`src/enemies/`, `src/world/`, `src/drone/`, and the browser and game wiring.
-Codex owns DOM UI and headless logic, including the desk, alert state, factions,
-and economy, plus synthesized playback in `src/audio/`. Claude wires it into the game.
-See [lane ownership and handoff](docs/MILESTONES.md#lanes-and-handoff).
-Claude takes over the repo around 12 November 2026. Flag shared config and contract
-changes in DEVLOG and the commit message.
+## Your role (Claude Code)
+Claude Code owns the whole repo: 3D core, DOM UI, headless logic, audio, config and docs.
+Codex is no longer part of this project. Every task is a full feature slice (logic, UI, 3D,
+wiring and tests together), not a lane. Flag shared config and contract changes in DEVLOG and
+the commit message.
 
 ## Core rules (the full reasoning is in ARCHITECTURE.md)
 - **`src/game/` is DOM-free and WebGL-free** so it runs headless in tests. `src/main.js`
@@ -51,9 +48,15 @@ npm install
 npm run dev        # Vite dev server → http://localhost:5173 (window.__game = debug hook)
 npm run build      # production build to dist/; run after changes to catch errors
 npm run preview    # serve the built dist/
-npm test           # headless logic tests: node --test tests/*.test.js
+npm test           # FAST tier (~5 s, max 2 cores): run before each commit
+npm run test:full  # fast tier + heavy sims in tests/slow/: run once before integrating
 ```
 Versions are pinned exactly (three 0.169.0, vite 5.4.21) — don't float them.
+Test tiers (details in [docs/tests.md](docs/tests.md)): fast = `tests/*.test.js`, heavy
+whole-mission and multi-floor sims = `tests/slow/`. Before each commit run `npm test` only.
+Before integrating into main run `npm run test:full` and `npm run build`, once. A bug fix's
+reproduction test may run alone with `node --test <file>`. Stop any dev server, preview or
+headless browser you started before handing off; never leave `npm run dev` running.
 Test helper: `tests/helpers/headlessGame.js` (`makeHeadlessGame()`, `step(g, n)`).
 
 ## Testing
