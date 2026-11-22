@@ -28,9 +28,13 @@ export function createCivilianManager({ world, events, defs, player, allocateAct
       list.length = 0;
     },
 
-    damage(c, amount, point, from) {
+    // `source`: who did it ('player', or the guard's id for collateral); absent for mission
+    // consequences such as an execution.
+    damage(c, amount, point, from, source) {
       if (!c.takeDamage(amount, from)) return;
-      events.emit('entity-died', { entity: c.id, kind: c.role === 'hostage' ? 'hostage' : 'civilian' });
+      events.emit('entity-died', {
+        entity: c.id, kind: c.role === 'hostage' ? 'hostage' : 'civilian', ...(source !== undefined && { source }),
+      });
       events.emit('civilian-died', { civilian: c, point });
     },
 
@@ -64,7 +68,7 @@ export function createCivilianManager({ world, events, defs, player, allocateAct
   // A player bullet found one.
   events.on('actor-hit', ({ actorId, damage, point }) => {
     const c = list.find((x) => x.id === actorId);
-    if (c) manager.damage(c, damage, point, player.head());
+    if (c) manager.damage(c, damage, point, player.head(), 'player');
   });
 
   return manager;

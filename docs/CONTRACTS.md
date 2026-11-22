@@ -28,7 +28,7 @@ plain `{ x, y, z }` objects.
 | `actor-hit` | `{ weaponId, actorId, damage, point, distance }` | Player bullet hits an actor, once per round that hits. This is the existing event for the requested `hit`. |
 | `shot-resolved` | `{ weaponId, origin, dir, hit }` | Player weapon, after the round's `actor-hit` or `shot-hit` (so after its damage). `hit` is the cast result (`kind: 'actor'` with `actorId`, or a world hit) or null. The hearing `sound` for the shot and guard reactions to the impact come from this, so a guard the round killed never hears it. |
 | `shot-hit` | `{ weaponId, point, normal, distance, kind }` | Player or enemy round hits world geometry. `kind` is the collision box kind. Used for hit marks. |
-| `entity-died` | `{ entity, kind }` | Emit when an entity dies. `kind` is `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Any death clears a call-in for that ID. |
+| `entity-died` | `{ entity, kind, source? }` | Emit when an entity dies. `kind` is `'enemy'\| 'civilian'\| 'hostage'\| 'player'`. Any death clears a call-in for that ID. For civilians and hostages `source` is `'player'` or the id of the guard whose bullet killed them (collateral); it is absent for mission consequences such as an execution. |
 | `door-changed` | `{ id, open, door }` | Door toggled. `door` is the live core door record. Normal opening and closing emit `sound` with type `door-open`. A kick emits `sound` with type `door-kick`. |
 | `sound` | `SoundEvent` | See [SoundEvent](#soundevent--hearers). Current core emitters can include `source`. |
 | `objective-changed` | `{ id, state }` | Objective tracker publishes the new Objective state after a change. Added in this lane. |
@@ -834,7 +834,9 @@ latest objective states. It counts player rounds from `shot-fired`, actor hits f
 `actor-hit`, and distinct civilian IDs from typed `entity-died` events. It counts
 distinct enemy IDs across lethal `takedown` and typed enemy `entity-died` events
 and counts every completed non-lethal `takedown`. `killedEntities` lists distinct
-IDs from typed non-player deaths and lethal takedowns. `peakAlert` starts at Unaware and
+IDs from typed non-player deaths and lethal takedowns. A civilian or hostage death whose
+`source` is a guard is collateral: it counts in `collateralCivilians` only, not in
+`civiliansKilled` or `killedEntities`, so it costs no pay, trust or clean result. `peakAlert` starts at Unaware and
 tracks the highest `alert-changed.level`, even after cooldown. End the run with
 `mission-ended` after all final gameplay events and objective changes. That event
 sets `outcome`, finalizes the ghost flags, freezes the snapshot, and detaches
@@ -853,7 +855,8 @@ and `progression/*` (to award currency + unlocks).
   shotsFired: 41,
   hits: 33,
   accuracy: 0.80,
-  civiliansKilled: 0,
+  civiliansKilled: 0,            // civilians the player killed (these cost pay and trust)
+  collateralCivilians: 0,        // civilians and hostages guards killed: shown on the debrief only
   objectiveClean: true,          // objective met with no civ casualties
   currencyEarned: 300,
   consumablesUsed?: { flashbang: 2 }, // nonnegative counts capped by units carried per id

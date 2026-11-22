@@ -4,6 +4,7 @@ export function createRunStats(events, { missionId, objectives: definitions, now
   const startTime = now();
   const objectives = structuredClone(definitions);
   const civilianDeaths = new Set();
+  const collateralDeaths = new Set();   // civilians and hostages a guard killed: shown, not charged
   const killedEntities = new Set();
   const enemyDeaths = new Set();
   let nonLethalTakedowns = 0;
@@ -24,7 +25,11 @@ export function createRunStats(events, { missionId, objectives: definitions, now
   const subscriptions = [
     events.on('shot-fired', () => { shotsFired += 1; }),
     events.on('actor-hit', () => { hits += 1; }),
-    events.on('entity-died', ({ entity, kind }) => {
+    events.on('entity-died', ({ entity, kind, source }) => {
+      if ((kind === 'civilian' || kind === 'hostage') && source !== undefined && source !== 'player') {
+        collateralDeaths.add(entity);
+        return;
+      }
       if (kind && kind !== 'player') killedEntities.add(entity);
       if (kind === 'civilian') civilianDeaths.add(entity);
       if (kind === 'enemy') enemyDeaths.add(entity);
@@ -56,6 +61,7 @@ export function createRunStats(events, { missionId, objectives: definitions, now
         shotsFired,
         hits,
         civiliansKilled: civilianDeaths.size,
+        collateralCivilians: collateralDeaths.size,
         kills: enemyDeaths.size,
         killedEntities: [...killedEntities],
         nonLethalTakedowns,
