@@ -217,6 +217,21 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     }
   });
 
+  // Being shot at: a player round landing within `hearing.impactReactionRadius` of a guard's eye,
+  // or an ally it kills dropping in his view, turns him toward where it came from (suppressed or
+  // not). A gunshot he could hear has already started his call-in through 'sound'.
+  events.on('shot-resolved', ({ origin, hit }) => {
+    if (!hit?.point) return;
+    const casualty = hit.kind === 'actor' ? list.find(e => e.id === hit.actorId && !e.alive) : null;
+    for (const e of list) {
+      if (!e.alive) continue;
+      const eye = e.eye();
+      const near = Math.hypot(hit.point.x - eye.x, hit.point.y - eye.y, hit.point.z - eye.z) <= e.def.hearing.impactReactionRadius;
+      const witnessed = casualty && perceiveTarget({ raycast, eye, yaw: e.yaw, vision: e.def.vision, points: [hit.point] });
+      if (near || witnessed) hearSound(e, origin);
+    }
+  });
+
   // A player bullet found an enemy.
   events.on('actor-hit', ({ actorId, damage }) => {
     const e = list.find((x) => x.id === actorId);

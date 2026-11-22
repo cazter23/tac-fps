@@ -52,7 +52,8 @@ export const enemies = {
       stuckSeconds: 1.5,       // blocked this long -> skip to the next waypoint
     },
     hearing: {
-      callinSeconds: 1.5,      // a guard who hears an unsuppressed shot reports it after this long (Alarm) unless dropped first
+      impactReactionRadius: 3, // a player round landing this close to a guard's eye turns him toward the shooter
+      callinSeconds: 1.5,     // a guard who hears an unsuppressed shot reports it after this long (Alarm) unless dropped first
       alertFacingTolerance: 0.15, // radians from the sound before investigating
       alertSeconds: 0.4,       // pause facing the sound before moving off to investigate
       arriveRadius: 0.8,       // close enough to the sound's origin
