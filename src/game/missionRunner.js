@@ -13,6 +13,8 @@ export function createMissionRunner(g, mission) {
   const extraction = mission.extractionPoint.position;
   const { radius, heightTolerance } = g.config.game.extraction;
   const arrivals = new Set();
+  const reinforcementSites = Object.keys(mission.reinforcementSpawns ?? {});
+  let radio;   // { line, until }: the handler line on screen
   let death;
   let outcome;
 
@@ -27,11 +29,25 @@ export function createMissionRunner(g, mission) {
       death ??= payload;
     }
   }));
+  // Handler radio: one-way lines from mission data telling the player what the compound is
+  // doing (Suspicious, Alarm, and reinforcements a few seconds before they arrive).
+  function say(line) {
+    if (!line) return;
+    radio = { line, until: g.time + g.config.stealth.handlerLineSeconds };
+    events.emit('handler-radio', { line });
+  }
+  const lines = mission.handlerRadio ?? {};
+  subscriptions.push(
+    events.on('alert-changed', ({ level }) => say(lines[level])),
+    events.on('consequence-warning', ({ kind, target }) => {
+      if (kind === 'reinforcements') say(lines.reinforcements?.[target ?? reinforcementSites[0]]);
+    }),
+  );
   subscriptions.push(events.on('consequence-triggered', ({ kind, target }) => {
     switch (kind) {
       case 'reinforcements': {
         const locations = mission.reinforcementSpawns ?? {};
-        const spawns = target === undefined ? Object.values(locations)[0] : locations[target];
+        const spawns = locations[target ?? reinforcementSites[0]];
         for (const spawn of spawns ?? []) g.enemies.spawn(spawn, { reinforcement: true });
         break;
       }
@@ -87,6 +103,8 @@ export function createMissionRunner(g, mission) {
     get objectives() { return objectives.objectives; },
     get alertLevel() { return alert.level; },
     get outcome() { return outcome; },
+    // The handler line to show now, or '' (none, or the attempt is over).
+    get radioLine() { return !outcome && radio && g.time < radio.until ? radio.line : ''; },
     get failureReason() { return death ? death.kind + '-dead' : null; },
     get stats() { return stats.snapshot; },
 

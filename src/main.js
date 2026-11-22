@@ -311,6 +311,7 @@ function updateHud(pose) {
   missionHud.update({
     phase: runner.phase,
     alertLevel: runner.alertLevel,
+    radioLine: runner.radioLine,
     objectives: runner.objectives.map(({ id, label, state }) => ({ id, label: label ?? id, state })),
     extraction: (mission.extractionPoint.name ?? 'Extraction') + ' · ' + distance + ' m',
     prompt: recruit ? bindingLabel('interact') + ' · Free hostage' : '',

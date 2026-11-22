@@ -63,6 +63,27 @@
   font-size: 1rem;
 }
 
+/* Handler radio: one short line under the heading, only while there is something to say. */
+.tac-hud__radio {
+  top: calc(var(--hud-inset) + 3.8rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(30rem, calc(100% - 2 * var(--hud-inset)));
+  box-sizing: border-box;
+  border-color: var(--hud-warning);
+  color: var(--hud-warning);
+  font: 600 0.95rem/1.35 ui-monospace, monospace;
+  text-align: center;
+}
+
+.tac-hud__radio:empty { display: none; }
+
+/* Narrow screens: the radio line and the mission panel would overlap, so the panel moves down. */
+@media (max-width: 960px) {
+  .tac-hud:has(.tac-hud__radio:not(:empty)) .tac-hud__mission { top: calc(var(--hud-inset) + 7.6rem); }
+}
+
 .tac-hud__mission {
   top: calc(var(--hud-inset) + 3.8rem);
   left: var(--hud-inset);

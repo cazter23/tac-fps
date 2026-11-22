@@ -43,7 +43,9 @@ export const EVENTS = {
   takedown: 'takedown',                   // { entity, lethal }
   alertChanged: 'alert-changed',          // { level, previous, cause, position? }
   alertCauseUpdated: 'alert-cause-updated', // { cause, position }  a fresh Suspicious cause while already Suspicious
+  consequenceWarning: 'consequence-warning',     // { kind, target? }  reinforcements due in stealth.reinforcementWarningLeadSeconds
   consequenceTriggered: 'consequence-triggered', // { kind, target? }
+  handlerRadio: 'handler-radio',          // { line }  the mission runner shows a handler radio line
   civilianDied: 'civilian-died',       // { civilian, point }  a civilian or hostage died (entity-died fires too)
 };
 

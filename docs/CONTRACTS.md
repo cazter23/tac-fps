@@ -76,6 +76,8 @@ guard and takedown producers are scheduled for later milestones. Entity referenc
 | `takedown` | `{ entity, lethal }` | Planned. A player takedown completes on this guard. `lethal` is a boolean. A lethal takedown also produces `entity-died`. |
 | `alert-changed` | `{ level, previous, cause, position? }` | The alert system emits on a tier change. Both tier fields use `AlertLevel`. `cause` is the triggering event name or `quiet-cooldown`. When the cause supplies a world position, the event includes a copy for guard investigation. |
 | `alert-cause-updated` | `{ cause, position }` | The alert system emits when a Suspicious trigger with a position arrives while already Suspicious (the level is unchanged). Guards near the new cause respond. |
+| `consequence-warning` | `{ kind, target? }` | The alert system emits `stealth.reinforcementWarningLeadSeconds` before a delayed `reinforcements` rule is due (never before it was scheduled). |
+| `handler-radio` | `{ line }` | The mission runner shows a handler line from `mission.handlerRadio`: on Suspicious, on Alarm, and on a reinforcement warning for that site. The HUD reads `missionRunner.radioLine` (shown for `stealth.handlerLineSeconds`). |
 | `consequence-triggered` | `{ kind, target? }` | The alert system emits when a mission rule is due. `kind` and `target` follow the rule's `effect` and `target`. |
 
 Emit a call interruption or the guard's death before evaluating completion on the
@@ -109,6 +111,10 @@ and the briefing/loadout UI.
   civilianSpawns:[ { id, archetype?, position, yaw?, role?: 'hostage', behavior: 'cower' | 'flee' } ],   // only 'cower' is built (M3); 'flee' acts as 'cower'
   itemSpawns:    [ { id, position } ], // optional objective items
   alertRules?: AlertRule[],
+  handlerRadio?: {               // one-way handler lines, shown at the top of the HUD
+    suspicious?: string, alarm?: string,
+    reinforcements?: { [locationId]: string },   // said a few seconds before that site's reinforcements arrive
+  },
   insertionPoints: [ { id, name: 'Front gate', position, yaw?, exposure: 'high' } ],
   extractionPoint: { position },
   intel: { estimatedEnemies: '6-8', notes: 'Hostage location unknown' }
