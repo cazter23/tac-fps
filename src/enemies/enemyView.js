@@ -39,6 +39,7 @@ export function createEnemyView(scene, game) {
     const head = new THREE.Mesh(headGeo, headMat);
     head.position.y = 1.62;
     const gun = new THREE.Group();
+    gun.rotation.order = 'YXZ';   // turn, then tip the muzzle down
     gun.position.set(...rifle.offset);
     rifle.parts.forEach(({ offset }, i) => {
       const part = new THREE.Mesh(rifleGeos[i], gunMat);
@@ -98,7 +99,9 @@ export function createEnemyView(scene, game) {
         const e = v.enemy;
         v.group.position.set(e.position.x, e.position.y, e.position.z);
         v.group.rotation.y = e.yaw;
-        v.gun.rotation.y = e.state === 'engage' ? 0 : rifle.readyYaw;   // levelled only to shoot
+        const levelled = e.alive && e.state === 'engage';   // levelled only to shoot
+        v.gun.rotation.y = levelled ? 0 : rifle.readyYaw;
+        v.gun.rotation.x = levelled ? 0 : rifle.readyPitch;
         const spotting = e.alive && e.state !== 'engage' && e.reaction.started();
         v.body.material.color.setHex(spotting ? SPOTTING : (STATE_COLOURS[e.state] ?? STATE_COLOURS.idle));
         if (!e.alive) {
