@@ -76,6 +76,7 @@ export const enemies = {
   },
 
   hostageEscort: {
+    paceSampleMinFraction: 0.8, // a player step slower than this share of his stance's speed (clipped on a wall) isn't remembered as his pace
     catchUpMargin: 1.5,
     catchUpPaceScale: 1.75,
     catchUpWalkCap: 1.35,

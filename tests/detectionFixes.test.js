@@ -124,6 +124,51 @@ test('a guard who hears the shot calls it in: Alarm after the call-in time, unle
   }
 });
 
+// Walk the player south (+Z) from the yard and collect his footstep sounds.
+function stepsWhile(actions, { seconds = 3 } = {}) {
+  const { g, input } = yardGame();
+  const heard = [];
+  g.events.on('sound', sound => { if (sound.type === 'footstep' && sound.source === 'player') heard.push(sound); });
+  for (const action of actions) input.hold(action);
+  run(g, seconds);
+  return heard;
+}
+
+test('crouch-walking is quieter than walking and louder than slow-walking; footsteps carry their pace', () => {
+  const { audio } = config;
+  const [walk] = stepsWhile(['move-back']);
+  const [crouch] = stepsWhile(['move-back', 'crouch']);
+  const [slow] = stepsWhile(['move-back', 'slow-walk']);
+  assert.deepEqual([walk.pace, crouch.pace, slow.pace], ['walk', 'crouch-walk', 'slow-walk']);
+  assert.equal(crouch.loudness, audio.loudness.footstep * audio.crouchWalkFootstepScale);
+  assert.ok(slow.loudness < crouch.loudness && crouch.loudness < walk.loudness);
+});
+
+test('the escorted hostage keeps the player\'s actual pace and stance', () => {
+  const { g, input } = yardGame();
+  const hostage = g.civilians.list.find(c => c.role === 'hostage');
+  hostage.position.x = g.player.pos.x;
+  hostage.position.z = g.player.pos.z - 1;
+  hostage.position.y = 0;
+  input.tap('interact');
+  step(g);
+  assert.equal(hostage.state, 'escort');
+  const heard = [];
+  g.events.on('sound', sound => { if (sound.type === 'footstep' && sound.source === hostage.id) heard.push(sound); });
+  input.hold('move-back');
+  input.hold('crouch');
+  run(g, 1.5);
+  const before = hostage.position.z;
+  const speed = g.player.speed;
+  step(g, 20);
+  assert.ok(Math.abs((hostage.position.z - before) / (20 * g.dt) - speed) < 0.05, 'same speed as the player');
+  run(g, 2);
+  assert.ok(heard.length > 0);
+  const { audio } = config;
+  assert.equal(heard.at(-1).pace, 'crouch-walk');
+  assert.equal(heard.at(-1).loudness, audio.loudness.footstep * audio.hostageFootstepLoudnessScale * audio.crouchWalkFootstepScale);
+});
+
 const blind = () => {
   const cfg = structuredClone(config);
   cfg.enemies.guard.vision.range = 0;   // hearing only
