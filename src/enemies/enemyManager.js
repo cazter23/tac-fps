@@ -153,13 +153,20 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     // or below something on another floor is not being there.
     sameLevel: (e, point) => !nav || point.y === undefined
       || Math.abs(nav.groundBelow(point) - e.position.y) <= e.def.nav.levelTolerance,
-    // A door not yet open enough to walk through, close ahead along (dirX, dirZ).
-    doorAhead(e, dirX, dirZ) {
+    // A door not yet open enough to walk through, close ahead along (dirX, dirZ), that the way to
+    // waypoint `wp` actually goes through. A shut door beside the route (a side door at a narrow
+    // stairhead) is not in the way: waiting on it, standing in its swing, would wait forever.
+    doorAhead(e, dirX, dirZ, wp) {
       if (!doors) return null;
       const { doorLookahead, doorProbeRadius, doorNearRadius } = e.def.nav;
       for (const d of doors.list) {
         if (doors.isPassable(d)) continue;
         if (d.box.min.y >= e.position.y + e.height || d.box.max.y <= e.position.y) continue;   // another floor
+        if (wp) {
+          const across = (e.position.x - d.x) * d.normal.x + (e.position.z - d.z) * d.normal.z;
+          const beyond = (wp.x - d.x) * d.normal.x + (wp.z - d.z) * d.normal.z;
+          if (across * beyond > 0 && Math.abs(beyond) > e.radius) continue;   // the waypoint is on this side
+        }
         if (circleOverlapsBox(e.position.x + dirX * doorLookahead, e.position.z + dirZ * doorLookahead, doorProbeRadius, d.box)
           || circleOverlapsBox(e.position.x, e.position.z, doorNearRadius, d.box)) return d;
       }

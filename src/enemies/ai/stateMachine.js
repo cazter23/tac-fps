@@ -19,7 +19,7 @@ import { angleDiff, yawTo } from './perception.js';
 // stepEnemy(e, seen, actions, dt)
 //   seen    : { point } if the player is visible this tick, else null
 //   actions : { fire(e, point), move(e, dx, dz) -> metres actually moved, path(e, goal, snap) -> waypoints | null,
-//               doorAhead(e, dirX, dirZ) -> a shut door in the way | null, openDoor(e, door),
+//               doorAhead(e, dirX, dirZ, wp) -> a shut door on the way to wp | null, openDoor(e, door),
 //               sameLevel(e, point) -> is the point on the floor the enemy stands on }  (the manager supplies these)
 export function stepEnemy(e, seen, actions, dt) {
   if (!e.alive) return;
@@ -193,7 +193,7 @@ function walkTo(e, goal, opts, actions, dt) {
   const dz = wp.z - e.position.z;
   const dist = Math.hypot(dx, dz);
   // A shut door in the way: stop, wait a beat, open it, and go on once it has swung clear.
-  const door = actions.doorAhead?.(e, dx / dist, dz / dist);
+  const door = actions.doorAhead?.(e, dx / dist, dz / dist, wp);
   if (door) {
     e.doorWait += dt;
     e.stuckTime = 0;
