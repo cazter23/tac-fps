@@ -195,6 +195,17 @@ test('a guard\'s stray bullet can kill any civilian: collateral on the debrief, 
   assert.equal(stats.collateralCivilians, 1);
 });
 
+test('R4: stealth tuning comes from the game config (config.stealth reaches the alert system)', () => {
+  assert.ok(config.stealth, 'stealth is in the config index');
+  const cfg = structuredClone(config);
+  cfg.stealth.suspiciousCooldownSeconds = 2;
+  const { g } = yardGame({ cfg });
+  g.events.emit('player-sight-lost', { entity: 'nobody', position: { x: 0, y: 0, z: 0 } });
+  assert.equal(g.missionRunner.alertLevel, 'suspicious');
+  run(g, 2.1);
+  assert.equal(g.missionRunner.alertLevel, 'unaware', 'the injected 2 s cooldown, not the default');
+});
+
 const blind = () => {
   const cfg = structuredClone(config);
   cfg.enemies.guard.vision.range = 0;   // hearing only

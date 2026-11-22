@@ -81,7 +81,7 @@ guard and takedown producers are scheduled for later milestones. Entity referenc
 Emit a call interruption or the guard's death before evaluating completion on the
 same simulation step. Call completion requires a matching active call.
 
-`createAlertSystem(bus, alertRules = [])` from `stealth/alert.js` owns one
+`createAlertSystem(bus, alertRules = [], tuning = config/stealth.js)` from `stealth/alert.js` owns one
 mission's alert level. It returns a read-only `level`, `update(dt)` in simulation
 seconds, and `dispose()`. Start the system after attaching consequence listeners,
 since initial Unaware rules can fire during construction. The initial level is

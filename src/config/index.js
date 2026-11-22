@@ -12,7 +12,8 @@ import { maps } from './maps/index.js';
 import { assets } from './assets.js';
 import { nav } from './nav.js';
 import { worldBuild } from './worldBuild.js';
+import { stealth } from './stealth.js';
 
 export const config = {
-  game, render, feel, controls, weapons, defaultWeaponId, enemies, audio, progression, missions, maps, assets, nav, worldBuild,
+  game, render, feel, controls, weapons, defaultWeaponId, enemies, audio, progression, missions, maps, assets, nav, worldBuild, stealth,
 };

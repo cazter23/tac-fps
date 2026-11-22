@@ -12,7 +12,8 @@ function setup() {
   const bus = createEventBus();
   const changes = [];
   bus.on('alert-changed', change => changes.push(change));
-  const alert = createAlertSystem(bus, [], () => assert.fail('Alert rules are deterministic'));
+  // The third slot was an unused rng (rules are deterministic); since task 006 (R4) it is the stealth tuning.
+  const alert = createAlertSystem(bus, [], stealth);
   return { bus, alert, changes };
 }
 
