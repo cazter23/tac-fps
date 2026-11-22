@@ -43,6 +43,9 @@ test('a real player shot raises Alarm through guard hearing and spawns delayed r
   input.tap('fire');
   step(g);
   assert.ok(reactions.length > 0);
+  // Task 006: the guard who heard it calls it in first; Alarm when the call completes.
+  assert.notEqual(g.missionRunner.alertLevel, 'alarm');
+  step(g, Math.ceil(cfg.enemies.guard.hearing.callinSeconds / g.dt));
   assert.equal(g.missionRunner.alertLevel, 'alarm');
   assert.equal(g.missionRunner.stats.peakAlert, 'alarm');
 
@@ -272,7 +275,8 @@ test('Alarm uses confirmed position updates for guards and newly spawned reinfor
   step(g);
   const lastSeen = { ...observer.lastSeen };
   assert.ok(Number.isFinite(lastSeen.x));
-  g.events.emit('unsuppressed-shot-reacted', { entity: observer.id, position: { x: 0, y: 0, z: 0 } });
+  g.events.emit('callin-started', { entity: observer.id });
+  g.events.emit('callin-completed', { entity: observer.id, position: { x: 0, y: 0, z: 0 } });
   for (const guard of g.enemies.list) assert.deepEqual(guard.heardAt, lastSeen);
   const reinforcement = g.enemies.spawn({ position: { x: 25, y: 0, z: -10 } });
   assert.equal(reinforcement.state, 'investigate');
