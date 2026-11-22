@@ -486,7 +486,7 @@ listens for "I heard something at X" and reacts.
   type: 'gunshot' | 'suppressed-shot' | 'footstep' | 'door-open' | 'door-kick' | 'reload',
   source: 'player' | <actor id>, // (optional) who made it. An enemy never hears its own noise.
   surface?: 'gravel' | 'concrete' | 'wood', // footstep playback
-  pace?: 'walk' | 'slow-walk',             // footstep playback
+  pace?: 'walk' | 'crouch-walk' | 'slow-walk', // footsteps: player and escorted hostage
   openingSpeed?: 1.4                     // door-open playback, radians per second
 }
 
@@ -504,7 +504,7 @@ The optional surface, pace, and opening speed fields affect playback. The audio 
 uses the radius to recognize legacy slow-walk events when pace is absent. Player weapons
 publish the cue through `shot-fired` and identify the matching hearing event with
 `source: 'player'`. Escorted hostages emit footstep events with their own ID as
-the source. Their configured loudness multiplier applies to both walk and slow-walk.
+the source. They take the player's pace (and its loudness scale) and his measured speed, and their configured loudness multiplier applies on top. Loudness by pace: walk > crouch-walk > slow-walk (`crouchWalkFootstepScale`, `slowWalkFootstepScale`).
 A lagging escort uses the configured hurry pace and additional loudness multiplier.
 
 **Planned.** Add `'takedown'` to `SoundEvent.type`. Lethal and non-lethal
