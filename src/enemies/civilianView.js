@@ -1,5 +1,5 @@
-// BROWSER SIDE: draws civilians (a plain pale figure, shorter when cowering, toppled when dead).
-// Reads game state and listens to g.events; never changes the game.
+// BROWSER SIDE: draws civilians (a plain pale figure, unarmed; shorter and with both hands up
+// when cowering, toppled when dead). Reads game state and listens to g.events; never changes the game.
 import * as THREE from 'three';
 
 const COLOURS = { calm: 0x6f8f8a, cower: 0x8fb3ad, dead: 0x2c3a38 };
@@ -10,6 +10,35 @@ export function createCivilianView(scene, game) {
   const bodyGeo = new THREE.CapsuleGeometry(0.28, 1.1, 4, 10);
   const headGeo = new THREE.SphereGeometry(0.16, 10, 8);
   const headMat = new THREE.MeshLambertMaterial({ color: 0x9b8a76 });
+  const pose = game.config.render.civilianHandsUp;
+  const sleeveGeo = new THREE.CylinderGeometry(pose.armRadius, pose.armRadius, 1, 8);
+  const handGeo = new THREE.SphereGeometry(pose.handRadius, 8, 6);
+  const up = new THREE.Vector3(0, 1, 0);
+
+  // A sleeve from `start` to `end` (a unit cylinder stretched and turned along the segment).
+  function sleeve(parent, start, end, material) {
+    const mesh = new THREE.Mesh(sleeveGeo, material);
+    const along = end.clone().sub(start);
+    mesh.position.copy(start).lerp(end, 0.5);
+    mesh.scale.y = along.length();
+    mesh.quaternion.setFromUnitVectors(up, along.normalize());
+    parent.add(mesh);
+  }
+
+  // Both arms raised, hands empty and open by the head: hidden until the civilian cowers.
+  function handsUp(material) {
+    const arms = new THREE.Group();
+    arms.visible = false;
+    for (const side of [-1, 1]) {
+      const [shoulder, elbow, hand] = [pose.shoulder, pose.elbow, pose.hand].map(([x, y, z]) => new THREE.Vector3(side * x, y, z));
+      sleeve(arms, shoulder, elbow, material);
+      sleeve(arms, elbow, hand, material);
+      const palm = new THREE.Mesh(handGeo, headMat);
+      palm.position.copy(hand);
+      arms.add(palm);
+    }
+    return arms;
+  }
 
   function add(civilian) {
     if (views.has(civilian.id)) return;
@@ -18,9 +47,10 @@ export function createCivilianView(scene, game) {
     body.position.y = 0.83;
     const head = new THREE.Mesh(headGeo, headMat);
     head.position.y = 1.5;
-    group.add(body, head);
+    const arms = handsUp(body.material);
+    group.add(body, head, arms);
     scene.add(group);
-    views.set(civilian.id, { civilian, group, body, fall: 0 });
+    views.set(civilian.id, { civilian, group, body, arms, fall: 0 });
   }
 
   function remove(civilian) {
@@ -38,7 +68,7 @@ export function createCivilianView(scene, game) {
   return {
     dispose() {
       for (const { civilian } of views.values()) remove(civilian);
-      for (const resource of [bodyGeo, headGeo, headMat]) resource.dispose();
+      for (const resource of [bodyGeo, headGeo, headMat, sleeveGeo, handGeo]) resource.dispose();
     },
     update(frameSeconds) {
       for (const v of views.values()) {
@@ -48,6 +78,7 @@ export function createCivilianView(scene, game) {
         const color = c.alive && c.role === 'hostage' ? game.config.render.colors.hostage
           : COLOURS[c.state] ?? COLOURS.calm;
         v.body.material.color.setHex(color);
+        v.arms.visible = c.alive && c.state === 'cower';
         if (c.alive) {
           v.group.scale.y = c.height / c.def.body.height;   // crouches when cowering
         } else {
