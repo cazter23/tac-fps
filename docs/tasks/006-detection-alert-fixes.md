@@ -1,6 +1,8 @@
 # 006 — Detection and alert fixes (before the awareness meter)
 
-**Status:** Waiting for the integration milestone (Checkpoint C plus task 005) to merge.
+**Status:** Done (2026-11-22), rebuilt on main after task 004 on branch `detection-alert-fixes`;
+the earlier `detection-fixes` branch was used as reference only and is not merged.
+Originally: waiting for the integration milestone (Checkpoint C plus task 005) to merge.
 Run it **directly before task 003**, not in parallel: both rewrite `src/enemies/enemyManager.js`
 and `src/enemies/ai/stateMachine.js`. Task 004 (map builder) can run alongside in its own
 worktree.

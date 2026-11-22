@@ -22,7 +22,7 @@ Rules for agents:
 | 003 | Awareness meter, militia archetype, arcs, barks, screams | Waiting | Integration milestone merged (Checkpoint C) |
 | 004 | MapGraph to 3D builder; Nightingale playable (Fable 5.2, High) | Done (2026-11-09; director review pending) | Integration milestone merged (Checkpoint C); can run alongside 006 and 003 |
 | 005 | Checkpoint C additions from the philosophy review | Done (2026-11-09, merged with Checkpoint C) | Checkpoint B |
-| 006 | Detection and alert fixes (call-in on gunshot, shot reactions, alert response by distance, crouch noise, collateral) | Ready | Integration milestone merged; runs right before 003 |
+| 006 | Detection and alert fixes (call-in on gunshot, shot reactions, alert response by distance, crouch noise, collateral) | Done (2026-11-22; rebuilt on main, branch `detection-alert-fixes`) | Integration milestone merged; runs right before 003 |
 | 007 | Scoring cleanup: remove speed and accuracy bonuses | Done (2026-11-09) | Integration milestone merged; can run alongside 006 |
 | 008 | Difficulty settings (Recruit/Professional/Elite) and retry-as-learning | Waiting | Task 003 |
 | 009 | First real weapon models (rifle, pistol) | In progress (branch `weapon-models`) | Integration milestone merged; can run in parallel |
