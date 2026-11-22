@@ -95,9 +95,15 @@ adds the player-facing cue and barks. For graybox playtests, raise
 
 Live hearing checks 3D distance, so a shot in a basement reaches the floor above
 unmuffled. Floors and ceilings block sight. It distinguishes quiet door swings, kicks, and
-suppressed fire, with a 5 m suppressed-shot radius in config. Ambient masking and
-wall and door muffling are planned. Frightened civilians cower. Civilian deaths
-forfeit the clean bonus and cost contract pay and faction trust at settlement.
+suppressed fire, with a 5 m suppressed-shot radius in config. Footsteps are quietest
+slow-walking, then crouch-walking, then walking. Ambient masking and wall and door
+muffling are planned. Frightened civilians cower with their hands up. Civilian deaths
+the player causes forfeit the clean bonus and cost contract pay and faction trust at
+settlement; civilians killed by guard fire are collateral, shown on the debrief only.
+
+The handler speaks in one-way text lines at the top of the HUD (mission data
+`handlerRadio`): when the compound goes Suspicious or Alarm, and a few seconds before
+reinforcements arrive, naming where from. The death screen says what killed you.
 
 The [compound alert system](../../src/stealth/alert.js) handles all three tiers,
 the Suspicious cooldown, and mission rule scheduling. The live runner reports peak

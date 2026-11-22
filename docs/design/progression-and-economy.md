@@ -96,7 +96,8 @@ The v5 profile saves reputation, contract history with invoice summaries, an
 archive of purchased intel, and a default kit alongside prior progression. Each
 successful contract, including a replay, adds 3 points for a civilian-free ghost
 clear, 2 for another civilian-free clear, or 1 for a clear with civilian casualties.
-Failures earn 0. Reputation opens tiers 2 and 3 at 3 and 9 points. The contract
+Failures earn 0. Civilians killed by guard fire (collateral) appear on the debrief but
+count as neither casualties nor a lost clean clear. Reputation opens tiers 2 and 3 at 3 and 9 points. The contract
 board also filters by faction trust. Existing saves seed reputation from past
 clears and preserve earned tiers. The live debrief saves trust, inventory and
 career changes alongside each settlement. Distinct clears still award gear and
