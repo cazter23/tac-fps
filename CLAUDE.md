@@ -20,13 +20,11 @@ No physics engine — raycasts + simple box/capsule collision.
 | Build order | `docs/MILESTONES.md` |
 | Recurring procedures | `.claude/skills/`: integrate-branch, session-handoff, fix-bug, playtest-prep, design-review |
 | Models, sounds, licenses ($0 budget) | `docs/ASSETS.md` + `CREDITS.md` |
-| Where we left off | `docs/DEVLOG.md` (read first, update last) |
 
 ## Your role (Claude Code)
 Claude Code owns the whole repo: 3D core, DOM UI, headless logic, audio, config and docs.
 Codex is no longer part of this project. Every task is a full feature slice (logic, UI, 3D,
-wiring and tests together), not a lane. Flag shared config and contract changes in DEVLOG and
-the commit message.
+wiring and tests together), not a lane. Flag shared config and contract changes in the commit message.
 
 ## Core rules (the full reasoning is in ARCHITECTURE.md)
 - **`src/game/` is DOM-free and WebGL-free** so it runs headless in tests. `src/main.js`

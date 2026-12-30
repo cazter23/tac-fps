@@ -19,7 +19,7 @@ them are wrong. One outside audit invented files and design text that don't exis
 3. **Run it.**
    - It fails → the bug is real. Continue.
    - It passes → the bug isn't real, or not as described. Keep the test if it's useful, change
-     no game code, and record "could not reproduce" in the DEVLOG with what you tried.
+     no game code, and report "could not reproduce" with what you tried.
 4. **Fix the cause, not the symptom.** Keep the change small and inside the right module.
    Tunable numbers go in `src/config/`, never hardcoded.
 5. **Verify:** the new reproduction test passes (it may run alone: `node --test <file>`), and
@@ -30,9 +30,9 @@ them are wrong. One outside audit invented files and design text that don't exis
 
 - **Never weaken, skip, or delete an existing test** to make a fix pass. If an existing test
   is genuinely wrong (it asserts something the design contradicts), stop and explain why in
-  the DEVLOG; don't change it on your own.
+  your report; don't change it on your own.
 - **Two strikes:** after two failed attempts at the same fix, stop. Write up what you tried,
   what happened, and your best guess at the cause. A third blind attempt usually digs deeper.
 - **Feel bugs** ("the escort feels slow") aren't test-first. Find the config value, tell the
   owner which knob to try, and let them judge by playing.
-- Note every bug outcome (fixed / couldn't reproduce / blocked) in your DEVLOG entry.
+- Note every bug outcome (fixed / couldn't reproduce / blocked) in your final summary.

@@ -1,6 +1,6 @@
 ---
 name: playtest-prep
-description: Use in tac-fps when a playable feature or milestone is ready for the owner to test, to write a short playtest checklist; and after the owner reports how a playtest went, to turn their rough feedback into structured DEVLOG notes the next agent can act on.
+description: Use in tac-fps when a playable feature or milestone is ready for the owner to test, to write a short playtest checklist; and after the owner reports how a playtest went, to turn their rough feedback into structured notes the next agent can act on.
 ---
 
 # Playtests: before and after
@@ -28,7 +28,7 @@ Produce a short checklist (aim for under 15 lines) with:
 
 ## After: record the feedback
 
-When the owner reports back (often messy and short), add a DEVLOG entry:
+When the owner reports back (often messy and short), summarize it in this format:
 
 ```
 ## YYYY-MM-DD — Playtest: <feature> (owner) — branch `<branch>`

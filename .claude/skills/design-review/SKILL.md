@@ -22,7 +22,7 @@ in `docs/CONTRACTS.md`.
       information, and stealth as a layer.
    2. **Seams:** do events and data shapes match on both sides, producer and consumer, field by
       field? An event that's listened to but never emitted is a finding.
-   3. **Agent-made design calls:** read the DEVLOG "Decisions I made" line and the plan's
+   3. **Agent-made design calls:** read the commit messages and the plan's
       assumptions. List every one for the owner to approve or reverse.
    4. **Placeholders standing in for a decision:** e.g. a limit taken from mission difficulty
       where the design says it comes from gear. Fine for now, but it must be recorded.

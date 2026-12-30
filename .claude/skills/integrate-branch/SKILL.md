@@ -23,7 +23,7 @@ that. Follow these steps exactly and in order.
 1. **Commit your own work** on your task branch. `git status` must be clean except for
    files you deliberately leave out.
 2. **Bring main into your branch:** `git merge main` (from your own worktree, on your branch).
-   - Conflicts in `docs/CONTRACTS.md`, `docs/DEVLOG.md`, or the shared notes in `AGENTS.md` /
+   - Conflicts in `docs/CONTRACTS.md` or the shared notes in `AGENTS.md` /
      `CLAUDE.md` are normal when sessions run in parallel: keep both sides' content.
    - A conflict in source code means two sessions touched the same thing. Resolve it so that
      both behaviours survive. If you can't tell what the other side intended, stop and ask.
@@ -48,8 +48,6 @@ that. Follow these steps exactly and in order.
    Leaving main checked out in your own worktree is what blocked other sessions on 2026-11-09.
 6. **Check:** `git -C C:\Users\User\Projects\tac-fps status` shows branch `main` at your
    branch's commit.
-7. Write your DEVLOG entry last (see the `session-handoff` skill), after the merge, so it
-   doesn't conflict with other sessions' entries.
 
 ## When several sessions finish together
 

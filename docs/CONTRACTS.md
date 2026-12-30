@@ -4,8 +4,7 @@ These are the **handshakes** between modules. If two systems agree on the shape 
 data that passes between them, two agents can build those systems independently and they
 just click together. This is the single most important doc for working in parallel.
 
-**Rule: changing a shape here is a shared-file change.** Announce it in DEVLOG.md and,
-if the other agent's lane touches it, flag it. Everything else in a module is that
+**Rule: changing a shape here is a shared-file change.** Flag it in the commit message. Everything else in a module is that
 module's own business.
 
 These shapes are a starting contract, not final. Refine them as real code appears — but

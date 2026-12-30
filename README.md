@@ -96,7 +96,7 @@ or rendering; feel gets checked by playing. Every tunable number lives in `src/c
 
 - [Design overview](docs/DESIGN.md), with links to stealth, gear, maps, progression and the hub
 - [Architecture](docs/ARCHITECTURE.md) and [data contracts](docs/CONTRACTS.md) between modules
-- [Milestones](docs/MILESTONES.md) and [the dev log](docs/DEVLOG.md) for what's done and what's next
+- [Milestones](docs/MILESTONES.md) for what's done and what's next
 
 ## Credits
 

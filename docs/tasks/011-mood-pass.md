@@ -25,8 +25,8 @@ gunmetal and olive palette).
 
 ## Do
 
-Plan mode first (under 25 lines, wait for approval). Then build it in this order, with a
-screenshot pair (before and after, same spot) described in the DEVLOG per step:
+Plan mode first (under 25 lines, wait for approval). Then build it in this order, capturing a
+screenshot pair (before and after, same spot) per step:
 
 1. **Night lighting:** a real night. Low cool moonlight, a dark sky with a faint horizon glow,
    fog tuned to the night (far edge hides the map boundary), and a few **warm local lights**
@@ -41,12 +41,12 @@ screenshot pair (before and after, same spot) described in the DEVLOG per step:
    matching props while keeping their collision footprints (cover must not change). Every asset
    gets its CREDITS.md row before it's committed.
 4. **Guard flashlights:** guards carry a visible flashlight cone at night (config; some archetypes
-   later may not). Light only, no gameplay change yet; note it in the DEVLOG as the hook for later
+   later may not). Light only, no gameplay change yet; note it in your summary as the hook for later
    light-based visibility.
 5. **NVG polish:** grain, a slight vignette and bloom on light sources, and correct behaviour
    with the new lights (lamps and flashlights flare in NVG).
-6. **Performance check:** measure frame time on Nightingale before and after (the DEVLOG notes
-   how to measure in the preview). If it drops badly, reduce shadow-casting lights first.
+6. **Performance check:** measure frame time on Nightingale before and after in the built preview.
+   If it drops badly, reduce shadow-casting lights first.
 7. `playtest-prep`: the checklist asks the owner to judge readability, not just looks: spot a
    guard at 30 m in the yard, tell a civilian from a guard, cross a lit area and a dark one.
 
