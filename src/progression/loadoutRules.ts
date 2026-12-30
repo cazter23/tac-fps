@@ -1,34 +1,41 @@
 import { loadoutConfig } from '../config/loadout.ts';
 import { progression } from '../config/progression.ts';
 import { weapons } from '../config/weapons.ts';
+import type { Loadout, LoadoutValidation, MissionData, ProgressionState, WeaponDef } from '../types/index.ts';
 
-export function countGadgets(gadgets) {
-  const counts = new Map();
+export function countGadgets(gadgets: string[]): Map<string, number> {
+  const counts = new Map<string, number>();
   for (const id of gadgets) counts.set(id, (counts.get(id) ?? 0) + 1);
   return counts;
 }
 
-export function validateLoadout(loadout, state, mission) {
-  const errors = [];
+export function validateLoadout(
+  loadout: Loadout | null | undefined,
+  state: ProgressionState,
+  mission: MissionData,
+): LoadoutValidation {
+  const errors: string[] = [];
   const owned = new Set(state.unlockedGear);
   const restricted = new Set(mission.restrictedGear);
-  const budget = loadoutConfig.budgetByDifficulty[mission.difficulty];
-  const gadgetSlots = progression.gadgetSlots[mission.difficulty];
+  const budget = (loadoutConfig.budgetByDifficulty as Record<number, number>)[mission.difficulty];
+  const gadgetSlots = (progression.gadgetSlots as Record<number, number>)[mission.difficulty];
   let cost = 0;
 
-  function checkGear(id, name, loadoutCost) {
+  function checkGear(id: string, name: string, loadoutCost: number): void {
     cost += loadoutCost;
     if (!owned.has(id)) errors.push(`${name} is locked.`);
     if (restricted.has(id)) errors.push(`${name} is prohibited on this operation.`);
   }
 
-  for (const slot of ['primary', 'secondary']) {
-    const id = loadout?.[slot];
-    if (!Object.hasOwn(loadoutConfig.weapons, id) || loadoutConfig.weapons[id].slot !== slot) {
+  for (const slot of ['primary', 'secondary'] as const) {
+    const id = loadout?.[slot] as string;
+    const weaponConfig = id !== undefined && Object.hasOwn(loadoutConfig.weapons, id)
+      ? (loadoutConfig.weapons as Record<string, { slot: string; loadoutCost: number }>)[id] : undefined;
+    if (!weaponConfig || weaponConfig.slot !== slot) {
       errors.push(`Choose a valid ${slot} weapon.`);
       continue;
     }
-    checkGear(id, weapons[id].name, loadoutConfig.weapons[id].loadoutCost);
+    checkGear(id, (weapons as Record<string, WeaponDef>)[id]!.name, weaponConfig.loadoutCost);
   }
 
   const gadgets = loadout?.gadgets;
@@ -41,7 +48,7 @@ export function validateLoadout(loadout, state, mission) {
         errors.push(`Unknown gadget ${String(id)}.`);
         continue;
       }
-      const { name, loadoutCost, kind } = progression.gear[id];
+      const { name, loadoutCost, kind } = progression.gear[id as keyof typeof progression.gear];
       checkGear(id, name, loadoutCost * count);
       if (kind === 'consumable' && owned.has(id) && count > (state.consumableStock?.[id] ?? 0)) {
         errors.push(`Not enough ${name} stock (${count}/${state.consumableStock?.[id] ?? 0}).`);
@@ -62,5 +69,7 @@ export function validateLoadout(loadout, state, mission) {
     if (cost > budget) errors.push(`Equipment budget exceeded (${cost}/${budget} points).`);
   }
 
-  return { errors, cost, budget, gadgetsUsed, gadgetSlots };
+  return {
+    errors, cost, budget: budget as number, gadgetsUsed, gadgetSlots: gadgetSlots as number,
+  };
 }

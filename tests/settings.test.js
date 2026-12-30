@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { progression } from '../src/config/progression.ts';
 import { settingsConfig } from '../src/config/settings.ts';
-import { createProfile } from '../src/progression/profile.js';
-import { createSettings } from '../src/settings/settings.js';
+import { createProfile } from '../src/progression/profile.ts';
+import { createSettings } from '../src/settings/settings.ts';
 
 function memoryStorage() {
   const values = new Map();

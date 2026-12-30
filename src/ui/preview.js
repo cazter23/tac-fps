@@ -3,9 +3,9 @@ import { intelPackages } from '../config/intel.ts';
 import { operationsPreview, previewLoadout } from '../config/uiPreview.ts';
 import { createRng } from '../core/math.ts';
 import { loadMission } from '../mission/loadMission.js';
-import { generateContractBoard } from '../progression/contracts.js';
-import { createProfile } from '../progression/profile.js';
-import { scoreRun } from '../progression/scoring.js';
+import { generateContractBoard } from '../progression/contracts.ts';
+import { createProfile } from '../progression/profile.ts';
+import { scoreRun } from '../progression/scoring.ts';
 import { mountHub } from './hub.js';
 
 export function mountPreview(root) {

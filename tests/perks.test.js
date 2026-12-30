@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyPerks } from '../src/progression/perks.js';
+import { applyPerks } from '../src/progression/perks.ts';
 
 test('stat multipliers stack, duplicate IDs apply once, and input stays isolated', () => {
   const stats = Object.freeze({

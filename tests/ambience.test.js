@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ambientGain, selectAmbience } from '../src/audio/ambience.js';
+import { ambientGain, selectAmbience } from '../src/audio/ambience.ts';
 import { audioPlayback } from '../src/config/audioBank.ts';
 
 const point = { id: 'generator-a', kind: 'generator', position: { x: 0, y: 2, z: 0 }, radius: 10 };

@@ -5,7 +5,7 @@ import { missions } from '../src/config/missions/index.ts';
 import { progression } from '../src/config/progression.ts';
 import { createRng } from '../src/core/math.ts';
 import { loadMission } from '../src/mission/loadMission.js';
-import { generateContractBoard } from '../src/progression/contracts.js';
+import { generateContractBoard } from '../src/progression/contracts.ts';
 
 const fresh = progression.startingProfile;
 const board = (state = fresh, rng = createRng(12)) => generateContractBoard(contractPool, missions, state, rng);

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { progression } from '../src/config/progression.ts';
 import { loadMission } from '../src/mission/loadMission.js';
-import { validateLoadout } from '../src/progression/loadoutRules.js';
+import { validateLoadout } from '../src/progression/loadoutRules.ts';
 
 const loadout = (gadgets = []) => ({ primary: 'rifle-basic', secondary: 'pistol-basic', gadgets });
 const fresh = progression.startingProfile;

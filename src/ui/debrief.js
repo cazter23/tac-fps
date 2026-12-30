@@ -1,6 +1,6 @@
 import { intelPackages } from '../config/intel.ts';
-import { codenameFor } from '../progression/codename.js';
-import { gearEntry } from '../progression/inventory.js';
+import { codenameFor } from '../progression/codename.ts';
+import { gearEntry } from '../progression/inventory.ts';
 import { actions, details, element, screen } from './dom.js';
 import { patrolDetails } from './intelDetails.js';
 

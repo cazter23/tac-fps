@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { factionTrust as rules, progression } from '../src/config/progression.ts';
-import { applyMissionToTrust } from '../src/progression/factions.js';
-import { createProfile } from '../src/progression/profile.js';
+import { applyMissionToTrust } from '../src/progression/factions.ts';
+import { createProfile } from '../src/progression/profile.ts';
 
 const fresh = () => structuredClone(progression.startingProfile);
 const clean = { outcome: 'success', objectiveClean: true, civiliansKilled: 0 };

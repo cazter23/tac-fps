@@ -170,7 +170,7 @@ test('the escorted hostage keeps the player\'s actual pace and stance', () => {
 });
 
 test('a guard\'s stray bullet can kill any civilian: collateral on the debrief, no cost to the player', async () => {
-  const { scoreRun } = await import('../src/progression/scoring.js');
+  const { scoreRun } = await import('../src/progression/scoring.ts');
   const cfg = structuredClone(config);
   cfg.enemies.guard.fire.aimError = 0;
   const { g, input } = yardGame({ cfg });

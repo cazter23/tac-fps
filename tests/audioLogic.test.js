@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { audio } from '../src/config/audio.ts';
 import { audioBank, audioPlayback } from '../src/config/audioBank.ts';
 import { createRng } from '../src/core/math.ts';
-import { cueForEvent, listenerAxes, lookupCue, mixerLevels, varyCue, varyOpeningSpeed } from '../src/audio/audioLogic.js';
+import { cueForEvent, listenerAxes, lookupCue, mixerLevels, varyCue, varyOpeningSpeed } from '../src/audio/audioLogic.ts';
 
 test('mixer clamps each bus independently and falls back for invalid or absent settings', () => {
   assert.deepEqual(mixerLevels({ volume: 0, effectsVolume: 0.3, ambienceVolume: 2 }), {

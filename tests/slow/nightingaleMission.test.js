@@ -6,11 +6,11 @@ import test from 'node:test';
 import { config } from '../../src/config/index.ts';
 import { deploymentBlock, maps } from '../../src/config/maps/index.ts';
 import { nightingale } from '../../src/config/nightingale.ts';
-import { selectAmbience } from '../../src/audio/ambience.js';
+import { selectAmbience } from '../../src/audio/ambience.ts';
 import { missionPlan } from '../../src/mapgraph/missionPlan.js';
 import { planColors } from '../../src/mapgraph/renderPlanSvg.js';
 import { loadMission } from '../../src/mission/loadMission.js';
-import { scoreRun } from '../../src/progression/scoring.js';
+import { scoreRun } from '../../src/progression/scoring.ts';
 import { buildWorld, floorAt } from '../../src/world/blocks.js';
 import { createScriptedInput, makeHeadlessGame, run, step } from '../helpers/headlessGame.js';
 

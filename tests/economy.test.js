@@ -5,12 +5,12 @@ import { missions } from '../src/config/missions/index.ts';
 import { progression } from '../src/config/progression.ts';
 import { createEventBus } from '../src/game/events.ts';
 import { createRunStats } from '../src/mission/runStats.js';
-import { generateContractBoard } from '../src/progression/contracts.js';
-import { purchaseIntel, restockConsumable, settleContract } from '../src/progression/economy.js';
-import { quoteIntel, resolveIntelPackage } from '../src/progression/intel.js';
-import { createProfile } from '../src/progression/profile.js';
-import { scoreRun } from '../src/progression/scoring.js';
-import { unlockGear } from '../src/progression/unlocks.js';
+import { generateContractBoard } from '../src/progression/contracts.ts';
+import { purchaseIntel, restockConsumable, settleContract } from '../src/progression/economy.ts';
+import { quoteIntel, resolveIntelPackage } from '../src/progression/intel.ts';
+import { createProfile } from '../src/progression/profile.ts';
+import { scoreRun } from '../src/progression/scoring.ts';
+import { unlockGear } from '../src/progression/unlocks.ts';
 import { createDebriefScreen } from '../src/ui/debrief.js';
 
 const fresh = () => ({ ...structuredClone(progression.startingProfile), currency: 2500, tierUnlocked: 2 });

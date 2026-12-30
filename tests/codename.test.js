@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { startingCareer } from '../src/config/codename.ts';
-import { codenameFor, recordCareerRun } from '../src/progression/codename.js';
-import { awardDebrief, createProfile } from '../src/progression/profile.js';
+import { codenameFor, recordCareerRun } from '../src/progression/codename.ts';
+import { awardDebrief, createProfile } from '../src/progression/profile.ts';
 
 const success = { outcome: 'success', objectiveClean: true, civiliansKilled: 0 };
 const run = (career, data) => recordCareerRun(career, { ...success, ...data });

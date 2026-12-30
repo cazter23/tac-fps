@@ -1,22 +1,23 @@
 import { progression } from '../config/progression.ts';
-import { runStyle } from './deskRecords.js';
+import type { CompletedOp, DebriefResult } from '../types/index.ts';
+import { runStyle } from './deskRecords.ts';
 
 const { points, legacyPoints, tierThresholds } = progression.reputation;
 
-export function reputationFor(result) {
+export function reputationFor(result: DebriefResult): number {
   if (result.outcome !== 'success') return points.failure;
   if (result.civiliansKilled > 0) return points.casualties;
   return runStyle(result) === 'ghost' ? points.ghost : points.clean;
 }
 
-export function tierForReputation(reputation) {
+export function tierForReputation(reputation: number): number {
   return Object.entries(tierThresholds).reduce((tier, [level, required]) =>
     reputation >= required ? Math.max(tier, Number(level)) : tier,
   progression.startingProfile.tierUnlocked);
 }
 
-export function migrateReputation(ops, tier) {
-  const weights = new Map();
+export function migrateReputation(ops: CompletedOp[], tier: number): number {
+  const weights = new Map<string, number>();
   for (const { missionId, cleanClear } of ops) {
     const weight = cleanClear ? legacyPoints.clean : legacyPoints.other;
     weights.set(missionId, Math.max(weights.get(missionId) ?? 0, weight));

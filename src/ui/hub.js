@@ -1,9 +1,9 @@
 import { desk } from '../config/hub.ts';
 import { deploymentBlock } from '../config/maps/index.ts';
-import { availableKit } from '../progression/deskRecords.js';
-import { purchaseIntel, restockConsumable, settleContract } from '../progression/economy.js';
-import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../progression/intel.js';
-import { unlockGear } from '../progression/unlocks.js';
+import { availableKit } from '../progression/deskRecords.ts';
+import { purchaseIntel, restockConsumable, settleContract } from '../progression/economy.ts';
+import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../progression/intel.ts';
+import { unlockGear } from '../progression/unlocks.ts';
 import { createBriefingScreen } from './briefing.js';
 import { createDebriefScreen } from './debrief.js';
 import { createDesk } from './desk.js';

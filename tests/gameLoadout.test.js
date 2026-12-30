@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { starterLoadout } from '../src/config/loadout.ts';
-import { createSettings } from '../src/settings/settings.js';
-import { resolveBindings } from '../src/settings/bindings.js';
+import { createSettings } from '../src/settings/settings.ts';
+import { resolveBindings } from '../src/settings/bindings.ts';
 import { createScriptedInput, makeHeadlessGame, run, step, testMap } from './helpers/headlessGame.js';
 
 test('switching cancels a reload and preserves both weapons and partial magazines', () => {

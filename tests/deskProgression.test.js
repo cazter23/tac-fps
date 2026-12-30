@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { starterLoadout } from '../src/config/loadout.ts';
 import { progression } from '../src/config/progression.ts';
-import { purchaseIntel, settleContract } from '../src/progression/economy.js';
-import { quoteIntel } from '../src/progression/intel.js';
-import { awardDebrief, createProfile } from '../src/progression/profile.js';
+import { purchaseIntel, settleContract } from '../src/progression/economy.ts';
+import { quoteIntel } from '../src/progression/intel.ts';
+import { awardDebrief, createProfile } from '../src/progression/profile.ts';
 
 const fresh = () => structuredClone(progression.startingProfile);
 const contract = {

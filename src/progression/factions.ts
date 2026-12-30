@@ -1,19 +1,27 @@
 import { factionTrust as rules } from '../config/progression.ts';
 import { clamp } from '../core/math.ts';
+import type { ContractOffer, DebriefResult, FactionId, ProgressionState } from '../types/index.ts';
 
-const rivals = { government: 'underworld', underworld: 'government' };
+const rivals: Partial<Record<FactionId, FactionId>> = { government: 'underworld', underworld: 'government' };
 
-export function normalizeFactionTrust(trust, strict = false) {
-  const valid = value => Number.isFinite(value) && value >= rules.min && value <= rules.max;
+export function normalizeFactionTrust(
+  trust?: Partial<Record<FactionId, unknown>> | null,
+  strict = false,
+): Record<FactionId, number> {
+  const valid = (value: unknown): value is number => Number.isFinite(value) && (value as number) >= rules.min && (value as number) <= rules.max;
   if (strict && !rules.factions.every(faction => valid(trust?.[faction]))) {
     throw new TypeError('Invalid faction trust');
   }
   return Object.fromEntries(rules.factions.map(faction => [
-    faction, valid(trust?.[faction]) ? trust[faction] : rules.initial,
-  ]));
+    faction, valid(trust?.[faction]) ? trust?.[faction] : rules.initial,
+  ])) as Record<FactionId, number>;
 }
 
-export function applyMissionToTrust(profile, debrief, contract) {
+export function applyMissionToTrust(
+  profile: ProgressionState,
+  debrief: DebriefResult,
+  contract: ContractOffer,
+): ProgressionState {
   const client = contract.faction;
   if (!rules.factions.includes(client)) throw new RangeError('Unknown client faction');
 
@@ -42,8 +50,8 @@ export function applyMissionToTrust(profile, debrief, contract) {
   }
   if (rules.factions.every(faction => trust[faction] >= rules.high)) {
     const [lowest] = rules.factions.filter(faction => faction !== client)
-      .sort((a, b) => trust[a] - trust[b]);
-    trust[lowest] = rules.high - 1;
+      .sort((a, b) => trust[a] - trust[b]) as FactionId[];
+    trust[lowest as FactionId] = rules.high - 1;
   }
 
   return { ...profile, factionTrust: trust };

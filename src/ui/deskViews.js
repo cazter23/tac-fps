@@ -1,7 +1,7 @@
 import { desk } from '../config/hub.ts';
 import { intelPackages } from '../config/intel.ts';
 import { factionTrust } from '../config/progression.ts';
-import { codenameFor } from '../progression/codename.js';
+import { codenameFor } from '../progression/codename.ts';
 import { button, details, element, screen } from './dom.js';
 import { patrolDetails } from './intelDetails.js';
 

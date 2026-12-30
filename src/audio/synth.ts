@@ -1,16 +1,74 @@
 import { audioPlayback } from '../config/audioBank.ts';
 import { createRng } from '../core/math.ts';
 
-export function createSynth(context) {
+export type ToneWave = 'sine' | 'triangle' | 'square' | 'sawtooth';
+export type NoiseFilter = 'bandpass' | 'highpass' | 'lowpass';
+
+export interface ToneLayer {
+  wave: ToneWave;
+  from: number;
+  to: number;
+  duration: number;
+  gain: number;
+  delay: number;
+  attack: number;
+}
+
+export interface NoiseLayer {
+  filter: NoiseFilter;
+  frequency: number;
+  duration: number;
+  gain: number;
+  delay: number;
+  q: number;
+  attack: number;
+}
+
+export type PlaybackLayer = ToneLayer | NoiseLayer;
+
+export interface Wobble {
+  frequency: number;
+  depth: number;
+}
+
+export interface LoopToneLayer {
+  wave: ToneWave;
+  frequency: number;
+  gain: number;
+  modulation?: Wobble;
+}
+
+export interface LoopNoiseLayer {
+  filter: NoiseFilter;
+  frequency: number;
+  gain: number;
+  q: number;
+  modulation?: Wobble;
+}
+
+export type LoopLayer = LoopToneLayer | LoopNoiseLayer;
+
+export interface CueVariation {
+  pitch: number;
+  gain: number;
+  duration: number;
+}
+
+export interface Synth {
+  play(layers: PlaybackLayer[], variation: CueVariation, output: AudioNode, onEnd: () => void): () => void;
+  loop(layers: LoopLayer[], output: AudioNode, onEnd: () => void): (end?: number) => void;
+}
+
+export function createSynth(context: BaseAudioContext): Synth {
   const noiseRng = createRng(audioPlayback.noiseSeed);
   const noise = context.createBuffer(1, Math.ceil(context.sampleRate * audioPlayback.noiseSeconds), context.sampleRate);
   const samples = noise.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = noiseRng() * 2 - 1;
 
-  function play(layers, variation, output, onEnd) {
+  function play(layers: PlaybackLayer[], variation: CueVariation, output: AudioNode, onEnd: () => void): () => void {
     const now = context.currentTime;
-    const sources = [];
-    const nodes = [];
+    const sources: AudioScheduledSourceNode[] = [];
+    const nodes: AudioNode[] = [];
     let remaining = layers.length;
 
     for (const layer of layers) {
@@ -27,25 +85,27 @@ export function createSynth(context) {
       gain.connect(output);
       nodes.push(gain);
 
-      let source;
-      if (layer.wave) {
-        source = context.createOscillator();
-        source.type = layer.wave;
-        source.frequency.setValueAtTime(layer.from * variation.pitch, start);
-        source.frequency.exponentialRampToValueAtTime(layer.to * variation.pitch, end);
-        source.connect(gain);
-        source.start(start);
+      let source: AudioScheduledSourceNode;
+      if ('wave' in layer) {
+        const oscillator = context.createOscillator();
+        source = oscillator;
+        oscillator.type = layer.wave;
+        oscillator.frequency.setValueAtTime(layer.from * variation.pitch, start);
+        oscillator.frequency.exponentialRampToValueAtTime(layer.to * variation.pitch, end);
+        oscillator.connect(gain);
+        oscillator.start(start);
       } else {
-        source = context.createBufferSource();
-        source.buffer = noise;
+        const bufferSource = context.createBufferSource();
+        source = bufferSource;
+        bufferSource.buffer = noise;
         const filter = context.createBiquadFilter();
         filter.type = layer.filter;
         filter.frequency.value = layer.frequency * variation.pitch;
         filter.Q.value = layer.q;
-        source.connect(filter).connect(gain);
+        bufferSource.connect(filter).connect(gain);
         nodes.push(filter);
         const offset = noiseRng() * Math.max(0, noise.duration - duration);
-        source.start(start, offset);
+        bufferSource.start(start, offset);
       }
       source.onended = () => {
         remaining--;
@@ -58,7 +118,7 @@ export function createSynth(context) {
       sources.push(source);
     }
 
-    function disconnect() {
+    function disconnect(): void {
       for (const source of sources) {
         source.onended = null;
         source.disconnect();
@@ -72,17 +132,17 @@ export function createSynth(context) {
     };
   }
 
-  function loop(layers, output, onEnd) {
+  function loop(layers: LoopLayer[], output: AudioNode, onEnd: () => void): (end?: number) => void {
     const now = context.currentTime;
-    const sources = [];
-    const nodes = [];
+    const sources: AudioScheduledSourceNode[] = [];
+    const nodes: AudioNode[] = [];
     for (const layer of layers) {
       const gain = context.createGain();
       gain.gain.value = layer.gain;
       gain.connect(output);
       nodes.push(gain);
 
-      if (layer.wave) {
+      if ('wave' in layer) {
         const tone = context.createOscillator();
         tone.type = layer.wave;
         tone.frequency.value = layer.frequency;
@@ -115,15 +175,17 @@ export function createSynth(context) {
       }
     }
 
-    function disconnect() {
-      sources[0].onended = null;
+    function disconnect(): void {
+      const first = sources[0] as AudioScheduledSourceNode;
+      first.onended = null;
       for (const source of sources) source.disconnect();
       for (const node of nodes) node.disconnect();
       onEnd();
     }
 
-    return (end = context.currentTime) => {
-      sources[0].onended = disconnect;
+    return (end: number = context.currentTime) => {
+      const first = sources[0] as AudioScheduledSourceNode;
+      first.onended = disconnect;
       for (const source of sources) source.stop(end);
       if (end <= context.currentTime) disconnect();
     };

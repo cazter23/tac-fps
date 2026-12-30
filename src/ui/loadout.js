@@ -1,8 +1,8 @@
 import { loadoutConfig } from '../config/loadout.ts';
 import { progression } from '../config/progression.ts';
 import { weapons } from '../config/weapons.ts';
-import { countGadgets, validateLoadout } from '../progression/loadoutRules.js';
-import { unmetOperationRequirements } from '../progression/unlocks.js';
+import { countGadgets, validateLoadout } from '../progression/loadoutRules.ts';
+import { unmetOperationRequirements } from '../progression/unlocks.ts';
 import { actions, button, details, element, screen } from './dom.js';
 
 function weaponSelect(label, slot, selected, owned, restricted) {

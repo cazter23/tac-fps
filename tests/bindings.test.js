@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { controls } from '../src/config/controls.ts';
-import { findBindingConflicts, resolveBindings } from '../src/settings/bindings.js';
-import { createSettings } from '../src/settings/settings.js';
+import { findBindingConflicts, resolveBindings } from '../src/settings/bindings.ts';
+import { createSettings } from '../src/settings/settings.ts';
 
 test('resolves independent copies of defaults and action overrides, including empty lists', () => {
   assert.deepEqual(resolveBindings(), controls);

@@ -1,7 +1,7 @@
 import { settingsConfig } from '../config/settings.ts';
-import { createProfile } from '../progression/profile.js';
-import { findBindingConflicts, isInputCode, resolveBindings } from '../settings/bindings.js';
-import { createSettings } from '../settings/settings.js';
+import { createProfile } from '../progression/profile.ts';
+import { findBindingConflicts, isInputCode, resolveBindings } from '../settings/bindings.ts';
+import { createSettings } from '../settings/settings.ts';
 import { button, element, screen } from './dom.js';
 import { createProfileSettings } from './profileSettings.js';
 

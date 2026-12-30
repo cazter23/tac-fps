@@ -4,7 +4,7 @@ import { contractPool } from '../src/config/contracts.ts';
 import { intelPackages } from '../src/config/intel.ts';
 import { createRng } from '../src/core/math.ts';
 import { loadMission } from '../src/mission/loadMission.js';
-import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../src/progression/intel.js';
+import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../src/progression/intel.ts';
 
 const offerFor = id => contractPool.find(offer => offer.missionId === id);
 const quotes = (id, trust) => quoteIntel(offerFor(id), trust);

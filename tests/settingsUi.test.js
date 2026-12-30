@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSettings } from '../src/settings/settings.js';
+import { createSettings } from '../src/settings/settings.ts';
 import { mountSettings } from '../src/ui/settings.js';
 
 class TestElement extends EventTarget {

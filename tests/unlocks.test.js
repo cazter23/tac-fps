@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { progression } from '../src/config/progression.ts';
-import { awardDebrief, createProfile } from '../src/progression/profile.js';
-import { awardOperationUnlocks, unlockGear, unmetOperationRequirements } from '../src/progression/unlocks.js';
+import { awardDebrief, createProfile } from '../src/progression/profile.ts';
+import { awardOperationUnlocks, unlockGear, unmetOperationRequirements } from '../src/progression/unlocks.ts';
 
 const fresh = () => structuredClone(progression.startingProfile);
 

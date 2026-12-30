@@ -1,6 +1,6 @@
 import { game } from '../config/game.ts';
-import { createJsonStorage } from '../progression/storage.js';
-import { settleContract } from '../progression/economy.js';
+import { createJsonStorage } from '../progression/storage.ts';
+import { settleContract } from '../progression/economy.ts';
 
 export function createDeploymentStore(storage = globalThis.sessionStorage) {
   const record = createJsonStorage(game.deploymentKey, storage);

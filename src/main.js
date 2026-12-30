@@ -2,9 +2,9 @@
 // No gameplay logic here — that lives in src/game/ and is built by createGame().
 // The *View.js modules draw game state; they're created here and never change the game.
 import * as THREE from 'three';
-import { createAudio } from './audio/audioPlayer.js';
-import { createSettings, getSettings } from './settings/settings.js';
-import { resolveBindings } from './settings/bindings.js';
+import { createAudio } from './audio/audioPlayer.ts';
+import { createSettings, getSettings } from './settings/settings.ts';
+import { resolveBindings } from './settings/bindings.ts';
 import { mountSettings } from './ui/settings.js';
 import { mountHud } from './ui/hud.js';
 import { starterLoadout } from './config/loadout.ts';
@@ -12,7 +12,7 @@ import { config } from './config/index.ts';
 import { createGame } from './game/createGame.js';
 import { createDeploymentStore } from './mission/deployment.js';
 import { loadMission } from './mission/loadMission.js';
-import { scoreRun } from './progression/scoring.js';
+import { scoreRun } from './progression/scoring.ts';
 import { deploymentBlock } from './config/maps/index.ts';
 import { createFixedStep } from './core/loop.ts';
 import { createInput } from './core/input.ts';

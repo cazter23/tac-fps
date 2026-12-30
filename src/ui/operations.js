@@ -1,4 +1,4 @@
-import { createAudio } from '../audio/audioPlayer.js';
+import { createAudio } from '../audio/audioPlayer.ts';
 import { contractPool, grayboxOffer, operationsSeeds } from '../config/contracts.ts';
 import { intelPackages } from '../config/intel.ts';
 import { starterLoadout } from '../config/loadout.ts';
@@ -6,9 +6,9 @@ import { createRng } from '../core/math.ts';
 import { createEventBus } from '../game/events.ts';
 import { createDeploymentStore, settleDeployment } from '../mission/deployment.js';
 import { loadMission } from '../mission/loadMission.js';
-import { generateContractBoard } from '../progression/contracts.js';
-import { createProfile } from '../progression/profile.js';
-import { getSettings } from '../settings/settings.js';
+import { generateContractBoard } from '../progression/contracts.ts';
+import { createProfile } from '../progression/profile.ts';
+import { getSettings } from '../settings/settings.ts';
 import { mountHub } from './hub.js';
 
 export function mountOperations(root) {

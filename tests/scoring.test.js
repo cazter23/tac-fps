@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { scoreRun, stealthBonusFraction } from '../src/progression/scoring.js';
+import { scoreRun, stealthBonusFraction } from '../src/progression/scoring.ts';
 
 const stats = {
   missionId: 'rescue-01', timeSeconds: 150, shotsFired: 10, hits: 8, civiliansKilled: 0,

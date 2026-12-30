@@ -1,13 +1,14 @@
 import { contractRules as rules } from '../config/contracts.ts';
 import { factionTrust } from '../config/progression.ts';
-import { normalizeFactionTrust } from './factions.js';
-import { canAccessMission } from './unlocks.js';
+import type { ContractOffer, ContractOfferSeed, MissionData, ProgressionState, Rng } from '../types/index.ts';
+import { normalizeFactionTrust } from './factions.ts';
+import { canAccessMission } from './unlocks.ts';
 
-function takeRandom(offers, rng) {
-  return offers.splice(Math.floor(rng() * offers.length), 1)[0];
+function takeRandom<T>(offers: T[], rng: Rng): T {
+  return offers.splice(Math.floor(rng() * offers.length), 1)[0] as T;
 }
 
-function resolveOffer(offer, trust, rng) {
+function resolveOffer(offer: ContractOfferSeed, trust: number, rng: Rng): ContractOffer {
   const high = trust >= factionTrust.high;
   const risk = offer.faction === 'underworld' && trust <= rules.underworldRiskMaxTrust;
   const roll = risk ? rng() : 1;
@@ -29,15 +30,20 @@ function resolveOffer(offer, trust, rng) {
   };
 }
 
-export function generateContractBoard(pool, missions, profile, rng) {
+export function generateContractBoard(
+  pool: ContractOfferSeed[],
+  missions: Record<string, MissionData>,
+  profile: ProgressionState,
+  rng: Rng,
+): ContractOffer[] {
   const trust = normalizeFactionTrust(profile.factionTrust);
   const eligible = pool.filter(offer => {
-    const mission = Object.hasOwn(missions, offer.missionId) && missions[offer.missionId];
+    const mission = Object.hasOwn(missions, offer.missionId) ? missions[offer.missionId] : undefined;
     return mission && canAccessMission(profile, mission)
       && trust[offer.faction] >= (offer.minimumTrust ?? factionTrust.min);
   });
 
-  const selected = [];
+  const selected: ContractOfferSeed[] = [];
   const priority = factionTrust.factions.filter(faction => trust[faction] >= factionTrust.high)
     .sort((a, b) => trust[b] - trust[a]);
   for (const faction of priority) {

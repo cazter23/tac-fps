@@ -6,7 +6,7 @@ import { loadMission } from '../src/mission/loadMission.js';
 import { createObjectives } from '../src/mission/objectives.js';
 import { createPhases } from '../src/mission/phases.js';
 import { createRunStats } from '../src/mission/runStats.js';
-import { scoreRun, stealthBonusFraction } from '../src/progression/scoring.js';
+import { scoreRun, stealthBonusFraction } from '../src/progression/scoring.ts';
 import { createAlertSystem } from '../src/stealth/alert.js';
 
 function playRescue({ playerDies = false, peakAlert = 'unaware' } = {}) {
