@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSettings } from '../src/settings/settings.ts';
-import { mountSettings } from '../src/ui/settings.js';
+import { mountSettings } from '../src/ui/settings.ts';
 
 class TestElement extends EventTarget {
   children = [];

@@ -1,19 +1,36 @@
 import { settingsConfig } from '../config/settings.ts';
+import type { ProfileStore } from '../progression/profile.ts';
 import { createProfile } from '../progression/profile.ts';
 import { findBindingConflicts, isInputCode, resolveBindings } from '../settings/bindings.ts';
+import type { SettingsStore } from '../settings/settings.ts';
 import { createSettings } from '../settings/settings.ts';
-import { button, element, screen } from './dom.js';
-import { createProfileSettings } from './profileSettings.js';
+import type { KeyBindings, Settings } from '../types/index.ts';
+import { button, element, screen } from './dom.ts';
+import { createProfileSettings } from './profileSettings.ts';
 
 const secondary = 'button secondary';
 
-function statusLine(className = 'settings-message') {
+type SliderName = keyof typeof settingsConfig.sliders;
+type ModeName = 'leanMode' | 'crouchMode';
+
+interface MountSettingsOptions {
+  settings?: SettingsStore;
+  profile?: ProfileStore | null;
+}
+
+function statusLine(className = 'settings-message'): HTMLParagraphElement {
   const status = element('p', { className });
   status.setAttribute('role', 'status');
   return status;
 }
 
-function slider(name, label, format, snapshot, save) {
+function slider(
+  name: SliderName,
+  label: string,
+  format: (value: number) => string,
+  snapshot: Settings,
+  save: (patch: Partial<Settings>) => Settings,
+): HTMLLabelElement {
   const input = element('input');
   input.type = 'range';
   const { min, max, step } = settingsConfig.sliders[name];
@@ -22,23 +39,32 @@ function slider(name, label, format, snapshot, save) {
 
   input.addEventListener('input', () => { value.textContent = format(Number(input.value)); });
   input.addEventListener('change', () => {
-    input.value = save({ [name]: Number(input.value) })[name];
+    const patch = { [name]: Number(input.value) } as Partial<Settings>;
+    input.value = save(patch)[name] as unknown as string;
     value.textContent = format(Number(input.value));
   });
   return element('label', { className: 'settings-field' },
     element('span', { text: label }), input, value);
 }
 
-function modeSelect(name, label, snapshot, save) {
+function modeSelect(
+  name: ModeName,
+  label: string,
+  snapshot: Settings,
+  save: (patch: Partial<Settings>) => Settings,
+): HTMLLabelElement {
   const select = element('select', {},
     element('option', { text: 'Hold' }), element('option', { text: 'Toggle' }));
-  for (const option of select.options) option.value = option.textContent.toLowerCase();
+  for (const option of select.options) option.value = option.textContent!.toLowerCase();
   select.value = snapshot[name];
-  select.addEventListener('change', () => { select.value = save({ [name]: select.value })[name]; });
+  select.addEventListener('change', () => {
+    const patch = { [name]: select.value as Settings[ModeName] } as Partial<Settings>;
+    select.value = save(patch)[name];
+  });
   return element('label', { className: 'settings-field' }, element('span', { text: label }), select);
 }
 
-function preferencesPanel(settings) {
+function preferencesPanel(settings: SettingsStore): HTMLElement {
   const snapshot = settings.getSettings();
   const status = statusLine();
   const invert = element('input');
@@ -46,7 +72,7 @@ function preferencesPanel(settings) {
   invert.checked = snapshot.invertY;
   invert.addEventListener('change', () => { invert.checked = save({ invertY: invert.checked }).invertY; });
 
-  function save(patch) {
+  function save(patch: Partial<Settings>): Settings {
     try {
       const updated = settings.updateSettings(patch);
       status.textContent = '';
@@ -70,22 +96,22 @@ function preferencesPanel(settings) {
     status);
 }
 
-function actionLabel(action) {
+function actionLabel(action: string): string {
   const label = action.replaceAll('-', ' ');
   return label[0].toUpperCase() + label.slice(1);
 }
 
-function bindingPanel(settings) {
+function bindingPanel(settings: SettingsStore): HTMLElement {
   const list = element('ul');
   const resetStatus = statusLine('muted');
 
-  function render(focusAction, focusSlot) {
+  function render(focusAction?: string, focusSlot?: number): void {
     const bindings = resolveBindings(settings.getSettings().keybindings);
-    let focusButton;
+    let focusButton: HTMLButtonElement | undefined;
     list.replaceChildren(...Object.entries(bindings).map(([action, codes]) => {
       const label = actionLabel(action);
       const status = statusLine();
-      function saveBindings(overrides, slot) {
+      function saveBindings(overrides: KeyBindings, slot: number): void {
         try {
           settings.updateSettings({ keybindings: overrides });
         } catch {
@@ -113,13 +139,13 @@ function bindingPanel(settings) {
         control.setAttribute('aria-label', `${label} binding ${slot + 1}, ${code}`);
         if (action === focusAction && slot === focusSlot) focusButton = control;
 
-        function cancel() {
+        function cancel(): void {
           capturing = false;
           control.textContent = code;
           status.textContent = '';
         }
 
-        function assign(inputCode) {
+        function assign(inputCode: string): void {
           if (!isInputCode(inputCode)) {
             status.textContent = 'That input could not be used. Try another.';
             return;
@@ -131,12 +157,12 @@ function bindingPanel(settings) {
             return;
           }
           nextCodes[Math.min(slot, nextCodes.length)] = inputCode;
-          const overrides = { ...keybindings, [action]: nextCodes };
+          const overrides: KeyBindings = { ...keybindings, [action]: nextCodes };
           const conflict = findBindingConflicts(resolveBindings(overrides))
             .find(entry => entry.code === inputCode);
           if (conflict) {
             const other = conflict.actions.find(owner => owner !== action);
-            status.textContent = `${inputCode} is already assigned to ${actionLabel(other)}.`;
+            status.textContent = `${inputCode} is already assigned to ${actionLabel(other!)}.`;
             return;
           }
           saveBindings(overrides, Math.min(slot, nextCodes.length - 1));
@@ -201,7 +227,10 @@ function bindingPanel(settings) {
     list, reset, resetStatus);
 }
 
-export function mountSettings(root, { settings = createSettings(), profile = createProfile() } = {}) {
+export function mountSettings(
+  root: HTMLElement,
+  { settings = createSettings(), profile = createProfile() }: MountSettingsOptions = {},
+): void {
   root.replaceChildren(screen('Configuration', 'Settings', 'Changes save in this browser.',
     element('div', { className: 'settings-grid' }, preferencesPanel(settings), bindingPanel(settings)),
     profile ? createProfileSettings(profile) : '',

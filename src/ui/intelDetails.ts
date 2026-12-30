@@ -1,6 +1,7 @@
-import { element } from './dom.js';
+import type { PatrolSchedule } from '../types/index.ts';
+import { element } from './dom.ts';
 
-export function patrolDetails(schedules, title) {
+export function patrolDetails(schedules: PatrolSchedule[] | undefined, title: string): HTMLElement {
   if (!schedules?.length) return element('p', { className: 'muted', text: title + ' · None' });
 
   const rows = schedules.map(({ guardId, patrolRoute, checkIn }) => {

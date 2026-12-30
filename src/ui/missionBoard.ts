@@ -1,7 +1,14 @@
 import { deploymentBlock } from '../config/maps/index.ts';
-import { button, details, element, screen } from './dom.js';
+import type { ContractOffer, MissionData, ProgressionState } from '../types/index.ts';
+import { button, details, element, screen } from './dom.ts';
 
-export function createMissionBoard(offers, missions, state, onSelect, onBack) {
+export function createMissionBoard(
+  offers: ContractOffer[],
+  missions: Record<string, MissionData>,
+  state: ProgressionState,
+  onSelect: (offer: ContractOffer) => void,
+  onBack?: (() => void) | null,
+): HTMLElement {
   const profile = details([
     ['Available credits', state.currency],
     ['Clearance', 'Tier ' + state.tierUnlocked],
@@ -14,7 +21,7 @@ export function createMissionBoard(offers, missions, state, onSelect, onBack) {
     const unavailable = deploymentBlock(mission);
     const record = state.completedOps.find(op => op.missionId === mission.id);
     const status = record ? (record.cleanClear ? 'Clean clear' : 'Completed') : 'New operation';
-    const rows = [
+    const rows: [string, string | number][] = [
       ['Client', offer.client + ' · ' + offer.faction],
       ['Base pay', offer.pay.base],
       ['Terms', offer.terms.summary],

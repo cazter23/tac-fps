@@ -1,6 +1,7 @@
-import { button, element, actions } from './dom.js';
+import type { ProfileStore } from '../progression/profile.ts';
+import { actions, button, element } from './dom.ts';
 
-export function createProfileSettings(profile) {
+export function createProfileSettings(profile: ProfileStore): HTMLElement {
   const json = element('textarea');
   json.rows = 8;
   json.spellcheck = false;

@@ -1,12 +1,27 @@
-export function element(tag, { className, text } = {}, ...children) {
+export type Child = Node | string;
+
+interface ElementOptions {
+  className?: string;
+  text?: string | number;
+}
+
+export function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  { className, text }: ElementOptions = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (text != null) node.textContent = text;
+  if (text != null) node.textContent = text as string;
   node.append(...children);
   return node;
 }
 
-export function button(text, onClick, className = 'button') {
+export function button(
+  text: string,
+  onClick?: ((event: MouseEvent) => void) | null,
+  className = 'button',
+): HTMLButtonElement {
   const node = element('button', { text, className });
   node.type = 'button';
   node.disabled = !onClick;
@@ -14,7 +29,7 @@ export function button(text, onClick, className = 'button') {
   return node;
 }
 
-export function screen(kicker, title, description, ...children) {
+export function screen(kicker: string, title: string, description: string, ...children: Child[]): HTMLElement {
   const heading = element('h1', { text: title });
   heading.tabIndex = -1;
   return element('section', { className: 'screen' },
@@ -27,11 +42,11 @@ export function screen(kicker, title, description, ...children) {
   );
 }
 
-export function actions(...buttons) {
+export function actions(...buttons: Child[]): HTMLElement {
   return element('div', { className: 'actions' }, ...buttons);
 }
 
-export function details(rows) {
+export function details(rows: ReadonlyArray<readonly [string, string | number]>): HTMLElement {
   return element('dl', { className: 'details' }, ...rows.map(([term, value]) =>
     element('div', {},
       element('dt', { text: term }),

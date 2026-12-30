@@ -6,13 +6,16 @@ import { loadMission } from '../mission/loadMission.js';
 import { generateContractBoard } from '../progression/contracts.ts';
 import { createProfile } from '../progression/profile.ts';
 import { scoreRun } from '../progression/scoring.ts';
-import { mountHub } from './hub.js';
+import type { MissionData, ObjectiveState } from '../types/index.ts';
+import { mountHub } from './hub.ts';
 
-export function mountPreview(root) {
+export function mountPreview(root: HTMLElement): void {
   const { boardSeed, intelSeed } = operationsSeeds;
   const { outcomes, profileKey } = operationsPreview;
   const intelKinds = Object.keys(intelPackages);
-  const missions = Object.fromEntries(contractPool.map(({ missionId }) => [missionId, loadMission(missionId)]));
+  const missions: Record<string, MissionData> = Object.fromEntries(
+    contractPool.map(({ missionId }): [string, MissionData] => [missionId, loadMission(missionId)]),
+  );
   mountHub(root, {
     missions,
     profile: createProfile(undefined, profileKey),
@@ -27,7 +30,8 @@ export function mountPreview(root) {
     runMission: (mission, { outcome, consumablesUsed }) => {
       const { label, peakAlert, ...stats } = outcomes[outcome];
       const objectives = mission.objectives.map(objective => ({
-        ...objective, state: outcome === 'success' ? 'complete' : 'failed',
+        ...objective,
+        state: (outcome === 'success' ? 'complete' : 'failed') as ObjectiveState,
       }));
       return {
         ...scoreRun({

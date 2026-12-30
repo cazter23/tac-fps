@@ -2,23 +2,25 @@ import { desk } from '../config/hub.ts';
 import { intelPackages } from '../config/intel.ts';
 import { factionTrust } from '../config/progression.ts';
 import { codenameFor } from '../progression/codename.ts';
-import { button, details, element, screen } from './dom.js';
-import { patrolDetails } from './intelDetails.js';
+import type { MissionData, PatrolSchedule, ProgressionState } from '../types/index.ts';
+import type { Child } from './dom.ts';
+import { button, details, element, screen } from './dom.ts';
+import { patrolDetails } from './intelDetails.ts';
 
-const missionName = (missions, id) => missions[id]?.name ?? id;
-const recentFirst = rows => rows.slice().reverse();
-const back = onBack => button('Back to desk', onBack, 'button secondary');
+const missionName = (missions: Record<string, MissionData>, id: string): string => missions[id]?.name ?? id;
+const recentFirst = <T,>(rows: T[]): T[] => rows.slice().reverse();
+const back = (onBack: () => void): HTMLButtonElement => button('Back to desk', onBack, 'button secondary');
 
-function list(rows, empty) {
+function list(rows: HTMLElement[], empty?: string): HTMLElement {
   return rows.length ? element('ul', { className: 'desk-file-list' }, ...rows)
     : element('p', { className: 'muted', text: empty });
 }
 
-function panel(title, ...children) {
+function panel(title: string, ...children: Child[]): HTMLElement {
   return element('section', { className: 'panel desk-file' }, element('h2', { text: title }), ...children);
 }
 
-export function factionMap(state, missions, onBack) {
+export function factionMap(state: ProgressionState, missions: Record<string, MissionData>, onBack: () => void): HTMLElement {
   const regions = factionTrust.factions.map(id => {
     const value = state.factionTrust[id];
     const label = desk.factions[id];
@@ -38,8 +40,8 @@ export function factionMap(state, missions, onBack) {
     return element('li', {},
       element('strong', { text: label }),
       element('p', { className: 'muted', text: desk.factions[packet.faction] + ' / ' + packet.contractId }),
-      packet.kind === 'patrols' ? patrolDetails(packet[field], 'Reported patrols')
-        : element('p', { text: packet[field] ?? 'Undisclosed' }),
+      packet.kind === 'patrols' ? patrolDetails(packet[field] as PatrolSchedule[] | undefined, 'Reported patrols')
+        : element('p', { text: (packet[field] ?? 'Undisclosed') as string | number }),
     );
   });
   return screen('Wall map', 'Faction map', 'Track client relationships and reports from the field.',
@@ -49,10 +51,10 @@ export function factionMap(state, missions, onBack) {
   );
 }
 
-export function handlerPhone(state, onBack) {
+export function handlerPhone(state: ProgressionState, onBack: () => void): HTMLElement {
   const latest = state.contractHistory.at(-1);
-  const notes = [];
-  if (latest?.newTier) notes.push(desk.handler.tier.replace('{tier}', latest.newTier));
+  const notes: string[] = [];
+  if (latest?.newTier) notes.push(desk.handler.tier.replace('{tier}', latest.newTier as unknown as string));
   if (latest) notes.push(desk.handler[latest.outcome]);
   const strongest = factionTrust.factions.reduce((best, id) =>
     state.factionTrust[id] > state.factionTrust[best] ? id : best,
@@ -66,7 +68,7 @@ export function handlerPhone(state, onBack) {
   );
 }
 
-export function careerBoard(state, missions, onBack) {
+export function careerBoard(state: ProgressionState, missions: Record<string, MissionData>, onBack: () => void): HTMLElement {
   const history = recentFirst(state.contractHistory).map(row =>
     element('li', { className: 'desk-record' },
       element('strong', { text: missionName(missions, row.missionId) }),
@@ -84,7 +86,7 @@ export function careerBoard(state, missions, onBack) {
   );
 }
 
-export function finances(state, missions, onBack) {
+export function finances(state: ProgressionState, missions: Record<string, MissionData>, onBack: () => void): HTMLElement {
   const invoices = recentFirst(state.contractHistory).slice(0, desk.invoiceCount).map(row =>
     element('li', { className: 'desk-record' },
       element('strong', { text: missionName(missions, row.missionId) }),

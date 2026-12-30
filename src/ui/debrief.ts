@@ -1,22 +1,31 @@
 import { intelPackages } from '../config/intel.ts';
 import { codenameFor } from '../progression/codename.ts';
+import type { Settlement } from '../progression/economy.ts';
+import type { BriefingIntel } from '../progression/intel.ts';
 import { gearEntry } from '../progression/inventory.ts';
-import { actions, details, element, screen } from './dom.js';
-import { patrolDetails } from './intelDetails.js';
+import type { DebriefResult, FactionId, IntelPackage, PatrolSchedule } from '../types/index.ts';
+import { actions, details, element, screen } from './dom.ts';
+import { patrolDetails } from './intelDetails.ts';
 
 const percent = new Intl.NumberFormat('en', { style: 'percent' });
 
-function duration(seconds) {
+function duration(seconds: number): string {
   const rounded = Math.floor(seconds);
   const minutes = Math.floor(rounded / 60);
   return minutes + 'm ' + rounded % 60 + 's';
 }
 
-function signed(value) {
+function signed(value: number): string {
   return value > 0 ? '+' + value : String(value);
 }
 
-export function createDebriefScreen(result, { profile, invoice }, briefing, truth, returnButton) {
+export function createDebriefScreen(
+  result: DebriefResult,
+  { profile, invoice }: Settlement,
+  briefing: IntelPackage[],
+  truth: BriefingIntel['truth'] | Record<string, unknown>,
+  returnButton: HTMLElement,
+): HTMLElement {
   const success = result.outcome === 'success';
   const outcome = element('p', {
     className: success ? 'result success' : 'result failure',
@@ -25,12 +34,17 @@ export function createDebriefScreen(result, { profile, invoice }, briefing, trut
   const intelRows = briefing.map(packet => {
     const { label, field } = intelPackages[packet.kind];
     const comparison = packet.kind === 'patrols' ? [
-      patrolDetails(packet[field], 'Reported patrols'), patrolDetails(truth[field], 'Actual patrols'),
-    ] : [details([['Reported', packet[field] ?? 'Undisclosed'], ['Actual', truth[field] ?? 'Unknown']])];
+      patrolDetails(packet[field] as PatrolSchedule[] | undefined, 'Reported patrols'),
+      patrolDetails((truth as Record<string, unknown>)[field] as PatrolSchedule[] | undefined, 'Actual patrols'),
+    ] : [details([
+      ['Reported', (packet[field] ?? 'Undisclosed') as string | number],
+      ['Actual', ((truth as Record<string, unknown>)[field] ?? 'Unknown') as string | number],
+    ])];
     return element('li', { className: 'intel-package' }, element('strong', { text: label }), ...comparison);
   });
-  const lossRows = Object.entries(invoice.consumablesSpent).map(([id, count]) => ['Spent · ' + gearEntry(id).name, count]);
-  for (const id of invoice.lostExotics) lossRows.push(['Exotic lost', gearEntry(id).name]);
+  const lossRows: [string, string | number][] = Object.entries(invoice.consumablesSpent)
+    .map(([id, count]) => ['Spent · ' + gearEntry(id)!.name, count]);
+  for (const id of invoice.lostExotics) lossRows.push(['Exotic lost', gearEntry(id)!.name]);
 
   return screen('After-action report / ' + result.missionId, 'Mission debrief', 'Review your run statistics and contract invoice.',
     outcome,
@@ -64,7 +78,7 @@ export function createDebriefScreen(result, { profile, invoice }, briefing, trut
       ...lossRows,
     ]),
     element('h2', { text: 'Faction trust' }),
-    details(Object.entries(invoice.trustChanges).map(([faction, delta]) => [
+    details((Object.entries(invoice.trustChanges) as [FactionId, number][]).map(([faction, delta]) => [
       faction[0].toUpperCase() + faction.slice(1), profile.factionTrust[faction] + ' (' + signed(delta) + ')',
     ])),
     element('h2', { text: 'Intel compared with actual conditions' }),

@@ -1,11 +1,33 @@
 import { intelPackages } from '../config/intel.ts';
 import { maps } from '../config/maps/index.ts';
+import type { ContractOffer, InsertionExposure, IntelPackage, MissionData, PatrolSchedule, Vec3 } from '../types/index.ts';
 import { missionPlan } from '../mapgraph/missionPlan.js';
-import { actions, button, details, element, screen } from './dom.js';
-import { patrolDetails } from './intelDetails.js';
+import { actions, button, details, element, screen } from './dom.ts';
+import { patrolDetails } from './intelDetails.ts';
 
-function schematic(mission) {
-  const sites = [
+interface SchematicSite {
+  label: string;
+  name: string;
+  position: Vec3;
+  exposure?: InsertionExposure;
+}
+
+interface IntelSectionOptions {
+  quotes: IntelPackage[];
+  briefing: IntelPackage[];
+  currency: number;
+  onBuy: (quote: IntelPackage) => boolean;
+}
+
+interface BriefingScreenOptions extends IntelSectionOptions {
+  contract: ContractOffer;
+  unavailable: string | null;
+  onBack: () => void;
+  onContinue: (() => void) | null;
+}
+
+function schematic(mission: MissionData): HTMLElement {
+  const sites: SchematicSite[] = [
     ...mission.insertionPoints.map((point, index) => ({ ...point, label: String(index + 1) })),
     { ...mission.extractionPoint, label: 'X', name: 'Extraction' },
   ];
@@ -63,7 +85,7 @@ function schematic(mission) {
   );
 }
 
-function intelSection({ quotes, briefing, currency, onBuy }) {
+function intelSection({ quotes, briefing, currency, onBuy }: IntelSectionOptions): HTMLElement {
   const status = element('p', { className: 'muted', text: 'Available credits · ' + currency });
   status.setAttribute('role', 'status');
   const rows = quotes.map(quote => {
@@ -72,8 +94,8 @@ function intelSection({ quotes, briefing, currency, onBuy }) {
     if (packet) {
       const access = packet.price ? 'Purchased · ' + packet.price + ' credits' : 'Included';
       const disclosure = quote.kind === 'patrols'
-        ? patrolDetails(packet[field], 'Reported patrols')
-        : details([[quote.kind === 'guards' ? 'Estimated hostiles' : label, packet[field] ?? 'Undisclosed']]);
+        ? patrolDetails(packet[field] as PatrolSchedule[] | undefined, 'Reported patrols')
+        : details([[quote.kind === 'guards' ? 'Estimated hostiles' : label, (packet[field] ?? 'Undisclosed') as string | number]]);
       return element('li', { className: 'intel-package' },
         element('strong', { text: label }), element('p', { className: 'muted', text: access }), disclosure,
       );
@@ -94,15 +116,15 @@ function intelSection({ quotes, briefing, currency, onBuy }) {
   );
 }
 
-export function createBriefingScreen(mission, options) {
+export function createBriefingScreen(mission: MissionData, options: BriefingScreenOptions): HTMLElement {
   const { contract, briefing, onBack, onContinue, unavailable } = options;
   const objectives = element('ul', { className: 'objective-list' }, ...mission.objectives.map(objective =>
     element('li', {},
       element('div', {},
         element('strong', {
-          text: ({
+          text: (({
             'tag-placed': 'identify', 'entity-captured': 'capture',
-          }[objective.completeOn.event] ?? objective.type) + ' · ' + objective.target,
+          } as Record<string, string>)[objective.completeOn.event] ?? objective.type) + ' · ' + objective.target,
         }),
         element('p', { className: 'muted', text: objective.optional ? 'Optional objective' : 'Required objective' }),
       ),

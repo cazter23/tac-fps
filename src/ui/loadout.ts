@@ -2,10 +2,67 @@ import { loadoutConfig } from '../config/loadout.ts';
 import { progression } from '../config/progression.ts';
 import { weapons } from '../config/weapons.ts';
 import { countGadgets, validateLoadout } from '../progression/loadoutRules.ts';
+import type { OperationEntry } from '../progression/unlocks.ts';
 import { unmetOperationRequirements } from '../progression/unlocks.ts';
-import { actions, button, details, element, screen } from './dom.js';
+import type {
+  FactionId,
+  Loadout,
+  MissionData,
+  MissionOutcome,
+  OperationRequirements,
+  ProgressionState,
+  WeaponDef,
+} from '../types/index.ts';
+import { actions, button, details, element, screen } from './dom.ts';
 
-function weaponSelect(label, slot, selected, owned, restricted) {
+interface GearDef {
+  name: string;
+  description: string;
+  cost: number;
+  tier: number;
+  loadoutCost: number;
+  kind: 'consumable' | 'permanent' | 'exotic';
+  restockCost?: number;
+  operationRequirements?: OperationRequirements;
+  faction?: FactionId;
+  minimumTrust?: number;
+}
+
+interface GearRow {
+  id: string;
+  gadget: GearDef;
+  add: HTMLButtonElement;
+  remove: HTMLButtonElement;
+  quantity: HTMLSpanElement;
+  label: HTMLDivElement;
+  note: HTMLSpanElement;
+  purchase: HTMLButtonElement;
+}
+
+export interface MissionSimulation {
+  outcome: MissionOutcome;
+  consumablesUsed: Record<string, number>;
+}
+
+export interface LoadoutDeployment extends MissionSimulation {
+  insertionId: string;
+}
+
+export interface LoadoutScreenOptions {
+  outcomes?: Record<MissionOutcome, { label: string }>;
+  onBack: () => void;
+  onBuy: (id: string) => ProgressionState | null;
+  onDeploy?: (selection: Loadout, deployment: LoadoutDeployment) => void;
+  onSave?: (selection: Loadout) => void;
+}
+
+function weaponSelect(
+  label: string,
+  slot: 'primary' | 'secondary',
+  selected: string,
+  owned: Set<string>,
+  restricted: Set<string>,
+): { select: HTMLSelectElement; field: HTMLLabelElement } {
   const select = element('select');
   const placeholder = element('option', { text: 'Choose a weapon' });
   placeholder.value = '';
@@ -16,7 +73,8 @@ function weaponSelect(label, slot, selected, owned, restricted) {
     if (weapon.slot !== slot) continue;
     const lock = owned.has(id) ? '' : ' · Requires starter gear ownership';
     const restriction = restricted.has(id) ? ' · Prohibited on this operation' : '';
-    const option = element('option', { text: `${weapons[id].name} · ${weapon.loadoutCost} pts${lock}${restriction}` });
+    const weaponName = (weapons as Record<string, WeaponDef>)[id].name;
+    const option = element('option', { text: `${weaponName} · ${weapon.loadoutCost} pts${lock}${restriction}` });
     option.value = id;
     option.disabled = Boolean(lock || restriction);
     select.append(option);
@@ -27,28 +85,36 @@ function weaponSelect(label, slot, selected, owned, restricted) {
   return { select, field: element('label', { className: 'weapon-field' }, label, select) };
 }
 
-function unlockNote(state, entry) {
-  const requirements = unmetOperationRequirements(state, entry);
+function unlockNote(
+  state: ProgressionState,
+  entry: { tier: number; operationRequirements?: OperationRequirements },
+): string {
+  const requirements = unmetOperationRequirements(state, entry as OperationEntry);
   return requirements.length ? requirements.join(' · ') : 'Awarded at debrief';
 }
 
-function catalogDetails(name, description, note) {
+function catalogDetails(name: string, description: string, note: string): HTMLElement {
   return element('span', {}, element('strong', { text: name }),
     element('span', { className: 'muted', text: description }),
     note ? element('span', { className: 'muted', text: note }) : '',
   );
 }
 
-export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack, onBuy, onDeploy, onSave }) {
+export function createLoadoutScreen(
+  mission: MissionData | null,
+  loadout: Loadout,
+  state: ProgressionState,
+  { outcomes, onBack, onBuy, onDeploy, onSave }: LoadoutScreenOptions,
+): HTMLElement {
   const limits = mission ?? { difficulty: state.tierUnlocked };
   const form = element('form');
   const owned = new Set(state.unlockedGear);
   const restricted = new Set(mission?.restrictedGear);
   const primary = weaponSelect('Primary weapon', 'primary', loadout.primary, owned, restricted);
   const secondary = weaponSelect('Secondary weapon', 'secondary', loadout.secondary, owned, restricted);
-  const gearRows = [];
+  const gearRows: GearRow[] = [];
   const quantities = countGadgets(loadout.gadgets);
-  const usage = new Map();
+  const usage = new Map<string, { input: HTMLInputElement; field: HTMLLabelElement }>();
 
   const outcome = element('select');
   for (const [value, { label }] of Object.entries(outcomes ?? {})) {
@@ -68,8 +134,8 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
   purchaseStatus.setAttribute('role', 'status');
   gadgets.append(purchaseStatus);
 
-  for (const [id, gadget] of Object.entries(progression.gear)) {
-    function changeQuantity(amount) {
+  for (const [id, gadget] of Object.entries(progression.gear) as [string, GearDef][]) {
+    function changeQuantity(amount: number): void {
       quantities.set(id, (quantities.get(id) ?? 0) + amount);
       updateValidation();
     }
@@ -112,7 +178,7 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
     }
   }
 
-  function refreshGear(gadgetsUsed, gadgetSlots) {
+  function refreshGear(gadgetsUsed: number, gadgetSlots: number): void {
     for (const { id, gadget, add, remove, quantity, label, note, purchase } of gearRows) {
       const owned = state.unlockedGear.includes(id);
       const stock = state.consumableStock[id] ?? 0;
@@ -120,13 +186,13 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
       const prohibited = restricted.has(id);
       const lost = state.lostExotics.includes(id);
       const tierMet = state.tierUnlocked >= gadget.tier;
-      const trustMet = !gadget.faction || state.factionTrust[gadget.faction] >= gadget.minimumTrust;
+      const trustMet = !gadget.faction || state.factionTrust[gadget.faction] >= gadget.minimumTrust!;
       const available = owned && !prohibited && (!consumable || stock > 0);
       const count = quantities.get(id) ?? 0;
       const canRestock = owned && consumable;
-      const price = canRestock ? gadget.restockCost : gadget.cost;
+      const price = canRestock ? gadget.restockCost! : gadget.cost;
 
-      const notes = [];
+      const notes: string[] = [];
       if (lost) notes.push('Permanently lost');
       else if (owned && consumable) notes.push('In stock · ' + stock);
       else if (!owned && gadget.operationRequirements) notes.push(unlockNote(state, gadget));
@@ -159,15 +225,15 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
   issues.setAttribute('aria-live', 'polite');
   submit.setAttribute('aria-describedby', issues.id);
 
-  function currentLoadout() {
+  function currentLoadout(): Loadout {
     return {
       primary: primary.select.value, secondary: secondary.select.value,
       gadgets: [...quantities].flatMap(([id, count]) => Array(count).fill(id)),
     };
   }
 
-  function updateValidation(selection = currentLoadout()) {
-    const { errors, cost, budget, gadgetsUsed, gadgetSlots } = validateLoadout(selection, state, limits);
+  function updateValidation(selection: Loadout = currentLoadout()): boolean {
+    const { errors, cost, budget, gadgetsUsed, gadgetSlots } = validateLoadout(selection, state, limits as MissionData);
     refreshGear(gadgetsUsed, gadgetSlots);
     counter.textContent = `${gadgetsUsed} / ${gadgetSlots ?? '—'} gadget slots · ${cost} / ${budget ?? '—'} equipment points`;
     issues.replaceChildren(...errors.map(text => element('li', { text })));
@@ -196,16 +262,17 @@ export function createLoadoutScreen(mission, loadout, state, { outcomes, onBack,
     if (!updateValidation(selection)) return;
     if (!mission) {
       try {
-        onSave(selection);
+        onSave!(selection);
         purchaseStatus.textContent = 'Default kit saved.';
       } catch {
         purchaseStatus.textContent = 'Could not save the kit. Try again.';
       }
       return;
     }
-    const consumablesUsed = Object.fromEntries([...usage]
-      .map(([id, use]) => [id, use.input.valueAsNumber]).filter(([, count]) => count > 0));
-    onDeploy(selection, { insertionId: insertion.value, outcome: outcome.value, consumablesUsed });
+    const consumablesUsed: Record<string, number> = Object.fromEntries([...usage]
+      .map(([id, use]) => [id, use.input.valueAsNumber] as const)
+      .filter(([, count]) => count > 0));
+    onDeploy!(selection, { insertionId: insertion.value, outcome: outcome.value as MissionOutcome, consumablesUsed });
   });
   updateValidation();
 

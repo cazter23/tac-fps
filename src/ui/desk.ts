@@ -1,7 +1,9 @@
 import { desk } from '../config/hub.ts';
-import { button, element } from './dom.js';
+import { button, element } from './dom.ts';
 
-function placeholder(stage) {
+export type HotspotId = keyof typeof desk.destinations;
+
+function placeholder(stage: number): string {
   // The room and hotspot layer share the SVG's 16:9 coordinate space.
   const established = stage >= 2 ? `
     <path d="M97 142h20v100H97z M199 147h17v95h-17z M235 270h63v26h-63z" fill="#717967"/>
@@ -58,14 +60,14 @@ function placeholder(stage) {
   </svg>`;
 }
 
-function navigateHotspots(room, hotspots) {
-  const move = direction => {
-    const from = hotspots.indexOf(document.activeElement);
+function navigateHotspots(room: HTMLElement, hotspots: HTMLElement[]): void {
+  const move = (direction: number): void => {
+    const from = hotspots.indexOf(document.activeElement as HTMLElement);
     const next = from < 0 ? 0 : (from + direction + hotspots.length) % hotspots.length;
     hotspots[next].focus();
   };
   room.addEventListener('keydown', event => {
-    const direction = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
+    const direction = ({ ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 } as Record<string, number>)[event.key];
     if (!direction) return;
     event.preventDefault();
     move(direction);
@@ -73,17 +75,17 @@ function navigateHotspots(room, hotspots) {
 
   const { confirm, up, down, left, right } = desk.controller;
   const controls = [up, down, left, right, confirm];
-  let held;
-  function poll() {
+  let held: Set<number> | undefined;
+  function poll(): void {
     if (!room.isConnected) return;
-    const pad = document.hasFocus() && Array.from(navigator.getGamepads?.() ?? [])
-      .find(candidate => candidate?.mapping === 'standard');
+    const pad = (document.hasFocus() && Array.from(navigator.getGamepads?.() ?? [])
+      .find(candidate => candidate?.mapping === 'standard')) as Gamepad | null | undefined;
     const pressed = new Set(controls.filter(index => pad?.buttons?.[index]?.pressed));
-    const justPressed = index => held && pressed.has(index) && !held.has(index);
+    const justPressed = (index: number): boolean | undefined => held && pressed.has(index) && !held.has(index);
     if (justPressed(up) || justPressed(left)) move(-1);
     if (justPressed(down) || justPressed(right)) move(1);
     if (justPressed(confirm)) {
-      if (hotspots.includes(document.activeElement)) document.activeElement.click();
+      if (hotspots.includes(document.activeElement as HTMLElement)) (document.activeElement as HTMLElement).click();
       else hotspots[0].focus();
     }
     held = pressed;
@@ -92,7 +94,7 @@ function navigateHotspots(room, hotspots) {
   requestAnimationFrame(poll);
 }
 
-export function createDesk(reputation, openDestination) {
+export function createDesk(reputation: number, openDestination: (destination: HotspotId) => void): HTMLElement {
   const stage = Object.entries(desk.stageThresholds).reduce((current, [level, required]) =>
     reputation >= required ? Math.max(current, Number(level)) : current, 1);
   const fallback = element('div', { className: 'desk-placeholder' });
@@ -104,15 +106,16 @@ export function createDesk(reputation, openDestination) {
   art.addEventListener('error', () => { art.hidden = true; });
   art.src = `${import.meta.env.BASE_URL}assets/hub/hub-stage${stage}.png`;
   const room = element('div', { className: 'desk-room' }, fallback, art);
-  room.dataset.stage = stage;
+  room.dataset.stage = stage as unknown as string;
   if (import.meta.env.DEV && new URLSearchParams(location.search).get('hubDebug') === '1') {
     room.classList.add('desk-debug');
   }
   const hotspots = Object.entries(desk.destinations).map(([id, name]) => {
-    const hotspot = button('', () => openDestination(id), 'desk-hotspot');
+    const destination = id as HotspotId;
+    const hotspot = button('', () => openDestination(destination), 'desk-hotspot');
     hotspot.dataset.destination = id;
     hotspot.append(element('span', { text: name }));
-    const [left, top, width, height] = desk.hotspots[stage][id].map(value => value + '%');
+    const [left, top, width, height] = desk.hotspots[stage as keyof typeof desk.hotspots][destination].map(value => value + '%');
     Object.assign(hotspot.style, { left, top, width, height });
     room.append(hotspot);
     return hotspot;

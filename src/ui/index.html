@@ -24,9 +24,9 @@
       if (import.meta.env.DEV && new URLSearchParams(location.search).has('preview')) {
         document.querySelector('#operations-mode').textContent = 'Sample data · UI preview';
         document.querySelector('.topbar-link').hidden = true;
-        void import('./preview.js').then(({ mountPreview }) => mountPreview(root));
+        void import('./preview.ts').then(({ mountPreview }) => mountPreview(root));
       } else {
-        void import('./operations.js').then(({ mountOperations }) => mountOperations(root));
+        void import('./operations.ts').then(({ mountOperations }) => mountOperations(root));
       }
     </script>
   </body>

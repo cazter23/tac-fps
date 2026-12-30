@@ -11,7 +11,7 @@ import { quoteIntel, resolveIntelPackage } from '../src/progression/intel.ts';
 import { createProfile } from '../src/progression/profile.ts';
 import { scoreRun } from '../src/progression/scoring.ts';
 import { unlockGear } from '../src/progression/unlocks.ts';
-import { createDebriefScreen } from '../src/ui/debrief.js';
+import { createDebriefScreen } from '../src/ui/debrief.ts';
 
 const fresh = () => ({ ...structuredClone(progression.startingProfile), currency: 2500, tierUnlocked: 2 });
 const profileWithStock = () => unlockGear(unlockGear(fresh(), 'flashbang'), 'smoke-grenade');

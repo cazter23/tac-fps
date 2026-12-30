@@ -1,15 +1,21 @@
-import { element } from './dom.js';
+import type { HudState } from '../types/index.ts';
+import { element } from './dom.ts';
 
 const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const degreesPerTurn = 360;
 const degreesPerDirection = degreesPerTurn / directions.length;
-const percent = value => `${value * 100}%`;
+const percent = (value: number): string => `${value * 100}%`;
 
-function setText(node, value) {
+export interface HudController {
+  setNightVision(enabled: boolean): void;
+  update(state: HudState): void;
+}
+
+function setText(node: HTMLElement, value: string): void {
   if (node.textContent !== value) node.textContent = value;
 }
 
-export function mountHud(host) {
+export function mountHud(host: HTMLElement): HudController {
   const bearing = element('strong');
   const phase = element('strong');
   const alert = element('strong');
@@ -26,8 +32,8 @@ export function mountHud(host) {
   noiseReading.setAttribute('aria-hidden', 'true');
   const markers = element('div', { className: 'tac-hud__markers' });
   markers.setAttribute('aria-hidden', 'true');
-  const markerNodes = new Map();
-  let lastObjectives;
+  const markerNodes = new Map<string, HTMLElement>();
+  let lastObjectives: string | undefined;
 
   const hud = element('div', { className: 'tac-hud' },
     markers,
@@ -59,8 +65,8 @@ export function mountHud(host) {
   );
   host.append(hud);
 
-  function updateMarkers(tagMarkers) {
-    const visible = new Set();
+  function updateMarkers(tagMarkers: HudState['tagMarkers']): void {
+    const visible = new Set<string>();
     for (const { entity, level, x, y } of tagMarkers) {
       visible.add(entity);
       let node = markerNodes.get(entity);
@@ -81,10 +87,10 @@ export function mountHud(host) {
   }
 
   return {
-    setNightVision(enabled) {
+    setNightVision(enabled: boolean): void {
       hud.toggleAttribute('data-night-vision', enabled);
     },
-    update(state) {
+    update(state: HudState): void {
       const degrees = Math.round(state.compassBearing) % degreesPerTurn;
       const direction = directions[Math.round(degrees / degreesPerDirection) % directions.length];
       setText(bearing, `${direction} ${String(degrees).padStart(3, '0')}°`);
