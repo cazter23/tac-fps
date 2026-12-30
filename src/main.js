@@ -20,9 +20,9 @@ import { createWorldView } from './world/worldView.ts';
 import { floorAt } from './world/blocks.ts';
 import { createHitMarksView } from './weapons/hitMarksView.ts';
 import { createViewModel } from './weapons/viewModel.ts';
-import { createEnemyView } from './enemies/enemyView.js';
+import { createEnemyView } from './enemies/enemyView.ts';
 import { createDoorView } from './world/doorView.ts';
-import { createCivilianView } from './enemies/civilianView.js';
+import { createCivilianView } from './enemies/civilianView.ts';
 
 const app = document.getElementById('app');
 const hud = document.getElementById('hud');

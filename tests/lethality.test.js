@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../src/config/index.ts';
-import { damagePlayer, onPlayerDown } from '../src/player/health.js';
+import { damagePlayer, onPlayerDown } from '../src/player/health.ts';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 
 function setup({ tweak, devMission = false, walls = [] } = {}) {

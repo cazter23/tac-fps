@@ -4,8 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../src/config/index.ts';
-import { yawTo, angleDiff } from '../src/enemies/ai/perception.js';
-import { hearSound } from '../src/enemies/ai/stateMachine.js';
+import { yawTo, angleDiff } from '../src/enemies/ai/perception.ts';
+import { hearSound } from '../src/enemies/ai/stateMachine.ts';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 
 const P = (x, y, z) => ({ x, y, z });

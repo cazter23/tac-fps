@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { config } from '../src/config/index.ts';
-import { yawTo } from '../src/enemies/ai/perception.js';
+import { yawTo } from '../src/enemies/ai/perception.ts';
 import { loadMission } from '../src/mission/loadMission.js';
 import { createScriptedInput, makeHeadlessGame, run, step } from './helpers/headlessGame.js';
 

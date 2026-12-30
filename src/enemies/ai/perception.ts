@@ -2,11 +2,22 @@
 // spotting the player and opening fire. PURE LOGIC — the raycast is passed in (a function
 // `raycast(origin, dir, maxDist) -> { t } | null`), so tests can fake the world.
 // Hearing lives in sound/soundModel.js and is wired up by enemyManager.js.
+import type { ReactionTimer, Vec3, VisionCone } from '../../types/index.ts';
+
+export type RaycastFn = (origin: Vec3, dir: Vec3, maxDist: number) => { t: number } | null;
+
+export interface PerceiveTargetOptions {
+  raycast: RaycastFn;
+  eye: Vec3;
+  yaw: number;
+  vision: VisionCone;
+  points: Vec3[];
+}
 
 const TAU = Math.PI * 2;
 
 // Signed shortest turn from angle a to angle b, in [-π, π].
-export function angleDiff(a, b) {
+export function angleDiff(a: number, b: number): number {
   let d = (b - a) % TAU;
   if (d > Math.PI) d -= TAU;
   else if (d < -Math.PI) d += TAU;
@@ -14,11 +25,12 @@ export function angleDiff(a, b) {
 }
 
 // The yaw that faces `to` from `from` (yaw 0 faces −Z; ARCHITECTURE.md → Coordinates).
-export const yawTo = (from, to) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
+export const yawTo = (from: Pick<Vec3, 'x' | 'z'>, to: Pick<Vec3, 'x' | 'z'>): number =>
+  Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
 // Is `target` inside the vision cone? Horizontal angle within ±fov/2 of `yaw`, and within
 // `range` metres. Walls are not considered here (that's hasLineOfSight).
-export function inCone(from, yaw, target, { fovDegrees, range }) {
+export function inCone(from: Vec3, yaw: number, target: Vec3, { fovDegrees, range }: VisionCone): boolean {
   const dx = target.x - from.x;
   const dy = target.y - from.y;
   const dz = target.z - from.z;
@@ -29,7 +41,7 @@ export function inCone(from, yaw, target, { fovDegrees, range }) {
 
 // Nothing solid between `from` and `to`? `raycast(origin, dir, maxDist)` returns { t } of the
 // nearest blocker or null.
-export function hasLineOfSight(raycast, from, to) {
+export function hasLineOfSight(raycast: RaycastFn, from: Vec3, to: Vec3): boolean {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const dz = to.z - from.z;
@@ -42,7 +54,7 @@ export function hasLineOfSight(raycast, from, to) {
 // Can this eye see any of the target's points (head, torso, …)? Returns { point } for the
 // first visible one, else null. Several points mean a player leaning round a corner is
 // seen as soon as any part of them is exposed.
-export function perceiveTarget({ raycast, eye, yaw, vision, points }) {
+export function perceiveTarget({ raycast, eye, yaw, vision, points }: PerceiveTargetOptions): { point: Vec3 } | null {
   for (const point of points) {
     if (inCone(eye, yaw, point, vision) && hasLineOfSight(raycast, eye, point)) return { point };
   }
@@ -51,11 +63,11 @@ export function perceiveTarget({ raycast, eye, yaw, vision, points }) {
 
 // The reaction delay. Feed it every tick: `update(seen, dt)` returns true once the target
 // has been continuously (give or take `forgetSeconds`) in view for `delaySeconds`.
-export function createReactionTimer(delaySeconds, forgetSeconds = 0) {
+export function createReactionTimer(delaySeconds: number, forgetSeconds = 0): ReactionTimer {
   let elapsed = 0;
   let unseen = 0;
   return {
-    update(seen, dt) {
+    update(seen: boolean, dt: number): boolean {
       if (seen) {
         elapsed += dt;
         unseen = 0;

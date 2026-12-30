@@ -1,4 +1,5 @@
 import type { BoxKind, ShotCastHit, Vec3 } from './common.ts';
+import type { CivilianRecord, EnemyRecord } from './enemies.ts';
 import type {
   AlertLevel,
   ConsequenceKind,
@@ -58,17 +59,17 @@ export interface EventMap {
   'actor-hit': { weaponId?: string; actorId: string; damage: number; point: Vec3; distance?: number };
   'enemy-shot': { enemyId: string; origin: Vec3; dir: Vec3; end: Vec3; hitPlayer: boolean };
   'player-hit': { enemyId?: string; damage: number; point?: Vec3 };
-  'enemy-spawned': { enemy: Record<string, unknown> };
-  'enemy-removed': { enemy: Record<string, unknown> };
+  'enemy-spawned': { enemy: EnemyRecord };
+  'enemy-removed': { enemy: EnemyRecord };
   'door-changed': { id: string; open: boolean; door: DoorRecord };
   'player-damaged': { amount: number; hp: number; max: number; cause: unknown };
   'player-died': { cause: unknown };
   'player-respawned': Record<string, never>;
-  'enemy-died': { enemy: Record<string, unknown> };
-  'civilian-spawned': { civilian: Record<string, unknown> };
-  'civilian-removed': { civilian: Record<string, unknown> };
-  'civilian-scared': { civilian: Record<string, unknown>; cause: SoundType | string };
-  'civilian-died': { civilian: Record<string, unknown>; point?: Vec3 };
+  'enemy-died': { enemy: EnemyRecord };
+  'civilian-spawned': { civilian: CivilianRecord };
+  'civilian-removed': { civilian: CivilianRecord };
+  'civilian-scared': { civilian: CivilianRecord; cause: SoundType | string };
+  'civilian-died': { civilian: CivilianRecord; point?: Vec3 };
   'objective-changed': { id: string; state: ObjectiveState };
   'tag-placed': TagState;
   'phase-changed': { from: MissionPhase; to: MissionPhase; outcome?: MissionOutcome; reason?: DeathReason };

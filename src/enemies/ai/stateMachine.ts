@@ -14,14 +14,31 @@
 // Seeing the player beats everything else: the enemy stops and turns to face them while the
 // reaction delay fills, then opens fire. A guard with a route (`e.route`, looped waypoints)
 // patrols it; interruptions resume at the waypoint it was heading to.
-import { angleDiff, yawTo } from './perception.js';
+import type { CompoundOrder, DoorRecord, EnemyRecord, EnemyState, NavWaypoint, Vec3, XZ } from '../../types/index.ts';
+import { angleDiff, yawTo } from './perception.ts';
+
+export interface EnemyActions {
+  fire(e: EnemyRecord, point: Vec3): void;
+  move(e: EnemyRecord, dx: number, dz: number): number;
+  path?(e: EnemyRecord, goal: { x: number; y?: number; z: number }, snap: number): (XZ | NavWaypoint)[] | null;
+  doorAhead?(e: EnemyRecord, dirX: number, dirZ: number, wp: XZ | NavWaypoint): DoorRecord | null;
+  openDoor(e: EnemyRecord, door: DoorRecord): void;
+  sameLevel?(e: EnemyRecord, point: { x: number; y?: number; z: number }): boolean;
+}
+
+interface WalkOptions {
+  speed: number;
+  arrive: number;
+  snap: number;
+  turnFirst?: number;
+}
 
 // stepEnemy(e, seen, actions, dt)
 //   seen    : { point } if the player is visible this tick, else null
 //   actions : { fire(e, point), move(e, dx, dz) -> metres actually moved, path(e, goal, snap) -> waypoints | null,
 //               doorAhead(e, dirX, dirZ, wp) -> a shut door on the way to wp | null, openDoor(e, door),
 //               sameLevel(e, point) -> is the point on the floor the enemy stands on }  (the manager supplies these)
-export function stepEnemy(e, seen, actions, dt) {
+export function stepEnemy(e: EnemyRecord, seen: { point: Vec3 } | null, actions: EnemyActions, dt: number): void {
   if (!e.alive) return;
   const def = e.def;
   e.fireCooldown = e.fireCooldown > 0 ? e.fireCooldown - dt : 0;
@@ -48,6 +65,7 @@ export function stepEnemy(e, seen, actions, dt) {
   switch (e.state) {
     case 'engage': {
       const target = seen ? seen.point : e.lastSeen;
+      if (!target) break;
       const want = yawTo(e.position, target);
       turnToward(e, want, dt);
       if (seen) {
@@ -59,12 +77,13 @@ export function stepEnemy(e, seen, actions, dt) {
       } else if (e.lostTime > def.loseSightSeconds) {
         e.reaction.reset();
         e.followingOrder = false;   // his own lead now; the order resumes after
-        e.heardAt = { ...e.lastSeen };
+        e.heardAt = { ...target };
         setState(e, 'investigate');
       }
       break;
     }
     case 'alert': {
+      if (!e.heardAt) break;
       const want = yawTo(e.position, e.heardAt);
       turnToward(e, want, dt);
       if (e.stateTime >= def.hearing.alertSeconds && Math.abs(angleDiff(e.yaw, want)) < def.hearing.alertFacingTolerance) {
@@ -74,6 +93,10 @@ export function stepEnemy(e, seen, actions, dt) {
     }
     case 'investigate': {
       if (e.stateTime > def.hearing.investigateTimeoutSeconds) {
+        beginSearch(e);
+        break;
+      }
+      if (!e.heardAt) {
         beginSearch(e);
         break;
       }
@@ -110,7 +133,7 @@ export function stepEnemy(e, seen, actions, dt) {
 // The compound gives (or, with null, withdraws) an order: { level, kind, position, speedScale }.
 // A guard on his own investigation finishes it first (resumeDuty picks the order up), except
 // that an Alarm order overrides it. An engaged guard keeps fighting and takes it up afterwards.
-export function setCompoundOrder(e, order) {
+export function setCompoundOrder(e: EnemyRecord, order: CompoundOrder | null): void {
   const wasFollowing = e.followingOrder;
   const raisesAlarm = order?.level === 'alarm' && e.compoundOrder?.level !== 'alarm';
   e.compoundOrder = order;
@@ -122,9 +145,9 @@ export function setCompoundOrder(e, order) {
 
 // Back to what he was doing before his own investigation: his order if he has one, else his
 // route, else his post.
-function resumeDuty(e) {
+function resumeDuty(e: EnemyRecord): void {
   e.followingOrder = !!e.compoundOrder;
-  if (e.followingOrder) {
+  if (e.followingOrder && e.compoundOrder) {
     e.heardAt = { ...e.compoundOrder.position };
     setState(e, 'investigate');
   } else {
@@ -136,7 +159,7 @@ function resumeDuty(e) {
 // just updates where it came from (without restarting the turn, so steady gunfire can't pin
 // him in place); one already walking over on his own updates where to; anyone else, including
 // a guard on a compound order, stops to face it first.
-export function hearSound(e, position) {
+export function hearSound(e: EnemyRecord, position: Vec3): boolean {
   if (!e.alive || e.state === 'engage') return false;
   e.heardAt = { x: position.x, y: position.y, z: position.z };
   if (e.state === 'alert') return true;
@@ -148,7 +171,8 @@ export function hearSound(e, position) {
 
 // Walk the route: face the waypoint, walk to it, stand there for its `wait` (facing its `yaw`
 // if it has one), then head for the next. A waypoint it can't reach is skipped.
-function stepPatrol(e, actions, dt) {
+function stepPatrol(e: EnemyRecord, actions: EnemyActions, dt: number): void {
+  if (!e.route) return;
   const p = e.def.patrol;
   const point = e.route[e.routeIndex];
   if (e.patrolWait !== null) {
@@ -171,9 +195,15 @@ function stepPatrol(e, actions, dt) {
 // spot), 'moving', or 'blocked' (no way there, or stuck after re-routing a few times).
 //   opts: speed (m/s), arrive (metres), snap (how near counts as there), turnFirst (radians off
 //   the heading beyond which it turns on the spot before walking)
-function walkTo(e, goal, opts, actions, dt) {
+function walkTo(
+  e: EnemyRecord,
+  goal: { x: number; y?: number; z: number },
+  opts: WalkOptions,
+  actions: EnemyActions,
+  dt: number,
+): 'arrived' | 'moving' | 'blocked' {
   const nav = e.def.nav;
-  const level = (point) => actions.sameLevel?.(e, point) ?? true;
+  const level = (point: { x: number; y?: number; z: number }) => actions.sameLevel?.(e, point) ?? true;
   if (Math.hypot(goal.x - e.position.x, goal.z - e.position.z) <= opts.arrive && level(goal)) {
     e.path = null;
     return 'arrived';
@@ -214,7 +244,8 @@ function walkTo(e, goal, opts, actions, dt) {
   return 'moving';
 }
 
-function nextWaypoint(e) {
+function nextWaypoint(e: EnemyRecord): void {
+  if (!e.route) return;
   e.routeIndex = (e.routeIndex + 1) % e.route.length;
   e.patrolWait = null;
   e.stuckTime = 0;
@@ -223,12 +254,12 @@ function nextWaypoint(e) {
   e.repaths = 0;
 }
 
-function beginSearch(e) {
+function beginSearch(e: EnemyRecord): void {
   e.searchYaw = e.yaw;
   setState(e, 'search');
 }
 
-function setState(e, state) {
+function setState(e: EnemyRecord, state: EnemyState): void {
   e.state = state;
   e.stateTime = 0;
   e.stuckTime = 0;
@@ -239,7 +270,7 @@ function setState(e, state) {
 }
 
 // Turn toward `want` at the archetype's turn rate (never overshooting).
-export function turnToward(e, want, dt) {
+export function turnToward(e: EnemyRecord, want: number, dt: number): void {
   const diff = angleDiff(e.yaw, want);
   const step = e.def.turnRate * dt;
   e.yaw += Math.abs(diff) <= step ? diff : Math.sign(diff) * step;

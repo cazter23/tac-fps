@@ -3,8 +3,46 @@
 // Body colour shows the AI state while we tune: grey idle/patrol, amber alert/investigating,
 // white-hot while it is spotting you, red engaged. Corpses lie down and stay.
 import * as THREE from 'three';
+import type { EnemyManager, EnemyRecord, EnemyState, EventBus } from '../types/index.ts';
 
-const STATE_COLOURS = {
+type Triple = [number, number, number];
+
+export interface GuardRifleRenderConfig {
+  color: number;
+  emissive: number;
+  offset: Triple;
+  readyYaw: number;
+  readyPitch: number;
+  muzzleZ: number;
+  parts: { size: Triple; offset: Triple }[];
+}
+
+export interface EnemyViewGame {
+  events: EventBus;
+  enemies: Pick<EnemyManager, 'list'>;
+  config: {
+    render: {
+      guardRifle: GuardRifleRenderConfig;
+    };
+  };
+}
+
+interface EnemyViewEntry {
+  enemy: EnemyRecord;
+  group: THREE.Group;
+  body: THREE.Mesh<THREE.CapsuleGeometry, THREE.MeshLambertMaterial>;
+  gun: THREE.Group;
+  flash: THREE.PointLight;
+  flashLeft: number;
+  fall: number;
+}
+
+interface TracerEntry {
+  line: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  left: number;
+}
+
+const STATE_COLOURS: Record<EnemyState, number> = {
   idle: 0x58606a,
   patrol: 0x66707a,
   alert: 0xd6a02a,
@@ -18,9 +56,9 @@ const SPOTTING = 0xe8e2c8;
 const TRACER_SECONDS = 0.07;
 const FLASH_SECONDS = 0.05;
 
-export function createEnemyView(scene, game) {
-  const views = new Map();   // enemy.id -> { enemy, group, body, flash, fall }
-  const tracers = [];        // { line, left }
+export function createEnemyView(scene: THREE.Scene, game: EnemyViewGame): { dispose(): void; update(frameSeconds: number): void } {
+  const views = new Map<string, EnemyViewEntry>();   // enemy.id -> { enemy, group, body, flash, fall }
+  const tracers: TracerEntry[] = [];        // { line, left }
   const events = game.events;
 
   const bodyGeo = new THREE.CapsuleGeometry(0.3, 1.2, 4, 10);   // 1.8 m in total
@@ -31,7 +69,7 @@ export function createEnemyView(scene, game) {
   const headMat = new THREE.MeshLambertMaterial({ color: 0x8a7a66 });
   const tracerMat = new THREE.LineBasicMaterial({ color: 0xffd27a });
 
-  function add(enemy) {
+  function add(enemy: EnemyRecord): void {
     if (views.has(enemy.id)) return;
     const group = new THREE.Group();
     const body = new THREE.Mesh(bodyGeo, new THREE.MeshLambertMaterial({ color: STATE_COLOURS.idle }));
@@ -54,7 +92,7 @@ export function createEnemyView(scene, game) {
     views.set(enemy.id, { enemy, group, body, gun, flash, flashLeft: 0, fall: 0 });
   }
 
-  function remove(enemy) {
+  function remove(enemy: EnemyRecord): void {
     const v = views.get(enemy.id);
     if (!v) return;
     scene.remove(v.group);
@@ -78,7 +116,7 @@ export function createEnemyView(scene, game) {
     scene.add(line);
     tracers.push({ line, left: TRACER_SECONDS });
   });
-  function removeTracer(index) {
+  function removeTracer(index: number): void {
     const { line } = tracers[index];
     scene.remove(line);
     line.geometry.dispose();
@@ -89,12 +127,12 @@ export function createEnemyView(scene, game) {
   });
 
   return {
-    dispose() {
+    dispose(): void {
       for (const { enemy } of views.values()) remove(enemy);
       while (tracers.length) removeTracer(tracers.length - 1);
       for (const resource of [bodyGeo, headGeo, ...rifleGeos, gunMat, headMat, tracerMat]) resource.dispose();
     },
-    update(frameSeconds) {
+    update(frameSeconds: number): void {
       for (const v of views.values()) {
         const e = v.enemy;
         v.group.position.set(e.position.x, e.position.y, e.position.z);

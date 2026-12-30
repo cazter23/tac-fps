@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { damagePlayer } from '../../src/player/health.js';
-import { yawTo } from '../../src/enemies/ai/perception.js';
+import { damagePlayer } from '../../src/player/health.ts';
+import { yawTo } from '../../src/enemies/ai/perception.ts';
 import { scoreRun } from '../../src/progression/scoring.ts';
 import { config } from '../../src/config/index.ts';
 import { loadMission } from '../../src/mission/loadMission.js';

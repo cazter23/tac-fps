@@ -8,10 +8,28 @@
 // height sails over it), turns its back on the threat and stays put. `behavior: 'flee'` from the
 // Mission contract is not built yet and behaves as 'cower'.
 // A civilian is a valid hitscan actor: { id, position (feet), radius, height } (height is live).
-import { perceiveTarget, yawTo } from './ai/perception.js';
+import type { CivilianArchetypeDef, CivilianBehavior, CivilianRecord, CivilianRole, Vec3 } from '../types/index.ts';
+import { perceiveTarget, yawTo } from './ai/perception.ts';
+import type { RaycastFn } from './ai/perception.ts';
 
-export function createCivilian({ id, def, position, yaw = 0, behavior = 'cower', role }) {
-  const c = {
+export interface CreateCivilianOptions {
+  id: string;
+  def: CivilianArchetypeDef;
+  position: { x: number; y?: number; z: number };
+  yaw?: number;
+  behavior?: CivilianBehavior;
+  role?: CivilianRole;
+}
+
+export function createCivilian({
+  id,
+  def,
+  position,
+  yaw = 0,
+  behavior = 'cower',
+  role,
+}: CreateCivilianOptions): CivilianRecord {
+  const c: CivilianRecord = {
     id,
     def,
     behavior,
@@ -30,7 +48,7 @@ export function createCivilian({ id, def, position, yaw = 0, behavior = 'cower',
     },
 
     // Something frightening happened at `from`: drop down facing away from it.
-    scare(from) {
+    scare(from: Vec3): boolean {
       if (!c.alive || c.state !== 'calm') return false;
       c.state = 'cower';
       c.yaw = yawTo(from, c.position);
@@ -38,7 +56,7 @@ export function createCivilian({ id, def, position, yaw = 0, behavior = 'cower',
     },
 
     // Returns true if this hit killed it.
-    takeDamage(amount, from) {
+    takeDamage(amount: number, from?: Vec3): boolean {
       if (!c.alive) return false;
       c.health -= amount;
       if (c.health > 0) {
@@ -56,7 +74,7 @@ export function createCivilian({ id, def, position, yaw = 0, behavior = 'cower',
 
 // One tick of sight: a calm civilian who can see the player (within the archetype's short
 // `vision`) cowers. `raycast` and `points` as in perception.perceiveTarget.
-export function stepCivilian(c, { raycast, points }) {
+export function stepCivilian(c: CivilianRecord, { raycast, points }: { raycast: RaycastFn; points: Vec3[] }): void {
   if (!c.alive || c.state !== 'calm' || !points.length) return;
   const seen = perceiveTarget({ raycast, eye: c.eye(), yaw: c.yaw, vision: c.def.vision, points });
   if (seen) c.scare(seen.point);

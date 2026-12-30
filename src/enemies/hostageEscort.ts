@@ -1,20 +1,56 @@
 // A freed hostage follows on the guards' nav grid, across floors and up and down stairs. All
 // movement and sound are fixed-step.
 import { circleOverlapsBox, groundFollow, pushOut, raycast } from '../world/collision.ts';
-import { hasLineOfSight, inCone, yawTo } from './ai/perception.js';
-import { footstepPace, footstepScale } from '../player/footsteps.js';
+import { hasLineOfSight, inCone, yawTo } from './ai/perception.ts';
+import { footstepPace, footstepScale } from '../player/footsteps.ts';
+import type { FootstepAudioConfig } from '../player/footsteps.ts';
+import type {
+  CivilianRecord,
+  DoorSystem,
+  EventBus,
+  FootstepPace,
+  HostageEscort,
+  HostageEscortTuning,
+  NavGrid,
+  NavWaypoint,
+  PlayerState,
+  Vec3,
+  WorldData,
+} from '../types/index.ts';
 
-export function createHostageEscort({ world, nav, doors, events, audio, tuning }) {
-  const routes = new WeakMap();
-  const trace = (origin, dir, max) => raycast(world, origin, dir, max);
+export interface HostageEscortAudioConfig extends FootstepAudioConfig {
+  hostageFootstepLoudnessScale: number;
+  hostageHurryLoudnessScale: number;
+}
 
-  function target(civilians, player, eye) {
+export interface HostageEscortOptions {
+  world: Pick<WorldData, 'boxes'>;
+  nav: NavGrid;
+  doors: DoorSystem;
+  events: EventBus;
+  audio: HostageEscortAudioConfig;
+  tuning: HostageEscortTuning;
+}
+
+interface EscortRouteState {
+  path: NavWaypoint[];
+  repathIn: number;
+  walked: number;
+  gait?: FootstepPace;
+  playerSpeed?: number;
+}
+
+export function createHostageEscort({ world, nav, doors, events, audio, tuning }: HostageEscortOptions): HostageEscort {
+  const routes = new WeakMap<CivilianRecord, EscortRouteState>();
+  const trace = (origin: Vec3, dir: Vec3, max: number) => raycast(world, origin, dir, max);
+
+  function target(civilians: CivilianRecord[], player: PlayerState, eye: Vec3): CivilianRecord | null {
     const { reach, facingDegrees } = player.stats.interact;
-    let nearest = null;
+    let nearest: CivilianRecord | null = null;
     let range = reach;
     for (const c of civilians) {
       if (!c.alive || c.role !== 'hostage' || c.state !== 'cower') continue;
-      const point = { ...c.position, y: c.position.y + c.height / 2 };
+      const point: Vec3 = { ...c.position, y: c.position.y + c.height / 2 };
       if (!inCone(eye, player.yaw, point, { range, fovDegrees: facingDegrees * 2 })) continue;
       if (!hasLineOfSight(trace, eye, point)) continue;
       nearest = c;
@@ -23,13 +59,14 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
     return nearest;
   }
 
-  function recruit(hostage) {
+  function recruit(hostage: CivilianRecord): void {
     hostage.state = 'escort';
     routes.set(hostage, { path: [], repathIn: 0, walked: 0 });
   }
 
-  function update(hostage, player, slow, dt) {
+  function update(hostage: CivilianRecord, player: PlayerState, slow: boolean, dt: number): void {
     const escort = routes.get(hostage);
+    if (!escort) return;
     // Match the player's measured pace (stance and stick alike), remembered while he stands
     // still. A step clipped short against a wall is not remembered as his pace.
     const { walkSpeed, slowWalkSpeed, crouchSpeedScale } = player.stats.move;
@@ -46,7 +83,7 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
     const standoff = inDoorway ? tuning.doorwayFollowDistance : tuning.followDistance;
     const direct = nav.walkable(pos, player.pos);
 
-    let waypoint = player.pos;
+    let waypoint: Vec3 | undefined = player.pos;
     escort.repathIn -= dt;
     if (!direct) {
       if (escort.repathIn <= 0) {

@@ -1,10 +1,19 @@
 // One enemy actor: position, facing, health and AI state. PURE LOGIC (no Three.js / DOM).
 // Behaviour is in ai/stateMachine.js, perception in ai/perception.js, and enemyManager.js
 // spawns and ticks them. `radius` / `height` make an enemy a valid hitscan actor.
-import { createReactionTimer } from './ai/perception.js';
+import type { EnemyRecord, GuardArchetypeDef, PatrolWaypoint } from '../types/index.ts';
+import { createReactionTimer } from './ai/perception.ts';
 
-export function createEnemy({ id, def, position, yaw = 0, patrolRoute = null }) {
-  const e = {
+export interface CreateEnemyOptions {
+  id: string;
+  def: GuardArchetypeDef;
+  position: { x: number; y?: number; z: number };
+  yaw?: number;
+  patrolRoute?: PatrolWaypoint[] | null;
+}
+
+export function createEnemy({ id, def, position, yaw = 0, patrolRoute = null }: CreateEnemyOptions): EnemyRecord {
+  const e: EnemyRecord = {
     id,
     def,
     position: { x: position.x, y: position.y ?? 0, z: position.z },   // the feet
@@ -41,7 +50,7 @@ export function createEnemy({ id, def, position, yaw = 0, patrolRoute = null }) 
     },
 
     // Returns true if this hit killed it.
-    takeDamage(amount) {
+    takeDamage(amount: number): boolean {
       if (!e.alive) return false;
       e.health -= amount;
       if (e.health > 0) return false;

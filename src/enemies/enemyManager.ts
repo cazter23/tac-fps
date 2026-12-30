@@ -6,50 +6,109 @@
 // `player` is a small adapter so the manager never depends on the player controller:
 //   alive() -> bool            head() / torso() -> {x,y,z} points enemies try to see (head is the
 //   leaned eye, so peeking a corner shows it)     hitVolumes() -> { x, z, r, y0, y1 }[]
-import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.ts';
-import { createEnemy } from './enemy.js';
-import { perceiveTarget } from './ai/perception.js';
-import { stepEnemy, hearSound, setCompoundOrder } from './ai/stateMachine.js';
+import { circleOverlapsBox, groundFollow, pushOut, raycast as raycastWorld, rayVsCylinder } from '../world/collision.ts';
+import type { CylinderRayHit } from '../world/collision.ts';
 import { hearersOf } from '../sound/soundModel.ts';
-import { applyAimError, dirBetween } from './ai/aim.js';
-import { pushOut, circleOverlapsBox, groundFollow } from '../world/collision.ts';
+import type {
+  AlertLevel,
+  CivilianManager,
+  CivilianRecord,
+  CompoundOrderKind,
+  CompoundResponseTuning,
+  DoorRecord,
+  DoorSystem,
+  EnemyManager,
+  EnemyPlayerAdapter,
+  EnemyRecord,
+  EnemySpawnOptions,
+  EnemySpawnParams,
+  EventBus,
+  GuardArchetypeDef,
+  MissionData,
+  NavGrid,
+  Rng,
+  Vec3,
+  WorldData,
+  XZ,
+} from '../types/index.ts';
+import { createEnemy } from './enemy.ts';
+import { perceiveTarget } from './ai/perception.ts';
+import { hearSound, setCompoundOrder, stepEnemy } from './ai/stateMachine.ts';
+import type { EnemyActions } from './ai/stateMachine.ts';
+import { applyAimError, dirBetween } from './ai/aim.ts';
 
-export function createEnemyManager({ world, events, rng, defs, player, civilians, allocateActorId, mission = null, nav = null, doors = null }) {
-  const list = [];
+export interface EnemyDefs {
+  compoundResponse: CompoundResponseTuning;
+  [archetype: string]: GuardArchetypeDef | CompoundResponseTuning | unknown;
+}
+
+export interface EnemyManagerOptions {
+  world: Pick<WorldData, 'boxes'>;
+  events: EventBus;
+  rng: Rng;
+  defs: EnemyDefs;
+  player: EnemyPlayerAdapter;
+  civilians: Pick<CivilianManager, 'list' | 'damage'>;
+  allocateActorId: (archetype: string, id?: string) => string;
+  mission?: Pick<MissionData, 'objectives' | 'itemSpawns'> | null;
+  nav?: NavGrid | null;
+  doors?: DoorSystem | null;
+}
+
+interface LastKnownPlayer {
+  position: Vec3;
+  expires: number;
+}
+
+export function createEnemyManager({
+  world,
+  events,
+  rng,
+  defs,
+  player,
+  civilians,
+  allocateActorId,
+  mission = null,
+  nav = null,
+  doors = null,
+}: EnemyManagerOptions): EnemyManager {
+  const list: EnemyRecord[] = [];
   const tuning = defs.compoundResponse;
-  let alertLevel = 'unaware';
+  let alertLevel: AlertLevel = 'unaware';
   let elapsed = 0;
-  let lastKnownPlayer;        // { position, expires } shared by the compound at Alarm
+  let lastKnownPlayer: LastKnownPlayer | undefined;        // { position, expires } shared by the compound at Alarm
   let ordersDirty = true;     // a death, spawn or clear: hand the Alarm roles out again
   let nextAssignment = 0;     // the earliest time Alarm orders are re-evaluated
-  let assigned = {};          // the hunt and hold centres last handed out
-  const distance = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
-  const isEnemy = (id) => list.some(e => e.id === id);
+  let assigned: { hunt?: Vec3; hold?: Vec3 } = {};          // the hunt and hold centres last handed out
+  const distance = (a: { x: number; y?: number; z: number }, b: { x: number; y?: number; z: number }): number =>
+    Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
+  const isEnemy = (id?: string): boolean => id !== undefined && list.some(e => e.id === id);
   // The mission's main objective (not extraction): what Alarm holders guard.
   const objective = mission?.objectives?.find(o => !o.optional && o.target !== 'player' && o.type !== 'extract');
 
-  function recordSighting(position) {
+  function recordSighting(position: Vec3): void {
     lastKnownPlayer = { position: { ...position }, expires: elapsed + tuning.lastKnownSeconds };
   }
 
-  function objectivePoint() {
+  function objectivePoint(): Vec3 | undefined {
     const target = objective?.target;
     const actor = [...civilians.list, ...list].find(a => a.id === target);
     if (actor?.alive) return actor.position;
+    const fallback = actor && 'post' in actor ? actor.post : actor?.position;
     return mission?.itemSpawns?.find(item => item.id === target)?.position
-      ?? actor?.post ?? actor?.position
+      ?? fallback
       ?? civilians.list.find(c => c.alive && c.role === 'hostage')?.position;
   }
 
   // Hand `guards` spots around `center`, `searchSpacing` apart and on its floor, each one free
   // on the nav grid and reachable from where that guard stands. Each guard starts from his own
   // bearing to the centre, so they fan out instead of crossing. Spots in `claimed` are taken.
-  function spreadOrders(guards, center, kind, claimed) {
+  function spreadOrders(guards: EnemyRecord[], center: Vec3 | undefined, kind: CompoundOrderKind, claimed: Vec3[]): void {
     const { searchSpacing: spacing, spreadSamples, spreadRings } = tuning;
     const samples = Math.max(spreadSamples, guards.length);
     const radius = Math.max(spacing, guards.length * spacing / (2 * Math.PI));
     for (const e of guards) {
-      let goal = null;
+      let goal: Vec3 | null = null;
       if (center) {
         const bearing = Math.atan2(e.position.z - center.z, e.position.x - center.x);
         for (let slot = 0; slot < samples * spreadRings && !goal; slot++) {
@@ -57,7 +116,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
           const step = slot % samples;
           const angle = bearing + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 2 * Math.PI / samples;
           const r = radius + ring * spacing;
-          const spot = { x: center.x + r * Math.cos(angle), y: center.y, z: center.z + r * Math.sin(angle) };
+          const spot: Vec3 = { x: center.x + r * Math.cos(angle), y: center.y, z: center.z + r * Math.sin(angle) };
           if (claimed.some(point => distance(point, spot) < spacing)) continue;
           if (nav && (!nav.isFree(spot.x, spot.z, spot.y)
             || !nav.findPath(e.position, spot, { snap: e.def.nav.patrolSnap, openDoors: !!doors }))) continue;
@@ -78,7 +137,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
 
   // Suspicious: only guards within `suspiciousRadius` of the cause go and search around it; the
   // rest stay at their posts (alerted). A new cause re-picks who responds.
-  function assignSuspicious(cause) {
+  function assignSuspicious(cause?: Vec3): void {
     const near = cause ? list.filter(e => e.alive && distance(e.position, cause) <= tuning.suspiciousRadius) : [];
     for (const e of list) if (e.alive && e.compoundOrder && !near.includes(e)) setCompoundOrder(e, null);
     spreadOrders(near, cause, 'search', []);
@@ -86,11 +145,12 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
 
   // Alarm: the `alarmResponders` regular guards nearest the last-known position hunt there with
   // every reinforcement; the rest hold around the objective. Re-run when the picture changes.
-  function assignAlarm(force = false) {
+  function assignAlarm(force = false): void {
     if (!force && elapsed < nextAssignment) return;
     const hold = objectivePoint();
     const hunt = lastKnownPlayer?.position ?? hold;
-    const moved = (before, after) => (before && after ? distance(before, after) >= tuning.retargetDistance : !!before !== !!after);
+    const moved = (before: Vec3 | undefined, after: Vec3 | undefined): boolean =>
+      before && after ? distance(before, after) >= tuning.retargetDistance : !!before !== !!after;
     if (!force && !ordersDirty && !moved(assigned.hunt, hunt) && !moved(assigned.hold, hold)) return;
     ordersDirty = false;
     nextAssignment = elapsed + tuning.reassignSeconds;
@@ -98,26 +158,26 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     const alive = list.filter(e => e.alive);
     const regulars = alive.filter(e => !e.reinforcement);
     if (hunt) regulars.sort((a, b) => distance(a.position, hunt) - distance(b.position, hunt));
-    const claimed = [];
+    const claimed: Vec3[] = [];
     spreadOrders([...regulars.slice(0, tuning.alarmResponders), ...alive.filter(e => e.reinforcement)], hunt, 'hunt', claimed);
     spreadOrders(regulars.slice(tuning.alarmResponders), hold, 'hold', claimed);
   }
 
   // Call-ins: a guard who hears an unsuppressed shot reports it after `hearing.callinSeconds`
   // (callin-completed → the alert system raises Alarm). Dying first cuts it off.
-  function startCallin(e, position) {
+  function startCallin(e: EnemyRecord, position: Vec3): void {
     if (e.callin || alertLevel === 'alarm') return;
     e.callin = { secondsLeft: e.def.hearing.callinSeconds, position: { ...position } };
     events.emit('callin-started', { entity: e.id });
   }
 
-  function interruptCallin(e) {
+  function interruptCallin(e: EnemyRecord): void {
     if (!e.callin) return;
     e.callin = null;
     events.emit('callin-interrupted', { entity: e.id });
   }
 
-  function stepCallin(e, dt) {
+  function stepCallin(e: EnemyRecord, dt: number): void {
     if (!e.callin) return;
     e.callin.secondsLeft -= dt;
     if (e.callin.secondsLeft > 1e-9) return;
@@ -143,20 +203,21 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     if (alertLevel === 'suspicious' && position) assignSuspicious(position);
   });
 
-  const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
+  const raycast = (origin: Vec3, dir: Vec3, maxDist: number) => raycastWorld(world, origin, dir, maxDist);
 
-  const actions = {
+  const actions: EnemyActions = {
     fire: shoot,
     // A route (waypoints) from where the enemy stands to `goal`, or null if there is none.
-    path: (e, goal, snap) => (nav ? nav.findPath(e.position, goal, { snap, openDoors: !!doors }) : [{ x: goal.x, z: goal.z }]),
+    path: (e: EnemyRecord, goal: { x: number; y?: number; z: number }, snap: number) =>
+      (nav ? nav.findPath(e.position, goal, { snap, openDoors: !!doors }) : [{ x: goal.x, z: goal.z }]),
     // Is `point` (feet, a sound, a sighting) on the level this enemy stands on? Being right above
     // or below something on another floor is not being there.
-    sameLevel: (e, point) => !nav || point.y === undefined
+    sameLevel: (e: EnemyRecord, point: { x: number; y?: number; z: number }) => !nav || point.y === undefined
       || Math.abs(nav.groundBelow(point) - e.position.y) <= e.def.nav.levelTolerance,
     // A door not yet open enough to walk through, close ahead along (dirX, dirZ), that the way to
     // waypoint `wp` actually goes through. A shut door beside the route (a side door at a narrow
     // stairhead) is not in the way: waiting on it, standing in its swing, would wait forever.
-    doorAhead(e, dirX, dirZ, wp) {
+    doorAhead(e: EnemyRecord, dirX: number, dirZ: number, wp?: XZ): DoorRecord | null {
       if (!doors) return null;
       const { doorLookahead, doorProbeRadius, doorNearRadius } = e.def.nav;
       for (const d of doors.list) {
@@ -173,9 +234,9 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
       return null;
     },
     // Open it (no-op if it is already opening); it swings away from the guard.
-    openDoor: (e, door) => doors.open(door, { by: e.id, from: e.position }),
+    openDoor: (e: EnemyRecord, door: DoorRecord) => doors?.open(door, { by: e.id, from: e.position }),
     // Walk, then get pushed out of walls. Returns how far it really got.
-    move(e, dx, dz) {
+    move(e: EnemyRecord, dx: number, dz: number): number {
       const bx = e.position.x;
       const bz = e.position.z;
       e.position.x += dx;
@@ -186,18 +247,18 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     },
   };
 
-  function shoot(e, point) {
+  function shoot(e: EnemyRecord, point: Vec3): void {
     const f = e.def.fire;
     const origin = e.eye();
     const dir = applyAimError(dirBetween(origin, point), f.aimError, rng);
     const wall = raycast(origin, dir, f.range);
-    let body = null;
+    let body: CylinderRayHit | null = null;
     for (const b of player.hitVolumes()) {
       const hit = rayVsCylinder(origin, dir, b.x, b.z, b.r, b.y0, b.y1, body?.t ?? wall?.t ?? f.range);
       if (hit) body = hit;
     }
     // Any civilian in the line of fire can be hit, not just a hostage (collateral, task 006).
-    let civilianHit;
+    let civilianHit: { civilian: CivilianRecord; hit: CylinderRayHit } | undefined;
     for (const civilian of civilians.list) {
       if (!civilian.alive) continue;
       const { x, y, z } = civilian.position;
@@ -206,7 +267,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
       if (hit) civilianHit = { civilian, hit };
     }
 
-    let end;
+    let end: Vec3;
     if (civilianHit) {
       end = civilianHit.hit.point;
     } else if (body) {
@@ -220,15 +281,15 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     const hitPlayer = !!body && !civilianHit;
     events.emit('enemy-shot', { enemyId: e.id, origin, dir, end, hitPlayer });
     if (civilianHit) civilians.damage(civilianHit.civilian, f.damage, end, origin, e.id);
-    else if (hitPlayer) events.emit('player-hit', { enemyId: e.id, damage: f.damage, point: body.point });
+    else if (hitPlayer && body) events.emit('player-hit', { enemyId: e.id, damage: f.damage, point: body.point });
   }
 
-  const manager = {
+  const manager: EnemyManager = {
     list,
 
     // `reinforcement`: brought in by an Alarm consequence (they hunt; the recap names them).
-    spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }, { reinforcement = false } = {}) {
-      const def = defs[archetype];
+    spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }: EnemySpawnParams, { reinforcement = false }: EnemySpawnOptions = {}): EnemyRecord {
+      const def = defs[archetype] as GuardArchetypeDef | undefined;
       if (!def) throw new Error(`unknown enemy archetype: ${archetype}`);
       const e = createEnemy({ id: allocateActorId(archetype, id), def, position, yaw, patrolRoute });
       e.reinforcement = reinforcement;
@@ -240,13 +301,13 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
       return e;
     },
 
-    clear() {
+    clear(): void {
       for (const e of list) events.emit('enemy-removed', { enemy: e });
       list.length = 0;
       ordersDirty = true;
     },
 
-    resetAlert() {
+    resetAlert(): void {
       alertLevel = 'unaware';
       lastKnownPlayer = undefined;
       elapsed = 0;
@@ -260,7 +321,7 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     // Living enemies as hitscan actors (they carry position / radius / height / id).
     hitTargets: () => list.filter((e) => e.alive),
 
-    update(g, dt) {
+    update(_g: unknown, dt: number): void {
       elapsed += dt;
       if (lastKnownPlayer && lastKnownPlayer.expires <= elapsed + 1e-9) lastKnownPlayer = undefined;   // the trail goes cold
       // Prefer the torso when visible and use the leaned head when it is the only target.
@@ -281,12 +342,13 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
         // duty). Walking an order's spot is not an investigation of his own.
         if (wasInvestigating && (e.state === 'engage'
           || (!wasFollowing && (e.followingOrder || ['idle', 'patrol', 'return'].includes(e.state))))) {
+          const endPos = e.state === 'engage' ? e.lastSeen : investigationPosition;
           events.emit('investigation-ended', {
             entity: e.id, foundCause: e.state === 'engage',
-            position: { ...(e.state === 'engage' ? e.lastSeen : investigationPosition) },
+            position: endPos ? { ...endPos } : undefined,
           });
         }
-        if (sightLost) events.emit('player-sight-lost', { entity: e.id, position: { ...e.lastSeen } });
+        if (sightLost && e.lastSeen) events.emit('player-sight-lost', { entity: e.id, position: { ...e.lastSeen } });
         stepCallin(e, dt);
       }
       if (alertLevel === 'alarm') assignAlarm();
@@ -308,8 +370,9 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
     }
     for (const { enemyId, position } of hearers) {
       const e = list.find(guard => guard.id === enemyId);
+      if (!e) continue;
       if (byAlly && sound.type !== 'gunshot') continue;   // an ally's door or footsteps: nothing to see
-      if (hearSound(e, position) && sound.type === 'gunshot' && !e.callin && alertLevel !== 'alarm') {
+      if (hearSound(e, position) && sound.type === 'gunshot' && !e.callin) {
         events.emit('unsuppressed-shot-reacted', { entity: enemyId, position });
         startCallin(e, position);
       }
@@ -321,7 +384,8 @@ export function createEnemyManager({ world, events, rng, defs, player, civilians
   // not). A gunshot he could hear has already started his call-in through 'sound'.
   events.on('shot-resolved', ({ origin, hit }) => {
     if (!hit?.point) return;
-    const casualty = hit.kind === 'actor' ? list.find(e => e.id === hit.actorId && !e.alive) : null;
+    const actorId = 'actorId' in hit ? hit.actorId : null;
+    const casualty = actorId !== null ? list.find(e => e.id === actorId && !e.alive) : null;
     for (const e of list) {
       if (!e.alive) continue;
       const eye = e.eye();

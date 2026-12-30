@@ -3,25 +3,40 @@
 // (Shift held) is quietest, crouch-walking sits between it and walking. Standing still,
 // airborne and vaulting are silent. The radius in the event already includes that scale
 // (soundModel just compares distances), and the event carries `pace` for playback.
+import type { EventBus, FootstepPace, InputAdapter, PlayerState } from '../types/index.ts';
+
+export interface FootstepAudioConfig {
+  loudness: { footstep: number };
+  footstepStride: number;
+  footstepMinSpeed: number;
+  crouchWalkFootstepScale: number;
+  slowWalkFootstepScale: number;
+}
+
+export interface FootstepGame {
+  player: PlayerState;
+  input: InputAdapter;
+  dt: number;
+}
 
 // 'slow-walk' | 'crouch-walk' | 'walk' for a moving player (slow-walk wins when both apply).
-export function footstepPace(player, slow) {
+export function footstepPace(player: Pick<PlayerState, 'crouched'>, slow: boolean): FootstepPace {
   if (slow) return 'slow-walk';
   return player.crouched ? 'crouch-walk' : 'walk';
 }
 
 // Loudness multiplier for a pace.
-export function footstepScale(audio, pace) {
+export function footstepScale(audio: Pick<FootstepAudioConfig, 'slowWalkFootstepScale' | 'crouchWalkFootstepScale'>, pace: FootstepPace): number {
   if (pace === 'slow-walk') return audio.slowWalkFootstepScale;
   if (pace === 'crouch-walk') return audio.crouchWalkFootstepScale;
   return 1;
 }
 
-export function createFootsteps({ events, audio }) {
+export function createFootsteps({ events, audio }: { events: EventBus; audio: FootstepAudioConfig }): { update(g: FootstepGame): void } {
   let walked = 0;   // metres since the last step
 
   return {
-    update(g) {
+    update(g: FootstepGame): void {
       const p = g.player;
       if (p.vault || !p.onGround || p.speed < audio.footstepMinSpeed) {
         if (p.speed < audio.footstepMinSpeed) walked = 0;

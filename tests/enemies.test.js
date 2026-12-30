@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../src/config/index.ts';
 import { rayVsCylinder } from '../src/world/collision.ts';
-import { angleDiff, yawTo, inCone, hasLineOfSight, perceiveTarget, createReactionTimer } from '../src/enemies/ai/perception.js';
-import { applyAimError, dirBetween } from '../src/enemies/ai/aim.js';
+import { angleDiff, yawTo, inCone, hasLineOfSight, perceiveTarget, createReactionTimer } from '../src/enemies/ai/perception.ts';
+import { applyAimError, dirBetween } from '../src/enemies/ai/aim.ts';
 import { createRng } from '../src/core/math.ts';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 

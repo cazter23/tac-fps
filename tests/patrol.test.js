@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../src/config/index.ts';
-import { angleDiff } from '../src/enemies/ai/perception.js';
+import { angleDiff } from '../src/enemies/ai/perception.ts';
 import { fitsAt } from '../src/world/collision.ts';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 

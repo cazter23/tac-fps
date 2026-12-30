@@ -2,20 +2,61 @@
 // bullets. PURE LOGIC; created and wired in game/createGame.js. Mirrors enemyManager.js.
 import { raycast as raycastWorld } from '../world/collision.ts';
 import { hearersOf } from '../sound/soundModel.ts';
-import { createCivilian, stepCivilian } from './civilian.js';
-import { createHostageEscort } from './hostageEscort.js';
+import type {
+  CivilianArchetypeDef,
+  CivilianManager,
+  CivilianPlayerAdapter,
+  CivilianRecord,
+  CivilianSpawnParams,
+  DoorSystem,
+  EventBus,
+  HostageEscortTuning,
+  InputAdapter,
+  NavGrid,
+  PlayerState,
+  Vec3,
+  WorldData,
+} from '../types/index.ts';
+import { createCivilian, stepCivilian } from './civilian.ts';
+import { createHostageEscort } from './hostageEscort.ts';
+import type { HostageEscortAudioConfig } from './hostageEscort.ts';
+
+export interface CivilianDefs {
+  hostageEscort: HostageEscortTuning;
+  [archetype: string]: CivilianArchetypeDef | HostageEscortTuning | unknown;
+}
+
+export interface CivilianManagerOptions {
+  world: Pick<WorldData, 'boxes'>;
+  events: EventBus;
+  defs: CivilianDefs;
+  player: CivilianPlayerAdapter;
+  allocateActorId: (archetype: string, id?: string) => string;
+  nav: NavGrid;
+  doors: DoorSystem;
+  audio: HostageEscortAudioConfig;
+}
 
 // `player` is the same adapter enemyManager gets (alive() / head() / torso()).
-export function createCivilianManager({ world, events, defs, player, allocateActorId, nav, doors, audio }) {
-  const list = [];
+export function createCivilianManager({
+  world,
+  events,
+  defs,
+  player,
+  allocateActorId,
+  nav,
+  doors,
+  audio,
+}: CivilianManagerOptions): CivilianManager {
+  const list: CivilianRecord[] = [];
   const escort = createHostageEscort({ world, nav, doors, events, audio, tuning: defs.hostageEscort });
-  const raycast = (origin, dir, maxDist) => raycastWorld(world, origin, dir, maxDist);
+  const raycast = (origin: Vec3, dir: Vec3, maxDist: number) => raycastWorld(world, origin, dir, maxDist);
 
-  const manager = {
+  const manager: CivilianManager = {
     list,
 
-    spawn({ archetype = 'civilian', position, yaw = 0, id, behavior, role }) {
-      const def = defs[archetype];
+    spawn({ archetype = 'civilian', position, yaw = 0, id, behavior, role }: CivilianSpawnParams): CivilianRecord {
+      const def = defs[archetype] as CivilianArchetypeDef | undefined;
       if (!def) throw new Error(`unknown civilian archetype: ${archetype}`);
       const c = createCivilian({ id: allocateActorId(archetype, id), def, position, yaw, behavior, role });
       list.push(c);
@@ -23,14 +64,14 @@ export function createCivilianManager({ world, events, defs, player, allocateAct
       return c;
     },
 
-    clear() {
+    clear(): void {
       for (const c of list) events.emit('civilian-removed', { civilian: c });
       list.length = 0;
     },
 
     // `source`: who did it ('player', or the guard's id for collateral); absent for mission
     // consequences such as an execution.
-    damage(c, amount, point, from, source) {
+    damage(c: CivilianRecord, amount: number, point?: Vec3, from?: Vec3, source?: string): void {
       if (!c.takeDamage(amount, from)) return;
       events.emit('entity-died', {
         entity: c.id, kind: c.role === 'hostage' ? 'hostage' : 'civilian', ...(source !== undefined && { source }),
@@ -43,10 +84,10 @@ export function createCivilianManager({ world, events, defs, player, allocateAct
     // Living civilians as hitscan actors (the weapon asks for these alongside the enemies).
     hitTargets: () => list.filter((c) => c.alive),
 
-    recruitTarget: controller => escort.target(list, controller, player.head()),
+    recruitTarget: (controller: PlayerState) => escort.target(list, controller, player.head()),
     recruit: escort.recruit,
 
-    update(g, dt) {
+    update(g: { input: InputAdapter; player: PlayerState }, dt: number): void {
       const points = player.alive() ? [player.head(), player.torso()] : [];
       const slow = g.input.actionDown('slow-walk');
       for (const c of list) {
@@ -61,7 +102,7 @@ export function createCivilianManager({ world, events, defs, player, allocateAct
     const listeners = list.filter((c) => c.alive && c.state === 'calm' && c.def.scaredBy.includes(sound.type));
     for (const { enemyId, position } of hearersOf(sound, listeners)) {
       const c = list.find((x) => x.id === enemyId);
-      if (c.scare(position)) events.emit('civilian-scared', { civilian: c, cause: sound.type });
+      if (c && c.scare(position)) events.emit('civilian-scared', { civilian: c, cause: sound.type });
     }
   });
 
