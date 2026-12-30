@@ -2,12 +2,12 @@
 
 How the code is organized and why. The goal is that two coding agents can work in
 parallel without stepping on each other, and that the parts worth testing *can* be
-tested. Read DESIGN.md first for what we're building; CONTRACTS.md for the exact data
+tested. Read DESIGN.md first for what we're building; `src/types/` for the exact data
 shapes that cross module boundaries.
 
 ## Tech
 
-- **Three.js + Vite**, plain JavaScript, ES modules (`"type": "module"`). Pin one
+- **Three.js + Vite**, TypeScript (strict, erasable syntax), ES modules (`"type": "module"`). Pin one
   Three.js version in `package.json` and don't float it (mall-zombies used ^0.169;
   reuse that unless there's a reason not to).
 - **No physics engine.** Raycasts for bullets and line-of-sight; simple capsule/box
@@ -45,7 +45,7 @@ hard way; here it's the starting point.)
   only for debug keys in `main.js`.
 - **Missions are data.** A mission is a config object (map + spawns + objectives), not
   code. The objective system is a state machine that reads that data. Adding a mission =
-  writing data, not writing systems. (See CONTRACTS.md for the mission shape.)
+  writing data, not writing systems. (See `src/types/mission.ts` for the mission shape.)
 - **One place for player state.** All player stats/flags in one object so perks and gear
   modify them in one place; systems read that object, not config, at runtime.
 
@@ -150,7 +150,7 @@ Three groups of code, by how coupled they are to the 3D/browser side:
   headless simulation modules and browser views. Test the simulation rules in Node
   and playtest the feel and rendering in the browser.
 - **UI — needs the DOM, not Three.js.** `ui/*`. Flat screens driven entirely by the
-  data shapes in CONTRACTS.md.
+  data shapes in `src/types/`.
 
 The pure-logic group and the UI group barely touch the 3D core group. That's the seam
 two agents work on opposite sides of. See MILESTONES.md for the actual lane assignment.
@@ -164,7 +164,7 @@ Fixed in M0. Don't drift from these.
 - **Yaw:** rotation about +Y. 0 faces −Z; positive yaw turns left (counter-clockwise seen
   from above), matching Three.js `rotation.y`. Forward vector = `(−sin yaw, 0, −cos yaw)`.
 - **Pitch:** positive looks up. Camera rotation order is `'YXZ'` (yaw, then pitch).
-- **Positions in logic** are plain `{ x, y, z }` objects (CONTRACTS.md shapes); Three.js
+- **Positions in logic** are plain `{ x, y, z }` objects (`Vec3` in `src/types/common.ts`); Three.js
   vectors stay on the 3D side. Ground is y = 0.
 - **The player's `pos` is the feet**, centre of a vertical cylinder (radius / height in
   `config/feel.js` → body). Eye = feet + `eye` (smoothed between stance heights).

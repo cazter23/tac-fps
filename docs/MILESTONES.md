@@ -76,5 +76,5 @@ which will arrive with tag projection. Gadget use and perk consumers remain plan
 
 Claude Code owns the whole repo (3D core, DOM UI, headless logic, audio, config and docs).
 Codex is no longer part of the project, so there are no lanes: every task is a full feature
-slice. Validate game feel in a playtest. Coordinate changes to `src/config/` and [Contracts](CONTRACTS.md) by flagging them in the commit
+slice. Validate game feel in a playtest. Coordinate changes to `src/config/` and [src/types/](../src/types/index.ts) by flagging them in the commit
 message. Keep commits small.

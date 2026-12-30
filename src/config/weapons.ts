@@ -1,6 +1,6 @@
 import type { WeaponDef } from '../types/index.ts';
 
-// Weapon defs, keyed by id. Shape: CONTRACTS.md → "Weapon def".
+// Weapon defs, keyed by id. Shape: src/types/progression.ts → WeaponDef.
 // Numbers are first-pass feel values; tune by playing.
 //
 // Recoil model (weapons/recoil.js): every shot kicks the view up (and a little sideways).

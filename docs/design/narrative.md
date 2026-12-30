@@ -87,5 +87,5 @@ Proxy's lab techs running for alarms are planned. Names of recurring power playe
 specific connections, and tier-three branches are open for authoring. Lullaby's
 preview capture condition awaits a live equivalent under the v1 restraint rules.
 
-See [Mission narrative fields](../CONTRACTS.md#planned-mission-fields),
+See [MissionData types](../../src/types/mission.ts),
 [the operator's desk](hub.md), and [faction content tiers](setting-and-factions.md#content-tiers).

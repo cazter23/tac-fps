@@ -96,5 +96,5 @@ Wall and door muffling, concrete echoes, and local masking are planned. A live
 civilian cowers when scared. Residential sound between floors and Proxy's
 fleeing lab techs are authored targets for future systems.
 
-See [Map data](../CONTRACTS.md#map-draft--added-in-m1-claude-lane-will-grow-doorszonesspawn-points)
+See [MapData and MapGraph types](../../src/types/world.ts)
 and [sample missions](narrative.md#sample-missions).

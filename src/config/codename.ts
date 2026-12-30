@@ -1,8 +1,4 @@
-import type { AlertLevel, CareerStats } from '../types/index.ts';
-
-type CareerCounterKey = {
-  [K in keyof CareerStats]: CareerStats[K] extends number ? K : never;
-}[keyof CareerStats];
+import type { AlertLevel, CareerCounterKey, CareerStats } from '../types/index.ts';
 
 interface CodenameTitle {
   id: string;

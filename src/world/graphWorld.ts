@@ -1,4 +1,4 @@
-// MapGraph (CONTRACTS.md → "MapGraph") → the same box world the legacy Map builder makes, so
+// MapGraph (src/types/world.ts) → the same box world the legacy Map builder makes, so
 // collision, raycasts, doors, navigation and the view need no special case. PURE LOGIC.
 //
 // What gets built, per floor:
@@ -17,13 +17,12 @@
 import { feel } from '../config/feel.ts';
 import { worldBuild } from '../config/worldBuild.ts';
 import { deriveWalls } from '../mapgraph/derive.ts';
-import { containsPoint, stairGeometry } from '../mapgraph/geometry.ts';
+import { containsPoint, stairGeometry, type StairGeometry } from '../mapgraph/geometry.ts';
 import { validateMap } from '../mapgraph/validateMap.ts';
 import type { Box, BoxKind, Footprint, Vec3, XZ } from '../types/common.ts';
 import type {
   Axis,
   DerivedPortal,
-  DerivedWallSegment,
   DoorDef,
   MapGraph,
   MapGraphRoom,
@@ -32,23 +31,6 @@ import type {
 } from '../types/world.ts';
 
 export type WorldBuildTuning = typeof worldBuild;
-
-interface StairShape {
-  axis: Axis;
-  from: number;
-  to: number;
-  centre: number;
-  width: number;
-  up: number;
-  run: number;
-  rise: number;
-  lowerY: number;
-  upperY: number;
-  steps: number;
-  riser: number;
-  tread: number;
-  pitchDegrees: number;
-}
 
 interface CornerAccum {
   x: number;
@@ -119,7 +101,7 @@ const edgesOf = (footprints: Footprint[]): { xs: number[]; zs: number[] } => ({
 });
 
 // A stair's footprint pieces in world X/Z: along-run distances d0..d1 from the lower landing.
-function runRect(shape: StairShape, lower: Vec3, d0: number, d1: number): Footprint {
+function runRect(shape: StairGeometry, lower: Vec3, d0: number, d1: number): Footprint {
   const a = lower[shape.axis] + shape.up * d0;
   const b = lower[shape.axis] + shape.up * d1;
   const lo = Math.min(a, b);
@@ -130,7 +112,7 @@ function runRect(shape: StairShape, lower: Vec3, d0: number, d1: number): Footpr
 }
 
 export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worldBuild): WorldData {
-  const { errors } = validateMap(graph) as { errors: string[] };
+  const { errors } = validateMap(graph);
   if (errors.length) throw new Error(`MapGraph "${graph?.id}" cannot be built: ${errors.slice(0, 3).join('; ')}`);
 
   const floors = [...graph.floors].sort((a, b) => a.y - b.y).map(({ floor, y }) => ({ floor, y }));
@@ -164,7 +146,7 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
   const openings = new Map<number, Footprint[]>(floors.map(({ floor }) => [floor, []]));   // floor -> rects cut out of its slab
   for (const connection of graph.connections) {
     if (connection.kind !== 'stairs') continue;
-    const shape = stairGeometry(connection) as StairShape;
+    const shape = stairGeometry(connection)!;
     const lower = connection.lower.position;
     const upper = connection.upper.position;
     const upperRoom = roomById.get(connection.upper.roomId)!;
@@ -197,7 +179,7 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
 
   // A panel standing on the floor along each edge of the shaft except the head (where you walk
   // in). An edge with no room for a body between it and the room's wall needs none.
-  function railingBoxes(shape: StairShape, shaft: Footprint, room: MapGraphRoom, y: number): Box[] {
+  function railingBoxes(shape: StairGeometry, shaft: Footprint, room: MapGraphRoom, y: number): Box[] {
     const { height, thickness: w } = tuning.railing;
     const body = 2 * feel.body.radius;
     const along: Axis = shape.axis;                       // the run's axis
@@ -268,7 +250,7 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
   }
 
   // --- walls -------------------------------------------------------------------------------
-  const { segments, portals } = deriveWalls(graph) as { segments: DerivedWallSegment[]; portals: DerivedPortal[] };
+  const { segments, portals } = deriveWalls(graph);
   const corners = new Map<string, CornerAccum>();   // "floor:x:z" -> what ends there
   for (const s of segments) {
     const kind: BoxKind = s.roomIds.length === 2 && s.roomIds.every((id) => isInterior(roomById.get(id)!)) ? 'interior' : 'wall';

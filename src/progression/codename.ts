@@ -1,9 +1,5 @@
 import { codenameRules as rules, startingCareer } from '../config/codename.ts';
-import type { CareerStats, DebriefResult } from '../types/index.ts';
-
-type CareerCounterKey = {
-  [K in keyof CareerStats]: CareerStats[K] extends number ? K : never;
-}[keyof CareerStats];
+import type { CareerCounterKey, CareerStats, DebriefResult } from '../types/index.ts';
 
 const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
 

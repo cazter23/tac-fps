@@ -1,4 +1,4 @@
-// Turns shots and reloads into SoundEvents on the event bus (CONTRACTS.md → SoundEvent).
+// Turns shots and reloads into SoundEvents on the event bus (src/types/events.ts → SoundEvent).
 // PURE LOGIC. Loudness comes from config/audio.js (the effective hearing radius, metres).
 // Footsteps live in player/footsteps.js and doors in world/door.js; all announce the same way.
 //

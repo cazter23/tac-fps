@@ -1,4 +1,5 @@
 export type * from './common.ts';
+export type * from './audio.ts';
 export type * from './world.ts';
 export type * from './mission.ts';
 export type * from './player.ts';

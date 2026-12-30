@@ -10,8 +10,8 @@ handoff is how it learns what you did. Do every step.
 
 ## 1. Verify
 
-- Before each commit: `npm test` (fast tier) must pass. Before integrating into main:
-  `npm run test:full` and `npm run build`, once (see `integrate-branch`).
+- Before each commit: `npm run typecheck` and `npm test` (fast tier) must pass. Before integrating into main:
+  `npm run typecheck`, `npm run test:full`, and `npm run build`, once (see `integrate-branch`).
 - Never weaken or delete a test to get there. If something is genuinely blocked, report it
   clearly in your final summary.
 
@@ -23,8 +23,8 @@ handoff is how it learns what you did. Do every step.
 ## 2. Commit
 
 - Commit only your task's files, in small commits with clear messages.
-- If you changed a **shared file** (`src/config/*`, `docs/CONTRACTS.md`, `AGENTS.md`,
-  `CLAUDE.md`), say so in the commit message, e.g. `(shared config and contracts)`.
+- If you changed a **shared file** (`src/config/*`, `src/types/*`, `AGENTS.md`,
+  `CLAUDE.md`), say so in the commit message, e.g. `(shared config and types)`.
 
 ## 3. Refresh stale docs
 
@@ -32,8 +32,8 @@ handoff is how it learns what you did. Do every step.
   `setting-and-factions.md`). If your work changed
   what's built, update the factual status there. Don't change design intent; that's for the
   owner and director.
-- If you implemented a shape marked **planned** in `docs/CONTRACTS.md`, remove the label and
-  make the doc match the code.
+- If you implemented an event marked `// Planned` in `src/types/events.ts`, remove the
+  comment so `tests/gameEvents.test.js` validates the live emitter.
 
 ## 4. Tell the owner
 

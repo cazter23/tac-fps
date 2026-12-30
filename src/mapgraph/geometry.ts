@@ -54,7 +54,7 @@ export interface StairGeometry {
 }
 
 // MapGraph coordinates are in metres. Room and prop footprints use world X/Z bounds.
-// See docs/CONTRACTS.md for the authored format and coordinate conventions.
+// See src/types/world.ts for the authored format and docs/ARCHITECTURE.md for coordinate conventions.
 export function isFootprint(value: unknown): value is Footprint {
   const footprint = value as Footprint;
   return value != null

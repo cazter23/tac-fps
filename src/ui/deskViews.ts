@@ -54,7 +54,7 @@ export function factionMap(state: ProgressionState, missions: Record<string, Mis
 export function handlerPhone(state: ProgressionState, onBack: () => void): HTMLElement {
   const latest = state.contractHistory.at(-1);
   const notes: string[] = [];
-  if (latest?.newTier) notes.push(desk.handler.tier.replace('{tier}', latest.newTier as unknown as string));
+  if (latest?.newTier) notes.push(desk.handler.tier.replace('{tier}', String(latest.newTier)));
   if (latest) notes.push(desk.handler[latest.outcome]);
   const strongest = factionTrust.factions.reduce((best, id) =>
     state.factionTrust[id] > state.factionTrust[best] ? id : best,

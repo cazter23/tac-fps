@@ -30,5 +30,5 @@ lets players audition the cues. The HTML HUD demo has a green tint and grain
 toggle. Live NVG gear and effects, satellite-style map
 capture, and illustrated hub variants are planned.
 
-See [assets and licensing](../ASSETS.md), [SoundEvent](../CONTRACTS.md#soundevent--hearers),
+See [assets and licensing](../ASSETS.md), [SoundEvent](../../src/types/events.ts),
 and [the operator's desk](hub.md).

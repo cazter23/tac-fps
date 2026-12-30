@@ -5,7 +5,7 @@ import { countGadgets, validateLoadout } from '../progression/loadoutRules.ts';
 import type { OperationEntry } from '../progression/unlocks.ts';
 import { unmetOperationRequirements } from '../progression/unlocks.ts';
 import type {
-  FactionId,
+  GearDef,
   Loadout,
   MissionData,
   MissionOutcome,
@@ -14,19 +14,6 @@ import type {
   WeaponDef,
 } from '../types/index.ts';
 import { actions, button, details, element, screen } from './dom.ts';
-
-interface GearDef {
-  name: string;
-  description: string;
-  cost: number;
-  tier: number;
-  loadoutCost: number;
-  kind: 'consumable' | 'permanent' | 'exotic';
-  restockCost?: number;
-  operationRequirements?: OperationRequirements;
-  faction?: FactionId;
-  minimumTrust?: number;
-}
 
 interface GearRow {
   id: string;

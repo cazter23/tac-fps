@@ -101,10 +101,11 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
     objectiveEvents.add(completeOn.event);
     if (failOn) objectiveEvents.add(failOn.event);
   }
-  const subscriptions: Array<() => void> = [...objectiveEvents].map(name => events.on(name, (payload: Record<string, unknown>) => {
-    objectives.handleEvent(name, payload);
-    if (name === 'entity-died' && (payload.kind === 'player' || payload.kind === 'hostage')) {
-      death ??= payload as unknown as DeathPayload;
+  const subscriptions: Array<() => void> = [...objectiveEvents].map(name => events.on(name, (payload: unknown) => {
+    const data = (payload ?? {}) as Record<string, unknown>;
+    objectives.handleEvent(name, data);
+    if (name === 'entity-died' && (data.kind === 'player' || data.kind === 'hostage')) {
+      death ??= { kind: data.kind };
     }
   }));
   // Handler radio: one-way lines from mission data telling the player what the compound is

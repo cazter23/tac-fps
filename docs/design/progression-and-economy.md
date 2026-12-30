@@ -104,7 +104,5 @@ career changes alongside each settlement. Distinct clears still award gear and
 perks through their configured milestones. The faction tradecraft catalog and
 per-mission perk slots remain planned.
 
-See [ProgressionState](../CONTRACTS.md#progressionstate-the-saved-profile),
-[Contract](../CONTRACTS.md#contract),
-[IntelPackage](../CONTRACTS.md#intelpackage), and
+See [ProgressionState, ContractOffer, and IntelPackage](../../src/types/progression.ts), and
 [the faction rules](setting-and-factions.md).

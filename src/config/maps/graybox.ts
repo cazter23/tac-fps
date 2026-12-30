@@ -1,7 +1,7 @@
 import type { MapData, Opening } from '../../types/index.ts';
 
 // M1 gray box: a walled compound with three box buildings, doorways, a window to vault
-// through, and low cover outside. Map shape: CONTRACTS.md → "Map". −Z is "north".
+// through, and low cover outside. Map shape: src/types/world.ts → MapData. −Z is "north".
 const door = (at: number, width = 1.0): Opening => ({ at, width, height: 2.1 });
 // 1.3 m tall opening: too short to stand through, tall enough to vault crouched (1.15 m).
 const window_ = (at: number, width = 1.2): Opening => ({ at, width, sill: 0.9, height: 2.2 });

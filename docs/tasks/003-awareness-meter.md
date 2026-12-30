@@ -18,7 +18,7 @@ This is step 1 of the stealth build order and the foundation for enemy archetype
 
 - `docs/design/stealth.md` (awareness meter, archetypes, armor, awareness arcs, screams, alert dial, current implementation)
 - `docs/design/target-experience.md` (the 30-second scene: this task makes its middle work)
-- `docs/CONTRACTS.md` (HudState, events, Settings)
+- `src/types/` (HudState, events, Settings)
 - `src/enemies/ai/perception.js` (`createReactionTimer`, the seam to replace),
   `src/enemies/ai/stateMachine.js`, `src/config/enemies.js`
 
@@ -65,8 +65,8 @@ One numbered step per commit.
    `sound` event of type `scream` (loudness in config) and flees or cowers per their behaviour.
    Hostages being escorted don't scream. A guard that hears a scream investigates it, **and
    the compound goes Suspicious** (add `scream` as a Suspicious trigger in the alert system and
-   CONTRACTS). Add a scream synth to the audio bank. Once per civilian, not repeatedly.
-7. **Docs:** Update the "Current implementation" section in `docs/design/stealth.md` and `docs/CONTRACTS.md`.
+   `src/types/events.ts`). Add a scream synth to the audio bank. Once per civilian, not repeatedly.
+7. **Docs:** Update the "Current implementation" section in `docs/design/stealth.md` and types in `src/types/`.
 8. **Playtest prep:** use the `playtest-prep` skill. The checklist must cover sneaking up on
    a militia guard from behind and from the side, peeking with lean, getting noticed and
    breaking line of sight before commit, and a civilian scream.

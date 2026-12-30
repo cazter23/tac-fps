@@ -3,11 +3,9 @@ import { audioBank, audioPlayback } from '../config/audioBank.ts';
 import { settingsConfig } from '../config/settings.ts';
 import { weapons } from '../config/weapons.ts';
 import { clamp, dirFromYawPitch, lerp, rightFromYaw } from '../core/math.ts';
-import type { EventMap, Settings, SoundEvent, Vec3, WeaponDef } from '../types/index.ts';
-import type { Rng } from '../types/index.ts';
-import type { CueVariation } from './synth.ts';
+import type { AudioCue, CueVariation, EventMap, EventName, Rng, Settings, SoundEvent, Vec3, WeaponDef } from '../types/index.ts';
 
-export type AudioCue = (typeof audioBank)[keyof typeof audioBank];
+export type { AudioCue };
 
 export interface MixerLevels {
   master: number;
@@ -32,8 +30,9 @@ export function lookupCue(id: string): AudioCue | undefined {
 }
 
 export function varyCue(rng: Rng): CueVariation {
-  return Object.fromEntries(Object.entries(audioPlayback.variation)
-    .map(([key, spread]) => [key, 1 + (rng() * 2 - 1) * spread])) as unknown as CueVariation;
+  const { pitch, gain, duration } = audioPlayback.variation;
+  const jitter = (spread: number): number => 1 + (rng() * 2 - 1) * spread;
+  return { pitch: jitter(pitch), gain: jitter(gain), duration: jitter(duration) };
 }
 
 export function varyOpeningSpeed(variation: CueVariation, openingSpeed: number | undefined): CueVariation {
@@ -99,37 +98,30 @@ function soundCue(event: SoundEvent): PlaybackCue | undefined {
   return undefined;
 }
 
-type EventCueHandler = (payload: Record<string, unknown>) => PlaybackCue | undefined;
+type EventCueMap = {
+  [K in EventName]?: (payload: EventMap[K]) => PlaybackCue | undefined;
+};
 
-const eventCues: Record<string, EventCueHandler> = {
-  'shot-fired': (payload) => {
-    const { weaponId, origin } = payload as unknown as EventMap['shot-fired'];
+const eventCues: EventCueMap = {
+  'shot-fired': ({ weaponId, origin }) => {
     const weapon = Object.hasOwn(weapons, weaponId) ? (weapons as Record<string, WeaponDef>)[weaponId] : undefined;
     const suppressed = weapon?.suppressed || weapon?.noise === 'suppressed-shot';
     const id = suppressed ? 'suppressed-shot' : weaponId === 'pistol-basic' ? 'pistol-shot' : 'rifle-shot';
     return { id, position: origin };
   },
-  sound: (payload) => soundCue(payload as unknown as SoundEvent),
+  sound: (payload) => soundCue(payload),
   'dry-fire': () => ({ id: 'dry-fire' }),
-  'enemy-died': (payload) => {
-    const { enemy } = payload as unknown as EventMap['enemy-died'];
-    return { id: 'body-fall', position: (enemy as { position?: Vec3 } | undefined)?.position };
-  },
-  'civilian-died': (payload) => {
-    const { civilian } = payload as unknown as EventMap['civilian-died'];
-    return { id: 'body-fall', position: (civilian as { position?: Vec3 } | undefined)?.position };
-  },
-  'guard-bark': (payload) => {
-    const { position, intensity } = payload as unknown as EventMap['guard-bark'];
-    return { id: `guard-bark-${intensity}`, position };
-  },
+  'enemy-died': ({ enemy }) => ({ id: 'body-fall', position: enemy?.position }),
+  'civilian-died': ({ civilian }) => ({ id: 'body-fall', position: civilian?.position }),
+  'guard-bark': ({ position, intensity }) => ({ id: `guard-bark-${intensity}`, position }),
 };
 
-export const playbackEvents: string[] = Object.keys(eventCues);
+export const playbackEvents: EventName[] = Object.keys(eventCues) as EventName[];
 
 export function cueForEvent(name: string, payload?: unknown): PlaybackCue | undefined {
   if (!Object.hasOwn(eventCues, name)) return undefined;
-  const cue = (eventCues[name] as EventCueHandler)((payload ?? {}) as Record<string, unknown>);
+  const handler = eventCues[name as EventName] as ((data: unknown) => PlaybackCue | undefined) | undefined;
+  const cue = handler?.(payload ?? {});
   if (cue && lookupCue(cue.id) && (name === 'dry-fire' || isPosition(cue.position))) return cue;
   return undefined;
 }

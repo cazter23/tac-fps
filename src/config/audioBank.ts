@@ -1,65 +1,20 @@
-import type { SoundSurface } from '../types/index.ts';
+import type {
+  AmbienceCue,
+  AudioCue,
+  LoopLayer,
+  LoopNoiseLayer,
+  LoopToneLayer,
+  NoiseFilter,
+  NoiseLayer,
+  PlaybackLayer,
+  SoundSurface,
+  ToneLayer,
+  ToneWave,
+  Wobble,
+} from '../types/index.ts';
 
-type ToneWave = 'sine' | 'triangle' | 'square' | 'sawtooth';
-type NoiseFilter = 'bandpass' | 'highpass' | 'lowpass';
-
-interface ToneLayer {
-  wave: ToneWave;
-  from: number;
-  to: number;
-  duration: number;
-  gain: number;
-  delay: number;
-  attack: number;
-}
-
-interface NoiseLayer {
-  filter: NoiseFilter;
-  frequency: number;
-  duration: number;
-  gain: number;
-  delay: number;
-  q: number;
-  attack: number;
-}
-
-type Layer = ToneLayer | NoiseLayer;
-
-interface Cue {
-  label?: string;
-  layers: Layer[];
-}
-
-interface AudioCue extends Cue {
-  label: string;
-}
-
-interface Wobble {
-  frequency: number;
-  depth: number;
-}
-
-interface LoopToneLayer {
-  wave: ToneWave;
-  frequency: number;
-  gain: number;
-  modulation?: Wobble;
-}
-
-interface LoopNoiseLayer {
-  filter: NoiseFilter;
-  frequency: number;
-  gain: number;
-  q: number;
-  modulation?: Wobble;
-}
-
-type AmbienceLayer = LoopToneLayer | LoopNoiseLayer;
-
-interface AmbienceCue {
-  label?: string;
-  layers: AmbienceLayer[];
-}
+type Layer = PlaybackLayer;
+type AmbienceLayer = LoopLayer;
 
 interface AudioPlayback {
   seed: number;

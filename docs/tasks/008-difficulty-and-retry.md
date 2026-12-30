@@ -40,7 +40,7 @@ Plan mode first (under 20 lines, wait for approval). One commit per numbered ste
    `settleContract` and the contract board accordingly, with tests, and keep save migration
    safe (only one session may bump the profile version; check none is in flight).
 5. Docs: fold the difficulty section into `docs/design/` (progression-and-economy.md and
-   stealth.md), update CONTRACTS.md (Settings, contract retry state), then use `playtest-prep`
+   stealth.md), update `src/types/` (Settings, contract retry state), then use `playtest-prep`
    with a checklist that compares the same mission on Recruit and Elite.
 
 ## Design checks

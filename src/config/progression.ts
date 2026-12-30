@@ -1,4 +1,4 @@
-import type { FactionId, OperationRequirements, ProgressionState } from '../types/index.ts';
+import type { FactionId, GearDef, PerkDef, ProgressionState } from '../types/index.ts';
 import { startingCareer } from './codename.ts';
 
 interface FactionTrustRules {
@@ -19,31 +19,6 @@ interface FactionTrustRules {
   combinedResistance: number;
   extreme: number;
   corporateLoss: number;
-}
-
-type GearKind = 'consumable' | 'permanent' | 'exotic';
-
-interface GearDef {
-  name: string;
-  description: string;
-  cost: number;
-  tier: number;
-  loadoutCost: number;
-  kind: GearKind;
-  restockCost?: number;
-  operationRequirements?: OperationRequirements;
-  faction?: FactionId;
-  minimumTrust?: number;
-}
-
-interface PerkDef {
-  name: string;
-  description: string;
-  cost: number;
-  tier: number;
-  flags?: Record<string, boolean | string>;
-  statMultipliers?: Record<string, Record<string, number>>;
-  operationRequirements?: OperationRequirements;
 }
 
 interface ProgressionConfig {

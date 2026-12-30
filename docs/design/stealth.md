@@ -162,6 +162,6 @@ in its place. A separate 15% non-lethal bonus requires at least one completed
 non-lethal takedown and zero kills outside designated elimination targets.
 A ghost run with zero takedowns earns only its ghost bonus among the stealth awards.
 
-See [Events and stealth data](../CONTRACTS.md#events),
-[DebriefResult](../CONTRACTS.md#debriefresult-what-an-op-produces), and
+See [Events and stealth types](../../src/types/events.ts),
+[DebriefResult](../../src/types/progression.ts), and
 [the target scene](target-experience.md).

@@ -35,5 +35,5 @@ corkboard and safe show handler notes, career history and recent invoices.
 Players return to the desk after debrief. The operations room uses synthesized
 ambience, and the simulated board has its own development profile.
 
-See [Contract](../CONTRACTS.md#contract), [progression and economy](progression-and-economy.md),
+See [ContractOffer](../../src/types/progression.ts), [progression and economy](progression-and-economy.md),
 and [narrative](narrative.md).

@@ -99,7 +99,7 @@ export interface GameOptions {
 
 // options.input: anything with the input interface (core/input.ts); tests pass a scripted one.
 // options.map: Map data to load directly (tests); otherwise config.maps[mapId].
-// options.mission: Mission data (CONTRACTS.md). options.insertionId selects a mission entry.
+// options.mission: MissionData (src/types/mission.ts). options.insertionId selects a mission entry.
 // options.loadout: Validated gear selection. The sandbox defaults to a single weapon.
 export function createGame({
   config = defaultConfig,
@@ -115,8 +115,9 @@ export function createGame({
   const rng = createRng(config.game.seed);
 
   const selectedMap = mission?.mapId ?? mapId;
-  if (!map && !Object.hasOwn(config.maps, selectedMap)) throw new Error('Map cannot be built: ' + selectedMap);
-  const world = buildWorld(map ?? (config.maps as unknown as Record<string, MapData | MapGraph>)[selectedMap], config.worldBuild);
+  const mapRegistry: Record<string, MapData | MapGraph> = config.maps;
+  if (!map && !Object.hasOwn(mapRegistry, selectedMap)) throw new Error('Map cannot be built: ' + selectedMap);
+  const world = buildWorld(map ?? mapRegistry[selectedMap], config.worldBuild);
   const insertion = insertionId === undefined ? mission?.insertionPoints?.[0]
     : mission?.insertionPoints?.find(point => point.id === insertionId);
   if (insertionId !== undefined && !insertion) throw new Error('Unknown insertion: ' + insertionId);
@@ -274,7 +275,7 @@ export function createGame({
       // An enemy on the ground ahead of you, in plain view (nearer if something is in the way).
       // facing 'away' = back turned, unaware; 'player' = looking right at you.
       spawnEnemy({ archetype = 'guard', distance = 8, facing = 'away' }: SpawnEnemyOptions = {}): EnemyRecord | null {
-        const body = (config.enemies as unknown as Record<string, { body: { radius: number; height: number; eye: number } }>)[archetype].body;
+        const body = config.enemies[archetype as 'guard'].body;
         const f = forwardFromYaw(player.yaw);
         for (let d = distance; d >= 2; d -= 0.5) {
           const x = player.pos.x + f.x * d;

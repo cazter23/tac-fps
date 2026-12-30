@@ -1,7 +1,8 @@
 import { desk } from '../config/hub.ts';
+import type { HotspotId } from '../types/index.ts';
 import { button, element } from './dom.ts';
 
-export type HotspotId = keyof typeof desk.destinations;
+export type { HotspotId };
 
 function placeholder(stage: number): string {
   // The room and hotspot layer share the SVG's 16:9 coordinate space.
@@ -106,7 +107,7 @@ export function createDesk(reputation: number, openDestination: (destination: Ho
   art.addEventListener('error', () => { art.hidden = true; });
   art.src = `${import.meta.env.BASE_URL}assets/hub/hub-stage${stage}.png`;
   const room = element('div', { className: 'desk-room' }, fallback, art);
-  room.dataset.stage = stage as unknown as string;
+  room.dataset.stage = String(stage);
   if (import.meta.env.DEV && new URLSearchParams(location.search).get('hubDebug') === '1') {
     room.classList.add('desk-debug');
   }

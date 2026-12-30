@@ -5,7 +5,7 @@ military contractor: take a contract at the operator's desk, scout the compound,
 way in, and clear it under mutual lethality, where one or two hits kill either side.
 Ghost Recon-style recon leads into Ready or Not-style room clearing, in stylized low-poly at night.
 
-Built with [Three.js](https://threejs.org/) and [Vite](https://vitejs.dev/) in plain JavaScript,
+Built with [Three.js](https://threejs.org/) and [Vite](https://vitejs.dev/) in TypeScript,
 with no physics engine (raycasts and simple box and capsule collision). Vibe-coded with
 Claude Code (and Codex earlier on).
 
@@ -71,6 +71,7 @@ between map anchors, **R** restart after death.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server with hot reload |
+| `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
 | `npm run build` | Production build to `dist/` |
 | `npm run preview` | Serve the built `dist/` |
 | `npm test` | Fast test tier (a few seconds) |
@@ -90,12 +91,13 @@ or rendering; feel gets checked by playing. Every tunable number lives in `src/c
 | `src/world/`, `src/mapgraph/` | Collision, navigation, doors, and building maps from room graphs |
 | `src/ui/`, `src/progression/` | HUD, the operator's desk, briefing and debrief, economy and saves |
 | `src/config/` | All tuning: speeds, damage, hearing radii, prices, missions and maps |
+| `src/types/` | Shared TypeScript data contracts across modules |
 | `tests/` | Fast tests; `tests/slow/` holds the heavy simulations |
 
 ### Docs
 
 - [Design overview](docs/DESIGN.md), with links to stealth, gear, maps, progression and the hub
-- [Architecture](docs/ARCHITECTURE.md) and [data contracts](docs/CONTRACTS.md) between modules
+- [Architecture](docs/ARCHITECTURE.md) and [type contracts](src/types/index.ts) between modules
 - [Milestones](docs/MILESTONES.md) for what's done and what's next
 
 ## Credits

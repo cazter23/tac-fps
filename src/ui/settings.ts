@@ -40,7 +40,7 @@ function slider(
   input.addEventListener('input', () => { value.textContent = format(Number(input.value)); });
   input.addEventListener('change', () => {
     const patch = { [name]: Number(input.value) } as Partial<Settings>;
-    input.value = save(patch)[name] as unknown as string;
+    input.value = String(save(patch)[name]);
     value.textContent = format(Number(input.value));
   });
   return element('label', { className: 'settings-field' },

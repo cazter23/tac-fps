@@ -94,5 +94,5 @@ Reload already swaps in the fullest eligible spare and
 retains a partial magazine. Spares come from weapon config today and the graybox
 HUD always shows an exact ammo count. The rig and eyes-slot rules are planned.
 
-See [Loadout and gunsmith contracts](../CONTRACTS.md#loadout) and
+See [Loadout and gunsmith types](../../src/types/progression.ts) and
 [progression and economy](progression-and-economy.md).

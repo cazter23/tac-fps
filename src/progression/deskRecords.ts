@@ -92,7 +92,13 @@ export function recordSettlement(
     style: runStyle(result),
     civiliansKilled: result.civiliansKilled ?? 0,
     newTier: profile.tierUnlocked > previousTier ? profile.tierUnlocked : null,
-    invoice: Object.fromEntries(invoiceFields.map(key => [key, invoice[key]])) as unknown as ContractInvoiceSummary,
+    invoice: {
+      deposit: invoice.deposit,
+      balanceDue: invoice.balanceDue,
+      total: invoice.total,
+      intelCost: invoice.intelCost,
+      net: invoice.net,
+    },
   };
   return { ...profile, contractHistory: [...(profile.contractHistory ?? []), row] };
 }

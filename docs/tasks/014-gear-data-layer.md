@@ -18,7 +18,7 @@ written down in MILESTONES before this task ends.
 `docs/design/gear-and-operator.md`, `docs/design/progression-and-economy.md` (the perk rule, faction
 perks, failure cost, consumables), `docs/MILESTONES.md` (M8/M9 notes: gadget slots move to the
 rig, armor replaces the two-hit margin rather than stacking, perks re-homed into faction
-catalogs, the perk rule), `docs/CONTRACTS.md` (Loadout and its planned operator equipment and
+catalogs, the perk rule), `src/types/progression.ts` (Loadout and its planned operator equipment and
 attachments section), `src/progression/`, `src/config/progression.js`, `src/config/loadout.js`,
 `src/config/weapons.js`, `src/ui/loadout.js` and the desk hub's locker (task 012).
 
@@ -46,13 +46,13 @@ Plan mode first (under 25 lines, wait for approval). One commit per step.
    forbidden stat targets.
 5. **Armor and medical kits** as consumables with the decision-log rule written into the data:
    they replace the player's two-hit margin rather than stacking on it (for example, armor means
-   the second hit is absorbed, not that you survive four). Document the exact rule in CONTRACTS.md
+   the second hit is absorbed, not that you survive four). Document the exact rule in `src/types/progression.ts`
    for the follow-up.
 6. **The hooks for the 3D follow-up:** extend the Loadout contract with the planned
    `operatorGear`, `attachments` and `perks`, and add one pure function that turns a validated
    loadout into the runtime player profile the game will use (footstep loudness multiplier,
    magazine count, gadget slots, NVG type, HUD flags from the eyes slot, armor charges, effective
-   weapon profiles). Mark each field in CONTRACTS.md as **planned: wired by the gear-effects task**.
+   weapon profiles). Mark each field in `src/types/progression.ts` as **planned: wired by the gear-effects task**.
 7. **Docs:** in MILESTONES, add the follow-up task "Gear effects in-game": consume the runtime
    profile in the 3D game (footsteps, armor in the damage path, NVG visuals, HUD gating, attachment
    noise and the weapon-noise refactor noted from the philosophy review). Profile migration: check

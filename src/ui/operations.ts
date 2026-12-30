@@ -1,4 +1,3 @@
-import type { AudioListenerPose } from '../audio/audioPlayer.ts';
 import { createAudio } from '../audio/audioPlayer.ts';
 import { contractPool, grayboxOffer, operationsSeeds } from '../config/contracts.ts';
 import { intelPackages } from '../config/intel.ts';
@@ -23,7 +22,7 @@ export function mountOperations(root: HTMLElement): void {
   const gameUrl = new URL('../../index.html', window.location.href);
   const intelKinds = Object.keys(intelPackages);
 
-  const audio = createAudio(createEventBus(), () => undefined as unknown as AudioListenerPose, { getSettings });
+  const audio = createAudio(createEventBus(), () => undefined, { getSettings });
   audio.setAmbience({ hub: true });
   const listeners = new AbortController();
   let frame: number | undefined;

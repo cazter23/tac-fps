@@ -6,15 +6,19 @@ import test from 'node:test';
 import { EVENTS } from '../src/game/events.ts';
 import { makeHeadlessGame, testMap } from './helpers/headlessGame.js';
 
-test('source emitters match the live events in the documented contract', () => {
-  const contracts = readFileSync(new URL('../docs/CONTRACTS.md', import.meta.url), 'utf8');
-  const section = contracts.split('## Events')[1].split('## Mission')[0];
-  const rows = [...section.matchAll(/^\| \x60([a-z-]+)\x60 \| (.*)$/gm)];
-  const documented = rows.map(([, name]) => name);
-  const live = rows.filter(([, , details]) => !details.includes('| Planned')).map(([, name]) => name);
+test('source emitters match EVENTS and the live entries in src/types/events.ts', () => {
+  const eventTypes = readFileSync(new URL('../src/types/events.ts', import.meta.url), 'utf8');
+  const mapBlock = eventTypes.match(/export interface EventMap \{([\s\S]*?)\r?\n\}/);
+  assert.ok(mapBlock, 'Could not find EventMap interface in src/types/events.ts');
+  const rows = [...mapBlock[1].matchAll(/^\s+(?:'([a-z-]+)'|([a-z-]+)):\s+([^\r\n]+)$/gm)];
+  const declared = rows.map(([, quoted, bare]) => quoted ?? bare);
+  const live = rows
+    .filter(([, , , details]) => !details.includes('// Planned'))
+    .map(([, quoted, bare]) => quoted ?? bare);
+
   const root = fileURLToPath(new URL('../src/', import.meta.url));
   const sources = readdirSync(root, { recursive: true }).filter(
-    path => (path.endsWith('.js') || path.endsWith('.ts')) && !path.startsWith('types/') && !path.startsWith('types\\'),
+    path => path.endsWith('.ts') && !path.startsWith('types/') && !path.startsWith('types\\'),
   );
   const emitted = new Set();
   for (const path of sources) {
@@ -25,7 +29,7 @@ test('source emitters match the live events in the documented contract', () => {
       emitted.add(literal[1]);
     }
   }
-  assert.deepEqual(Object.values(EVENTS).sort(), documented.sort());
+  assert.deepEqual(Object.values(EVENTS).sort(), declared.sort());
   assert.deepEqual([...emitted].sort(), live.sort());
 });
 

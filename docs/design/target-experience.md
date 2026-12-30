@@ -45,5 +45,5 @@ Discrete magazines and crouch already work. Rig capacity and gear-gated exact
 ammo are planned. The live graybox uses the shared HUD for exact ammo,
 objectives, extraction distance and compound alert.
 
-See [TagState](../CONTRACTS.md#tagstate), [stealth](stealth.md),
+See [TagState](../../src/types/mission.ts), [stealth](stealth.md),
 [gear](gear-and-operator.md), and [maps](maps.md).

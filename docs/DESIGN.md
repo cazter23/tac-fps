@@ -38,7 +38,7 @@ night favored for later operations.
 
 ## Controls
 
-Current defaults from [config/controls.js](../src/config/controls.js).
+Current defaults from [config/controls.ts](../src/config/controls.ts).
 
 | Input | Action |
 | --- | --- |
@@ -81,5 +81,5 @@ analog door movement that stops on release. Gadget quick-use will use number key
 | [Art and audio](design/art-and-audio.md) | Geometry, lighting, briefing imagery, hub art, and synthesized sound |
 | [Target experience](design/target-experience.md) | The thirty-second scene and its six acceptance gaps |
 
-See [Architecture](ARCHITECTURE.md), [Contracts](CONTRACTS.md), and [Milestones](MILESTONES.md)
+See [Architecture](ARCHITECTURE.md), [Type contracts](../src/types/index.ts), and [Milestones](MILESTONES.md)
 for implementation, data, and build order.

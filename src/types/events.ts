@@ -46,8 +46,8 @@ export interface EventMap {
   sound: SoundEvent;
   'entity-died': { entity: string; kind: EntityKind; source?: string };
   'entity-reached': { entity: string; zone: string };
-  'entity-captured': { entity: string };
-  'intel-extracted': { entity: string; zone: string };
+  'entity-captured': { entity: string }; // Planned
+  'intel-extracted': { entity: string; zone: string }; // Planned
   'shot-fired': { weaponId: string; origin: Vec3; dir: Vec3; ammo: number };
   'shot-resolved': { weaponId: string; origin: Vec3; dir: Vec3; hit: ShotCastHit | null };
   'shot-hit': ShotHitPayload;
@@ -74,16 +74,16 @@ export interface EventMap {
   'tag-placed': TagState;
   'phase-changed': { from: MissionPhase; to: MissionPhase; outcome?: MissionOutcome; reason?: DeathReason };
   'mission-ended': { outcome: MissionOutcome };
-  'guard-bark': { position: Vec3; intensity: BarkIntensity };
-  'body-found': { entity: string; foundBy: string };
-  'checkin-missed': { entity: string };
+  'guard-bark': { position: Vec3; intensity: BarkIntensity }; // Planned
+  'body-found': { entity: string; foundBy: string }; // Planned
+  'checkin-missed': { entity: string }; // Planned
   'investigation-ended': { entity: string; foundCause: boolean; position?: Vec3 };
   'player-sight-lost': { entity: string; position?: Vec3 };
   'unsuppressed-shot-reacted': { entity: string; position?: Vec3 };
   'callin-started': { entity: string };
   'callin-interrupted': { entity: string };
   'callin-completed': { entity: string; position?: Vec3 };
-  takedown: { entity: string; lethal: boolean };
+  takedown: { entity: string; lethal: boolean }; // Planned
   'alert-changed': { level: AlertLevel; previous: AlertLevel; cause: string; position?: Vec3 };
   'alert-cause-updated': { cause: string; position: Vec3 };
   'consequence-warning': { kind: ConsequenceKind; target?: string };
@@ -97,9 +97,9 @@ export type EventListener<K extends EventName = EventName> = (payload: EventMap[
 export interface EventBus {
   clear(): void;
   on<K extends EventName>(name: K, fn: EventListener<K>): () => void;
-  on(name: string, fn: (payload: any) => void): () => void;
+  on(name: string, fn: (payload: unknown) => void): () => void;
   off<K extends EventName>(name: K, fn: EventListener<K>): void;
-  off(name: string, fn: (payload: any) => void): void;
+  off(name: string, fn: (payload: unknown) => void): void;
   emit<K extends EventName>(name: K, payload: EventMap[K]): void;
   emit(name: string, payload?: unknown): void;
 }

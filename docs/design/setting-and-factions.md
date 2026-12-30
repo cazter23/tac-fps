@@ -77,4 +77,4 @@ Its simulated debrief applies faction consequences to the saved profile.
 
 See [Progression and economy](progression-and-economy.md),
 [narrative and sample missions](narrative.md), and
-[the Contract shape](../CONTRACTS.md#contract).
+[the ContractOffer type](../../src/types/progression.ts).

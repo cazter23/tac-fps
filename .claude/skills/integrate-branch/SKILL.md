@@ -23,11 +23,11 @@ that. Follow these steps exactly and in order.
 1. **Commit your own work** on your task branch. `git status` must be clean except for
    files you deliberately leave out.
 2. **Bring main into your branch:** `git merge main` (from your own worktree, on your branch).
-   - Conflicts in `docs/CONTRACTS.md` or the shared notes in `AGENTS.md` /
+   - Conflicts in `src/types/*` or the shared notes in `AGENTS.md` /
      `CLAUDE.md` are normal when sessions run in parallel: keep both sides' content.
    - A conflict in source code means two sessions touched the same thing. Resolve it so that
      both behaviours survive. If you can't tell what the other side intended, stop and ask.
-3. **Verify the merged result, once:** `npm run test:full` and `npm run build`. Both must pass. Never weaken or
+3. **Verify the merged result, once:** `npm run typecheck`, `npm run test:full`, and `npm run build`. All must pass. Never weaken or
    delete a test to make the merge pass.
 4. **Fast-forward main inside the main folder.** The main folder
    (`C:\Users\User\Projects\tac-fps`) normally holds `main`, so update it in place and

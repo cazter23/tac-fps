@@ -2,14 +2,17 @@ import { ambienceBank, audioBank, audioPlayback } from '../config/audioBank.ts';
 import { audioDemo } from '../config/audioDemo.ts';
 import { dirFromYawPitch } from '../core/math.ts';
 import { createEventBus } from '../game/events.ts';
-import type { AmbientEmitter } from '../types/index.ts';
+import type { AmbienceCue, AmbientEmitter, AudioCue } from '../types/index.ts';
 import { getSettings } from '../settings/settings.ts';
 import { createAudio } from './audioPlayer.ts';
+
+const ambienceCues: Record<string, AmbienceCue> = ambienceBank;
+const oneShotCues: Record<string, AudioCue> = audioBank;
 
 const { bounds, cuePosition, earHeight, emitters, facingLength, floor, heading, markerRadius } = audioDemo;
 const pose = { x: 0, y: earHeight, z: 0, yaw: 0, pitch: 0, roll: 0, floor };
 const audio = createAudio(createEventBus(), () => pose, { getSettings });
-const map = document.querySelector('#map') as unknown as SVGSVGElement;
+const map = document.querySelector<SVGSVGElement>('#map')!;
 const unlockButton = document.querySelector('#unlock') as HTMLElement;
 const status = document.querySelector('#audio-status') as HTMLElement;
 const lastCue = document.querySelector('#last-cue') as HTMLElement;
@@ -17,9 +20,9 @@ const listenerControls = document.querySelector('#listener-controls') as HTMLEle
 const cues = document.querySelector('#cues') as HTMLElement;
 const hub = document.querySelector('#hub') as HTMLInputElement;
 
-function svg(tag: string, attributes: Record<string, string | number>, parent: Element = map as unknown as Element): SVGElement {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag) as SVGElement;
-  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value as string);
+function svg(tag: string, attributes: Record<string, string | number>, parent: Element = map): SVGElement {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
   parent.append(node);
   return node;
 }
@@ -35,7 +38,7 @@ svg('line', { x1: bounds.min, x2: bounds.max, y1: 0, y2: 0, class: 'axes' });
 svg('line', { x1: 0, x2: 0, y1: bounds.min, y2: bounds.max, class: 'axes' });
 const emitterControls = document.querySelector('#emitters') as HTMLElement;
 const mapEmitters = emitters.map(emitter => {
-  const name = (ambienceBank as unknown as Record<string, { label?: string }>)[emitter.kind]!.label as string;
+  const name = ambienceCues[emitter.kind]!.label!;
   const input = document.createElement('input');
   input.type = 'checkbox';
   const label = document.createElement('label');
@@ -63,8 +66,8 @@ const facing = svg('line', {}, listener);
 function showPose(): void {
   const forward = dirFromYawPitch(pose.yaw, pose.pitch);
   listener.setAttribute('transform', `translate(${pose.x} ${pose.z})`);
-  facing.setAttribute('x2', (forward.x * facingLength) as unknown as string);
-  facing.setAttribute('y2', (forward.z * facingLength) as unknown as string);
+  facing.setAttribute('x2', String(forward.x * facingLength));
+  facing.setAttribute('y2', String(forward.z * facingLength));
 }
 
 interface SliderLimits {
@@ -119,14 +122,14 @@ async function enableAudio(): Promise<boolean> {
 
 unlockButton.addEventListener('click', enableAudio);
 
-for (const [id, cue] of Object.entries(audioBank)) {
+for (const [id, cue] of Object.entries(oneShotCues)) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = (cue as { label: string }).label;
+  button.textContent = cue.label;
   button.addEventListener('click', async () => {
     if (!await enableAudio()) return;
     const position = id === 'dry-fire' ? undefined : cuePosition;
-    if (audio.play(id, { position, openingSpeed })) lastCue.textContent = `Played ${(cue as { label: string }).label}`;
+    if (audio.play(id, { position, openingSpeed })) lastCue.textContent = `Played ${cue.label}`;
   });
   cues.append(button);
 }

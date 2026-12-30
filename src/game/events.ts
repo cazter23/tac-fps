@@ -52,24 +52,25 @@ export const EVENTS = {
 } as const satisfies Record<string, EventName>;
 
 export function createEventBus(): EventBus {
-  const listeners = new Map<string, Set<(payload: any) => void>>();
+  const listeners = new Map<string, Set<(payload: unknown) => void>>();
   return {
     clear(): void {
       listeners.clear();
     },
-    on<K extends EventName>(name: K | string, fn: ((payload: EventMap[K]) => void) | ((payload: any) => void)): () => void {
+    on<K extends EventName>(name: K | string, fn: ((payload: EventMap[K]) => void) | ((payload: unknown) => void)): () => void {
       let set = listeners.get(name);
       if (!set) {
         set = new Set();
         listeners.set(name, set);
       }
-      set.add(fn as (payload: any) => void);
+      const wrapped = fn as (payload: unknown) => void;
+      set.add(wrapped);
       return () => {
-        listeners.get(name)?.delete(fn as (payload: any) => void);
+        listeners.get(name)?.delete(wrapped);
       };
     },
-    off<K extends EventName>(name: K | string, fn: ((payload: EventMap[K]) => void) | ((payload: any) => void)): void {
-      listeners.get(name)?.delete(fn as (payload: any) => void);
+    off<K extends EventName>(name: K | string, fn: ((payload: EventMap[K]) => void) | ((payload: unknown) => void)): void {
+      listeners.get(name)?.delete(fn as (payload: unknown) => void);
     },
     emit<K extends EventName>(name: K | string, payload?: EventMap[K] | unknown): void {
       const set = listeners.get(name);

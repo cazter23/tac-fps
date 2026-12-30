@@ -16,7 +16,7 @@ interface AudioConfig {
   slowWalkFootstepScale: number;
 }
 
-// Sound loudness = effective hearing radius in metres, per SoundEvent.type (CONTRACTS.md).
+// Sound loudness = effective hearing radius in metres, per SoundEvent.type (src/types/events.ts).
 // Tuning these IS tuning the stealth game. An unsuppressed shot carries well beyond a guard's
 // sight (config/enemies.js → vision.range), so a long-range kill is still answered; a suppressed
 // one stays local. The rest keep the ordering shot > kick > suppressed > step > door > reload.

@@ -1,58 +1,30 @@
 import { audioPlayback } from '../config/audioBank.ts';
 import { createRng } from '../core/math.ts';
+import type {
+  CueVariation,
+  LoopLayer,
+  LoopNoiseLayer,
+  LoopToneLayer,
+  NoiseFilter,
+  NoiseLayer,
+  PlaybackLayer,
+  ToneLayer,
+  ToneWave,
+  Wobble,
+} from '../types/index.ts';
 
-export type ToneWave = 'sine' | 'triangle' | 'square' | 'sawtooth';
-export type NoiseFilter = 'bandpass' | 'highpass' | 'lowpass';
-
-export interface ToneLayer {
-  wave: ToneWave;
-  from: number;
-  to: number;
-  duration: number;
-  gain: number;
-  delay: number;
-  attack: number;
-}
-
-export interface NoiseLayer {
-  filter: NoiseFilter;
-  frequency: number;
-  duration: number;
-  gain: number;
-  delay: number;
-  q: number;
-  attack: number;
-}
-
-export type PlaybackLayer = ToneLayer | NoiseLayer;
-
-export interface Wobble {
-  frequency: number;
-  depth: number;
-}
-
-export interface LoopToneLayer {
-  wave: ToneWave;
-  frequency: number;
-  gain: number;
-  modulation?: Wobble;
-}
-
-export interface LoopNoiseLayer {
-  filter: NoiseFilter;
-  frequency: number;
-  gain: number;
-  q: number;
-  modulation?: Wobble;
-}
-
-export type LoopLayer = LoopToneLayer | LoopNoiseLayer;
-
-export interface CueVariation {
-  pitch: number;
-  gain: number;
-  duration: number;
-}
+export type {
+  CueVariation,
+  LoopLayer,
+  LoopNoiseLayer,
+  LoopToneLayer,
+  NoiseFilter,
+  NoiseLayer,
+  PlaybackLayer,
+  ToneLayer,
+  ToneWave,
+  Wobble,
+};
 
 export interface Synth {
   play(layers: PlaybackLayer[], variation: CueVariation, output: AudioNode, onEnd: () => void): () => void;

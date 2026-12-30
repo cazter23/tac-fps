@@ -1,7 +1,6 @@
-import type { ContractStyle, FactionId, MissionOutcome } from '../types/index.ts';
+import type { ContractStyle, FactionId, HotspotId, MissionOutcome } from '../types/index.ts';
 import { progression } from './progression.ts';
 
-type HotspotId = 'laptop' | 'locker' | 'map' | 'phone' | 'corkboard' | 'safe';
 type HotspotBounds = [number, number, number, number];
 
 interface DeskConfig {

@@ -1,8 +1,10 @@
 import { ambienceBank, audioPlayback } from '../config/audioBank.ts';
 import { clamp } from '../core/math.ts';
-import type { AmbientEmitter, Footprint, Vec3 } from '../types/index.ts';
+import type { AmbienceCue, AmbientEmitter, Footprint, Vec3 } from '../types/index.ts';
 import { isPosition } from './audioLogic.ts';
-import type { LoopLayer, Synth } from './synth.ts';
+import type { Synth } from './synth.ts';
+
+const ambienceCues: Record<string, AmbienceCue> = ambienceBank;
 
 export interface SelectedAmbienceEmitter {
   id: string;
@@ -125,7 +127,7 @@ export function createAmbience(
       gain.connect(panner || output);
       const loop: AmbienceLoop = { key: JSON.stringify(emitter), emitter, gain, lastGain: 0, stop: () => undefined };
       loop.stop = synth.loop(
-        (ambienceBank as unknown as Record<string, { layers: LoopLayer[] }>)[emitter.kind]!.layers,
+        ambienceCues[emitter.kind]!.layers,
         gain,
         () => {
           gain.disconnect();

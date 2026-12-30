@@ -1,4 +1,4 @@
-// Map building blocks: turns Map data (CONTRACTS.md → "Map") into a flat list of
+// Map building blocks: turns MapData (src/types/world.ts) into a flat list of
 // axis-aligned boxes. Pure logic — the same boxes drive collision, raycasts and the view.
 // Box: { min: {x,y,z}, max: {x,y,z}, kind: 'ground'|'wall'|'interior'|'roof'|'prop' }
 import type { Box, BoxKind } from '../types/common.ts';

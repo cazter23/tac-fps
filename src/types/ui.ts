@@ -1,5 +1,7 @@
 import type { AlertLevel, MissionPhase, ObjectiveState, TagLevel } from './mission.ts';
 
+export type HotspotId = 'laptop' | 'locker' | 'map' | 'phone' | 'corkboard' | 'safe';
+
 export interface HudObjective {
   id: string;
   label: string;

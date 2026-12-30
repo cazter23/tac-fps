@@ -44,7 +44,7 @@ interface AudioChannels {
 
 export function createAudio(
   bus: EventBus,
-  getListener: () => AudioListenerPose,
+  getListener: () => AudioListenerPose | null | undefined,
   settings: AudioSettingsSource,
 ): AudioController {
   const rng = createRng(audioPlayback.seed);
@@ -171,7 +171,7 @@ function createPanner(
   context: BaseAudioContext,
   position: Vec3,
   output: AudioNode,
-  options: PannerOptions = audioPlayback.panner as unknown as PannerOptions,
+  options: PannerOptions = audioPlayback.panner,
 ): PannerNode {
   const panner = new PannerNode(context, options);
   setVector(panner as unknown as Record<string, AudioParam>, 'position', position, context.currentTime);

@@ -61,6 +61,31 @@ export interface OperationRequirements {
   cleanClears?: number;
 }
 
+export type GearKind = 'consumable' | 'permanent' | 'exotic';
+
+export interface GearDef {
+  name: string;
+  description: string;
+  cost: number;
+  tier: number;
+  loadoutCost: number;
+  kind: GearKind;
+  restockCost?: number;
+  operationRequirements?: OperationRequirements;
+  faction?: FactionId;
+  minimumTrust?: number;
+}
+
+export interface PerkDef {
+  name: string;
+  description: string;
+  cost: number;
+  tier: number;
+  flags?: Record<string, boolean | string>;
+  statMultipliers?: Record<string, Record<string, number>>;
+  operationRequirements?: OperationRequirements;
+}
+
 export type FireMode = 'semi' | 'auto';
 
 export interface RecoilDef {
@@ -247,6 +272,10 @@ export interface CareerStats {
   civiliansKilled: number;
   codename: string | null;
 }
+
+export type CareerCounterKey = {
+  [K in keyof CareerStats]: CareerStats[K] extends number ? K : never;
+}[keyof CareerStats];
 
 export interface ProgressionState {
   version: number;
