@@ -128,11 +128,11 @@ Hard but fair, learning by retrying (Hitman model).
 ## Current implementation
 
 Guards use a fixed 0.4 s sight reaction before engaging. Replace that rate at
-`createReactionTimer` in [enemies/ai/perception.js](../../src/enemies/ai/perception.js),
-which already fills while the player is visible. [enemyView.js](../../src/enemies/enemyView.js)
+`createReactionTimer` in [enemies/ai/perception.ts](../../src/enemies/ai/perception.ts),
+which already fills while the player is visible. [enemyView.ts](../../src/enemies/enemyView.ts)
 already shows the spotting state through its debug coloring. The awareness milestone
 adds the player-facing cue and barks. For graybox playtests, raise
-`reactionSeconds` in [config/enemies.js](../../src/config/enemies.js) or use F4 god mode.
+`reactionSeconds` in [config/enemies.ts](../../src/config/enemies.ts) or use F4 god mode.
 
 Live hearing checks 3D distance, so a shot in a basement reaches the floor above
 unmuffled. Floors and ceilings block sight. It distinguishes quiet door swings, kicks, and
@@ -146,11 +146,11 @@ The handler speaks in one-way text lines at the top of the HUD (mission data
 `handlerRadio`): when the compound goes Suspicious or Alarm, and a few seconds before
 reinforcements arrive, naming where from. The death screen says what killed you.
 
-The [compound alert system](../../src/stealth/alert.js) handles all three tiers,
+The [compound alert system](../../src/stealth/alert.ts) handles all three tiers,
 the Suspicious cooldown, and mission rule scheduling. The live runner reports peak
 alert to the debrief and current alert to the HUD. Guards near the cause search on
 Suspicious; on Alarm the nearest hunt and the rest hold the objective (numbers in
-`compoundResponse`, [config/enemies.js](../../src/config/enemies.js)). Unsuppressed shots carry
+`compoundResponse`, [config/enemies.ts](../../src/config/enemies.ts)). Unsuppressed shots carry
 60 m, beyond sight, and a heard shot is called in after 1.5 s unless the guard is dropped first.
 A round landing within 3 m of a guard, or an ally dropping in his view, turns him toward the
 shooter. Graybox and Nightingale schedule reinforcements on Alarm. Bodies, check-ins,

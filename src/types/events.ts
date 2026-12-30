@@ -42,6 +42,8 @@ export type ShotHitPayload =
   | { weaponId: string; point: Vec3; normal: Vec3; distance: number; kind: BoxKind }
   | { enemyId: string; point: Vec3; normal: Vec3; distance: number; kind: BoxKind };
 
+export type PlayerDamageCause = 'out-of-bounds' | { enemyId?: string } | string;
+
 export interface EventMap {
   sound: SoundEvent;
   'entity-died': { entity: string; kind: EntityKind; source?: string };
@@ -62,8 +64,8 @@ export interface EventMap {
   'enemy-spawned': { enemy: EnemyRecord };
   'enemy-removed': { enemy: EnemyRecord };
   'door-changed': { id: string; open: boolean; door: DoorRecord };
-  'player-damaged': { amount: number; hp: number; max: number; cause: unknown };
-  'player-died': { cause: unknown };
+  'player-damaged': { amount: number; hp: number; max: number; cause: PlayerDamageCause };
+  'player-died': { cause: PlayerDamageCause };
   'player-respawned': Record<string, never>;
   'enemy-died': { enemy: EnemyRecord };
   'civilian-spawned': { civilian: CivilianRecord };

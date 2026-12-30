@@ -289,7 +289,9 @@ export function createEnemyManager({
 
     // `reinforcement`: brought in by an Alarm consequence (they hunt; the recap names them).
     spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }: EnemySpawnParams, { reinforcement = false }: EnemySpawnOptions = {}): EnemyRecord {
-      const def = defs[archetype] as GuardArchetypeDef | undefined;
+      const candidate = Object.hasOwn(defs, archetype) ? defs[archetype] : undefined;
+      const def = candidate && typeof candidate === 'object' && 'body' in candidate
+        ? (candidate as GuardArchetypeDef) : undefined;
       if (!def) throw new Error(`unknown enemy archetype: ${archetype}`);
       const e = createEnemy({ id: allocateActorId(archetype, id), def, position, yaw, patrolRoute });
       e.reinforcement = reinforcement;

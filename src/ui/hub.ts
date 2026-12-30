@@ -157,8 +157,8 @@ export function mountHub(root: HTMLElement, {
           try {
             deploy({ contract, insertionId, loadout: selection, briefing, truth });
           } catch {
-            const error = screen.querySelector<HTMLElement>('.deployment-error')!;
-            error.textContent = 'Could not save the deployment. Try again.';
+            const error = screen.querySelector<HTMLElement>('.deployment-error');
+            if (error) error.textContent = 'Could not save the deployment. Try again.';
           }
           return;
         }

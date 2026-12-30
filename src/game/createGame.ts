@@ -91,7 +91,7 @@ export interface GameOptions {
   config?: GameConfig;
   input?: InputAdapter;
   mapId?: string;
-  map?: MapData;
+  map?: MapData | MapGraph;
   mission?: MissionData | null;
   loadout?: Loadout | null;
   insertionId?: string;
@@ -181,16 +181,20 @@ export function createGame({
     listener: () => ({ x: player.pos.x, y: player.pos.y + 1, z: player.pos.z }),
   });
   const footsteps = createFootsteps({ events, audio: config.audio });
-  const makeWeapon = (id: string): WeaponState => createWeapon({
-    def: (config.weapons as Record<string, typeof config.weapons[keyof typeof config.weapons]>)[id],
-    world,
-    events,
-    recoil,
-    aim: () => g.aim(),
-    applyAim: (dPitch, dYaw) => player.addAim(dPitch, dYaw),
-    canFire: () => !player.vault,
-    targets: () => [...enemies.hitTargets(), ...civilians.hitTargets()],
-  });
+  const makeWeapon = (id: string): WeaponState => {
+    const weaponRegistry: Record<string, typeof config.weapons[keyof typeof config.weapons]> = config.weapons;
+    if (!Object.hasOwn(weaponRegistry, id)) throw new Error('Unknown weapon: ' + id);
+    return createWeapon({
+      def: weaponRegistry[id],
+      world,
+      events,
+      recoil,
+      aim: () => g.aim(),
+      applyAim: (dPitch, dYaw) => player.addAim(dPitch, dYaw),
+      canFire: () => !player.vault,
+      targets: () => [...enemies.hitTargets(), ...civilians.hitTargets()],
+    });
+  };
 
   const weapons: GameWeapons = {
     primary: makeWeapon(loadout?.primary ?? config.defaultWeaponId),
@@ -275,7 +279,11 @@ export function createGame({
       // An enemy on the ground ahead of you, in plain view (nearer if something is in the way).
       // facing 'away' = back turned, unaware; 'player' = looking right at you.
       spawnEnemy({ archetype = 'guard', distance = 8, facing = 'away' }: SpawnEnemyOptions = {}): EnemyRecord | null {
-        const body = config.enemies[archetype as 'guard'].body;
+        const entry = Object.hasOwn(config.enemies, archetype)
+          ? (config.enemies as Record<string, { body?: { radius: number; height: number; eye: number } }>)[archetype]
+          : undefined;
+        const body = entry?.body;
+        if (!body) return null;
         const f = forwardFromYaw(player.yaw);
         for (let d = distance; d >= 2; d -= 0.5) {
           const x = player.pos.x + f.x * d;

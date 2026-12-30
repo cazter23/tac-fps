@@ -16,8 +16,9 @@ export function createMissionBoard(
     ['Reputation', state.reputation],
   ]);
 
-  const cards = offers.map(offer => {
+  const cards = offers.flatMap(offer => {
     const mission = missions[offer.missionId];
+    if (!mission) return [];
     const unavailable = deploymentBlock(mission);
     const record = state.completedOps.find(op => op.missionId === mission.id);
     const status = record ? (record.cleanClear ? 'Clean clear' : 'Completed') : 'New operation';

@@ -53,7 +53,7 @@ which will arrive with tag projection. Gadget use and perk consumers remain plan
      Add the noise type to `shot-fired` and use it in place of the weapon-ID lookup.
      Footsteps carry pace and use the player stats loudness multiplier.
    - The chest rig sets both gadget slots and magazine capacity. Replace the
-     placeholder difficulty-based gadget slot cap in `config/progression.js`
+     placeholder difficulty-based gadget slot cap in `config/progression.ts`
      when rigs land.
    - Tune armor and medical kits together against the live baseline of two
      guard hits to kill the player. Paid protection should mostly replace the

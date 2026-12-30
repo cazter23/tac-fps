@@ -18,7 +18,7 @@ meaningful, without touching systems that are still changing.
 
 `docs/design/art-and-audio.md` (stylized low-poly at night, mood from lighting, fog,
 flashlight cones and NVG, not detail; $0 budget, CC0 sources),
-`docs/ASSETS.md`, `CREDITS.md`, `src/config/render.js`, the map builder's view code
+`docs/ASSETS.md`, `CREDITS.md`, `src/config/render.ts`, the map builder's view code
 (`src/world/` view files from task 004), the NVG post-process, `docs/art/hub-art-prompts.md`
 (the same mood the hub art uses: warm lamps against cool moonlight, a desaturated slate,
 gunmetal and olive palette).

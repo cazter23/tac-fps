@@ -18,9 +18,9 @@ shapes that cross module boundaries.
 
 **Game logic is DOM-free and WebGL-free. It runs headless.**
 
-`src/game/createGame.js` wires and ticks the simulation. Logic lives in the systems it
+`src/game/createGame.ts` wires and ticks the simulation. Logic lives in the systems it
 assembles, including the player controller, weapons, AI, collision, sound and objectives.
-Those systems run in Node without Three.js or the DOM. `src/main.js` is the browser entry
+Those systems run in Node without Three.js or the DOM. `src/main.ts` is the browser entry
 point and wires the renderer, input, HUD and loop. View, audio and UI modules handle
 their own browser-facing work.
 
@@ -41,8 +41,8 @@ hard way; here it's the starting point.)
   Don't thread callbacks through the game builder for every new reaction. A gunshot
   announces; the sound model, the HUD, and the score listener all react independently.
 - **Input reads actions, never raw keys.** `input.actionDown('lean-left')`,
-  `input.moveAxis()`. Key bindings live in `config/controls.js`. Raw key codes appear
-  only for debug keys in `main.js`.
+  `input.moveAxis()`. Key bindings live in `config/controls.ts`. Raw key codes appear
+  only for debug keys in `main.ts`.
 - **Missions are data.** A mission is a config object (map + spawns + objectives), not
   code. The objective system is a state machine that reads that data. Adding a mission =
   writing data, not writing systems. (See `src/types/mission.ts` for the mission shape.)
@@ -52,38 +52,39 @@ hard way; here it's the starting point.)
 ## Folder map
 
 ```
-index.html, package.json, vite.config.js, .gitignore, .claude/launch.json (dev preview)
+index.html, package.json, tsconfig.json, vite.config.js, .gitignore, .claude/launch.json (dev preview)
 src/
-  main.js        BROWSER SIDE ONLY: renderer, scene, camera, input, HUD, audio,
+  main.ts        BROWSER SIDE ONLY: renderer, scene, camera, input, HUD, audio,
                  pointer lock, the loop, a window.__game test hook. No gameplay logic.
+  types/         canonical shared TypeScript interfaces and event map (index.ts re-exports all)
   game/          simulation wiring and update order, DOM-free and headless-testable:
-                   createGame.js  — builds + ticks every system, in order (g.systems)
-                   events.js      — the event bus (EVENTS lists every event)
-                   missionRunner.js — wires objectives, alert, run stats, extraction and terminal outcome
-  config/        EVERY tunable number. index.js re-exports all as `config`:
-                   game.js (tick rate, start map, seed), render.js (fov, lights, colours,
-                   view model, hit marks), feel.js (look/move/body/lean/vault), controls.js,
-                   weapons.js, enemies.js, audio.js (loudness), progression.js, missions/,
-                   maps/ (Map data, e.g. graybox.js, and MapGraphs such as nightingale.js),
-                   worldBuild.js (MapGraph → boxes tuning), assets.js (which model/sound
+                   createGame.ts    — builds + ticks every system, in order (g.systems)
+                   events.ts        — the event bus (EVENTS lists every event)
+                   missionRunner.ts — wires objectives, alert, run stats, extraction and terminal outcome
+  config/        EVERY tunable number. index.ts re-exports all as `config`:
+                   game.ts (tick rate, start map, seed), render.ts (fov, lights, colours,
+                   view model, hit marks), feel.ts (look/move/body/lean/vault), controls.ts,
+                   weapons.ts, enemies.ts, audio.ts (loudness), progression.ts, missions/,
+                   maps/ (Map data, e.g. graybox.ts, and MapGraphs such as nightingale.ts),
+                   worldBuild.ts (MapGraph → boxes tuning), assets.ts (which model/sound
                    file each thing uses + how it's fitted; see docs/ASSETS.md)
-  assets/        models.js — BROWSER SIDE: loads .glb/.gltf from public/ (views only)
-  core/          loop.js (fixed-step accumulator), input.js (action mapping), math.js
-  player/        controller.js (movement/lean/crouch/vault/stances + camera pose), stats.js
-  weapons/       weaponState.js (ammo/cadence/reload, fires), hitscan.js, recoil.js, noise.js,
-                 hitMarksView.js + viewModel.js (browser side)
-  enemies/       enemy.js, enemyManager.js, civilian.js, civilianManager.js (+ *View.js), ai/perception.js, ai/stateMachine.js
-                   hostageEscort.js handles recruitment, following across floors and stairs, and escort footsteps
-  world/         blocks.js (Map data → boxes; picks the builder by shape), graphWorld.js (MapGraph →
-                 boxes: slabs, stairs, railings, walls, roofs, doors), collision.js (rays, cylinder
-                 vs boxes), door.js, navGrid.js, worldView.js + doorView.js (browser side)
-  recon/         tagging.js (mission-scoped spotted and identified tags)
-  mapgraph/      validateMap.js, geometry.js, derive.js, corridors.js, floor-plan renderer and preview
-  sound/         soundModel.js — PURE LOGIC: hearersOf(soundEvent, enemies) (no audio)
-  audio/         audioPlayer.js, synthesized effects, positional and operations-room ambience
-  mission/       loadMission.js, validateMission.js, deployment.js, objectives.js, phases.js, runStats.js
-  stealth/       alert.js — compound alert state and timed mission consequences
-  progression/   profile.js, contracts.js, economy.js, scoring.js, inventory, intel, factions and perks
+  assets/        models.ts — BROWSER SIDE: loads .glb/.gltf from public/ (views only)
+  core/          loop.ts (fixed-step accumulator), input.ts (action mapping), math.ts
+  player/        controller.ts (movement/lean/crouch/vault/stances + camera pose), stats.ts, health.ts, footsteps.ts
+  weapons/       weaponState.ts (ammo/cadence/reload, fires), hitscan.ts, recoil.ts, noise.ts,
+                 hitMarksView.ts + viewModel.ts + viewModelHands.ts (browser side)
+  enemies/       enemy.ts, enemyManager.ts, civilian.ts, civilianManager.ts (+ *View.ts), ai/perception.ts, ai/stateMachine.ts
+                   hostageEscort.ts handles recruitment, following across floors and stairs, and escort footsteps
+  world/         blocks.ts (Map data → boxes; picks the builder by shape), graphWorld.ts (MapGraph →
+                 boxes: slabs, stairs, railings, walls, roofs, doors), collision.ts (rays, cylinder
+                 vs boxes), door.ts, navGrid.ts, worldView.ts + doorView.ts (browser side)
+  recon/         tagging.ts (mission-scoped spotted and identified tags)
+  mapgraph/      validateMap.ts, geometry.ts, derive.ts, corridors.ts, floor-plan renderer and preview
+  sound/         soundModel.ts — PURE LOGIC: hearersOf(soundEvent, enemies) (no audio)
+  audio/         audioPlayer.ts, synthesized effects, positional and operations-room ambience
+  mission/       loadMission.ts, validateMission.ts, deployment.ts, objectives.ts, phases.ts, runStats.ts
+  stealth/       alert.ts — compound alert state and timed mission consequences
+  progression/   profile.ts, contracts.ts, economy.ts, scoring.ts, inventory, intel, factions and perks
   settings/      saved settings and input bindings
   ui/            operations page, briefing, loadout, mission board, debrief, settings and live HUD
 public/assets/   outside files served as-is: weapons/*.glb, audio/* (credits: CREDITS.md)
@@ -97,19 +98,19 @@ tab's saved deployment record. The game writes the scored result and returns
 to the hub, which saves the profile award and shows the invoice. Direct play
 at `/` uses the configured dev mission when the tab has no deployment.
 
-**Import rule for every module except `main.js`, `audio/` and `ui/`:** no top-level DOM
-access. `main.js` is the only file that may touch `window`/`document` on import; `ui/` and
+**Import rule for every module except `main.ts`, `audio/` and `ui/`:** no top-level DOM
+access. `main.ts` is the only file that may touch `window`/`document` on import; `ui/` and
 `audio/` touch the DOM only inside the functions they export. That keeps every module
 importable in Node.
 
 ### Logic vs view inside the 3D-core folders
 
 Each 3D-core folder holds both sides, kept in separate files:
-- **Logic** (`controller.js`, `weaponState.js`, `blocks.js`, `collision.js`, …) — no
-  Three.js, plain `{x,y,z}` objects. Created and wired in `game/createGame.js`. Tested
+- **Logic** (`controller.ts`, `weaponState.ts`, `blocks.ts`, `collision.ts`, …) — no
+  Three.js, plain `{x,y,z}` objects. Created and wired in `game/createGame.ts`. Tested
   headless.
-- **Views** (`*View.js`, `viewModel.js`) — import Three.js, draw game state, listen to
-  `g.events`. Created in `main.js`. They **never** change the game; if a view needs
+- **Views** (`*View.ts`, `viewModel.ts`) — import Three.js, draw game state, listen to
+  `g.events`. Created in `main.ts`. They **never** change the game; if a view needs
   something to happen, the logic side announces it and the view reacts.
 
 ### The game object (`createGame()` → `g`)
@@ -119,18 +120,18 @@ Each 3D-core folder holds both sides, kept in separate files:
 - `g.look(dxPx, dyPx)` — mouse look, called per frame (not per tick) for low latency.
 - `g.viewPose(alpha)` — camera `{x,y,z,yaw,pitch,roll}`: interpolated player pose + recoil.
 - `g.aim()` — `{origin, dir}` for a shot: the current eye along the current view.
-- `g.update(dt)` runs the systems in the order of `systems.push` in `createGame.js`,
+- `g.update(dt)` runs the systems in the order of `systems.push` in `createGame.ts`,
   then calls `input.endTick()`.
 
 ### Input interface
 
-Anything with this shape can drive the game (`core/input.js` in the browser;
+Anything with this shape can drive the game (`core/input.ts` in the browser;
 `createScriptedInput()` in `tests/helpers/headlessGame.js` in tests):
 `actionDown(a)` (held, or tapped since last tick), `actionPressed(a)` (went down since
 last tick — toggles and semi-auto use this so a quick click between ticks isn't lost),
 `moveAxis()`, `endTick()`.
 
-### The loop (main.js)
+### The loop (main.ts)
 
 Each animation frame: `input.consumeLook()` → `stepper.advance(frameSeconds, tick)` runs
 zero or more `game.update(dt)` at the fixed `dt = 1 / config.game.tickRate` (real frame time
@@ -143,7 +144,7 @@ resumes.
 
 Three groups of code, by how coupled they are to the 3D/browser side:
 
-- **Pure logic — no Three.js, no DOM.** `sound/soundModel.js`, `mission/objectives.js`,
+- **Pure logic — no Three.js, no DOM.** `sound/soundModel.ts`, `mission/objectives.ts`,
   `progression/*`, most of `game/`. Fully testable in Node. *Can be built before the 3D
   core exists.*
 - **3D core.** `player/*`, `weapons/*`, `enemies/*` and `world/*` contain
@@ -152,8 +153,8 @@ Three groups of code, by how coupled they are to the 3D/browser side:
 - **UI — needs the DOM, not Three.js.** `ui/*`. Flat screens driven entirely by the
   data shapes in `src/types/`.
 
-The pure-logic group and the UI group barely touch the 3D core group. That's the seam
-two agents work on opposite sides of. See MILESTONES.md for the actual lane assignment.
+The pure-logic group and the UI group barely touch the 3D core group, keeping modules
+isolated and testable.
 
 ## Coordinates & conventions
 
@@ -167,7 +168,7 @@ Fixed in M0. Don't drift from these.
 - **Positions in logic** are plain `{ x, y, z }` objects (`Vec3` in `src/types/common.ts`); Three.js
   vectors stay on the 3D side. Ground is y = 0.
 - **The player's `pos` is the feet**, centre of a vertical cylinder (radius / height in
-  `config/feel.js` → body). Eye = feet + `eye` (smoothed between stance heights).
+  `config/feel.ts` → body). Eye = feet + `eye` (smoothed between stance heights).
 - **Collision world = axis-aligned boxes**, including the ground (a box whose top is
   y = 0). Walls, sills, lintels, roofs and crates are all just boxes with a `kind`.
   MapGraph maps add floor slabs at each floor's elevation, stairs as solid steps and

@@ -150,9 +150,9 @@ export interface Loadout {
 export interface LoadoutValidation {
   errors: string[];
   cost: number;
-  budget: number;
+  budget: number | undefined;
   gadgetsUsed: number;
-  gadgetSlots: number;
+  gadgetSlots: number | undefined;
 }
 
 export type StanceInputMode = 'hold' | 'toggle';

@@ -33,7 +33,7 @@ are the main risk of a $0 budget; fewer, consistent guns beat many mismatched on
 - **Web catch:** in a browser game anyone can download the model files from the build.
   Skip any license that forbids distributing the raw files (common in "store" EULAs).
 - **Real guns:** realistic shapes are normal; avoid brand names in what the player sees
-  (`name` in `config/weapons.js` — e.g. "Carbine", not a manufacturer's model name).
+  (`name` in `config/weapons.ts` — e.g. "Carbine", not a manufacturer's model name).
   Weapon *ids* are internal and can be anything.
 
 ## Gun model pipeline
@@ -48,9 +48,9 @@ are the main risk of a $0 budget; fewer, consistent guns beat many mismatched on
    - budget: **3k–15k triangles**, textures **≤ 1024 px**, file **≤ ~2 MB**.
 3. **Export** glTF Binary (`.glb`), +Y up, apply modifiers, to
    `public/assets/weapons/<weapon-id>.glb`.
-4. **Point the config at it:** `src/config/assets.js` → `weapons['<weapon-id>'].model`.
+4. **Point the config at it:** `src/config/assets.ts` → `weapons['<weapon-id>'].model`.
    Nudge `offset` / `rotation` / `scale` there while looking at it in `npm run dev`.
-   The hand position itself is `config/render.js` → `viewModel.offset`.
+   The hand position itself is `config/render.ts` → `viewModel.offset`.
 5. **Credit it** in `CREDITS.md`, then commit the `.glb`, the config and the credit together.
 
 If the file is missing or fails to load, the gray-box gun stays and the console warns —
@@ -59,9 +59,9 @@ the game never breaks or waits on art.
 ## How it fits the code
 
 - Files live in **`public/assets/`** (`weapons/`, `audio/`, …) and are served as-is.
-- **`src/config/assets.js`** says which file each thing uses and how it's fitted.
-- **`src/assets/models.js`** (browser side) loads `.glb`/`.gltf` once and hands out clones.
-- Only **views** load assets (`weapons/viewModel.js` today). Game logic and tests never
+- **`src/config/assets.ts`** says which file each thing uses and how it's fitted.
+- **`src/assets/models.ts`** (browser side) loads `.glb`/`.gltf` once and hands out clones.
+- Only **views** load assets (`weapons/viewModel.ts` today). Game logic and tests never
   touch them, so the headless tests stay fast and browser-free.
-- Sound playback is not built yet: files will go in `public/assets/audio/` as `.mp3` or
-  `.ogg`, mapped in `config/assets.js` the same way, played by `src/audio/`.
+- Synthesized Web Audio playback lives in `src/audio/`; optional recorded sound files can
+  go in `public/assets/audio/` as `.mp3` or `.ogg`, mapped in `config/assets.ts`.

@@ -23,7 +23,7 @@ Plan mode first (under 20 lines, wait for approval). One commit per numbered ste
    positions at the same tick, given the same player inputs.
 2. **Difficulty setting:** `difficulty: 'recruit' | 'professional' | 'elite'` in Settings
    (default `professional`, changeable between missions, saved, with a default for older
-   saves). A `config/difficulty.js` table of multipliers for awareness fill rate, reaction time
+   saves). A `config/difficulty.ts` table of multipliers for awareness fill rate, reaction time
    after commit, guard aim error, first-shot warm-up, call-in time and reinforcement delay.
    **It must not touch damage, health or armor:** add a test that lethality (hits to kill
    either way) is identical on every level. Elite may randomize patrol start offsets (seeded per

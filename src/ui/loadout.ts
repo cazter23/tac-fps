@@ -165,7 +165,7 @@ export function createLoadoutScreen(
     }
   }
 
-  function refreshGear(gadgetsUsed: number, gadgetSlots: number): void {
+  function refreshGear(gadgetsUsed: number, gadgetSlots: number | undefined): void {
     for (const { id, gadget, add, remove, quantity, label, note, purchase } of gearRows) {
       const owned = state.unlockedGear.includes(id);
       const stock = state.consumableStock[id] ?? 0;
@@ -189,7 +189,7 @@ export function createLoadoutScreen(
       note.textContent = notes.join(' · ');
       quantity.textContent = String(count);
       remove.disabled = count === 0;
-      add.disabled = !available || !(gadgetsUsed < gadgetSlots) || count >= (consumable ? stock : 1);
+      add.disabled = !available || !(gadgetsUsed < (gadgetSlots ?? 0)) || count >= (consumable ? stock : 1);
       label.classList.toggle('unavailable', !available);
       purchase.hidden = lost || prohibited || (owned && !canRestock);
       purchase.disabled = state.currency < price || (!canRestock && (!tierMet || !trustMet));

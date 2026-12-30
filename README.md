@@ -30,7 +30,7 @@ framework and more contracts. See [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org/) 20 or newer.
+You need [Node.js](https://nodejs.org/) 22.18 or newer (for native TypeScript execution in `npm test`).
 
 ```
 npm install
@@ -86,6 +86,7 @@ or rendering; feel gets checked by playing. Every tunable number lives in `src/c
 | Path | Contents |
 | --- | --- |
 | `src/game/` | Game creation, the fixed 60 Hz loop, event bus and mission runner |
+| `src/types/` | Shared TypeScript interfaces and event map |
 | `src/enemies/`, `src/stealth/` | Guards, civilians, the hostage escort and the compound alert |
 | `src/player/`, `src/weapons/` | Movement, health, footsteps, weapons and noise |
 | `src/world/`, `src/mapgraph/` | Collision, navigation, doors, and building maps from room graphs |

@@ -488,7 +488,8 @@ export function createNavGrid({
     } else {
       const s = flights[a.flight];
       const slope = Math.hypot(s.run, s.rise) / s.run;
-      const ends = landings![a.flight]!;
+      const ends = landings?.[a.flight];
+      if (!ends) return null;
       seeds = [{ node: ends.lower, cost: a.d * slope }, { node: ends.upper, cost: (s.run - a.d) * slope }];
       firstOf = (node) => (node === ends.lower ? s.lower : s.upper);
     }
@@ -503,7 +504,8 @@ export function createNavGrid({
 
     // The target is part-way up a flight: reach whichever landing makes the shorter trip, then step on.
     const s = flights[b.flight];
-    const ends = landings![b.flight]!;
+    const ends = landings?.[b.flight];
+    if (!ends) return null;
     let best: NavWaypoint[] | null = null;
     let bestLength = Infinity;
     for (const [node, landing, along] of [[ends.lower, s.lower, b.d], [ends.upper, s.upper, s.run - b.d]] as const) {

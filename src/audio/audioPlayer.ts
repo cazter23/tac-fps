@@ -1,4 +1,4 @@
-// Browser playback only. Simulation hearing lives in sound/soundModel.js.
+// Browser playback only. Simulation hearing lives in sound/soundModel.ts.
 import { audioPlayback } from '../config/audioBank.ts';
 import { createRng } from '../core/math.ts';
 import type { EventBus, Settings, Vec3 } from '../types/index.ts';
@@ -86,9 +86,9 @@ export function createAudio(
       listener.setOrientation(forward.x, forward.y, forward.z, up.x, up.y, up.z);
       return;
     }
-    setVector(listener as unknown as Record<string, AudioParam>, 'position', pose, currentTime);
-    setVector(listener as unknown as Record<string, AudioParam>, 'forward', forward, currentTime);
-    setVector(listener as unknown as Record<string, AudioParam>, 'up', up, currentTime);
+    setAudioVec3(listener.positionX, listener.positionY, listener.positionZ, pose, currentTime);
+    setAudioVec3(listener.forwardX, listener.forwardY, listener.forwardZ, forward, currentTime);
+    setAudioVec3(listener.upX, listener.upY, listener.upZ, up, currentTime);
   }
 
   async function unlock(): Promise<boolean> {
@@ -161,10 +161,16 @@ export function createAudio(
   return { unlock, update, play, setAmbience, dispose };
 }
 
-function setVector(node: Record<string, AudioParam>, name: string, { x, y, z }: Vec3, now: number): void {
-  node[name + 'X']!.setValueAtTime(x, now);
-  node[name + 'Y']!.setValueAtTime(y, now);
-  node[name + 'Z']!.setValueAtTime(z, now);
+function setAudioVec3(
+  paramX: AudioParam,
+  paramY: AudioParam,
+  paramZ: AudioParam,
+  { x, y, z }: Vec3,
+  now: number,
+): void {
+  paramX.setValueAtTime(x, now);
+  paramY.setValueAtTime(y, now);
+  paramZ.setValueAtTime(z, now);
 }
 
 function createPanner(
@@ -174,7 +180,7 @@ function createPanner(
   options: PannerOptions = audioPlayback.panner,
 ): PannerNode {
   const panner = new PannerNode(context, options);
-  setVector(panner as unknown as Record<string, AudioParam>, 'position', position, context.currentTime);
+  setAudioVec3(panner.positionX, panner.positionY, panner.positionZ, position, context.currentTime);
   panner.connect(output);
   return panner;
 }

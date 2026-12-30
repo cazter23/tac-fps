@@ -412,19 +412,15 @@ function dispose(): void {
   civilianView.dispose();
   const resources = new Set<{ dispose(): void }>();
   scene.traverse(object => {
-    const obj = object as {
-      geometry?: { dispose(): void };
-      isInstancedMesh?: boolean;
-      material?: Record<string, unknown> | Array<Record<string, unknown>>;
-    };
-    if (obj.geometry) resources.add(obj.geometry);
-    if (obj.isInstancedMesh) resources.add(object as unknown as { dispose(): void });
-    for (const material of [obj.material].flat()) {
-      if (!material) continue;
-      resources.add(material as unknown as { dispose(): void });
-      for (const value of Object.values(material)) {
-        if ((value as { isTexture?: boolean } | null | undefined)?.isTexture) {
-          resources.add(value as { dispose(): void });
+    if (object instanceof THREE.InstancedMesh) resources.add(object);
+    if (object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points) {
+      if (object.geometry) resources.add(object.geometry);
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!material) continue;
+        resources.add(material);
+        for (const value of Object.values(material)) {
+          if (value instanceof THREE.Texture) resources.add(value);
         }
       }
     }

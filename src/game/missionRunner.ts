@@ -1,7 +1,7 @@
 // Owns the event subscriptions and terminal state of one fixed-step attempt.
 import type { Vec3 } from '../types/common.ts';
 import type { CivilianRecord, EnemyRecord } from '../types/enemies.ts';
-import type { EventBus } from '../types/events.ts';
+import type { EventBus, PlayerDamageCause } from '../types/events.ts';
 import type {
   AlertLevel,
   ConsequenceKind,
@@ -123,6 +123,7 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
     events.on('consequence-warning', ({ kind, target }: { kind: ConsequenceKind; target?: string }) => {
       if (kind !== 'reinforcements') return;
       const site = target ?? reinforcementSites[0];
+      if (!site) return;
       const line = lines.reinforcements?.[site];
       if (line) warned.set(site, line);
       say(line);
@@ -131,9 +132,9 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
     events.on('player-died', ({ cause }) => { deathRecap = recap(cause); }),
   );
 
-  function recap(cause: unknown): DeathRecap {
+  function recap(cause: PlayerDamageCause): DeathRecap {
     if (cause === 'out-of-bounds') return { by: 'out-of-bounds', text: 'You fell out of the area.' };
-    const enemyId = (cause as DamageCause | null | undefined)?.enemyId;
+    const enemyId = typeof cause === 'object' && cause !== null ? (cause as DamageCause).enemyId : undefined;
     const shooter = enemyId ? g.enemies.list.find(e => e.id === enemyId) : undefined;
     if (!shooter) return { by: 'unknown', text: '' };
     if (!shooter.reinforcement) return { by: 'guard', text: 'Killed by a guard.' };
@@ -149,6 +150,7 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
       case 'reinforcements': {
         const locations = mission.reinforcementSpawns ?? {};
         const site = target ?? reinforcementSites[0];
+        if (!site) break;
         for (const spawn of locations[site] ?? []) {
           reinforcementSite.set(g.enemies.spawn(spawn, { reinforcement: true }).id, site);
         }
@@ -202,22 +204,22 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
 
   return {
     mission,
-    get phase(): MissionPhase { return phases.phase as MissionPhase; },
-    get objectives(): ObjectiveDef[] { return objectives.objectives as ObjectiveDef[]; },
-    get alertLevel(): AlertLevel { return alert.level as AlertLevel; },
+    get phase(): MissionPhase { return phases.phase; },
+    get objectives(): ObjectiveDef[] { return objectives.objectives; },
+    get alertLevel(): AlertLevel { return alert.level; },
     get outcome(): MissionOutcome | undefined { return outcome; },
     // The handler line to show now, or '' (none, or the attempt is over).
     get deathRecap(): DeathRecap | null { return deathRecap; },
     get radioLine(): string { return !outcome && radio && g.time < radio.until ? radio.line : ''; },
     get failureReason(): DeathReason | null { return death ? `${death.kind}-dead` : null; },
-    get stats(): RunStatsSnapshot { return stats.snapshot as RunStatsSnapshot; },
+    get stats(): RunStatsSnapshot { return stats.snapshot; },
 
     update(dt: number): void {
       if (outcome || finishIfDead()) return;
       alert.update(dt);
       if (finishIfDead()) return;
 
-      const required = (objectives.objectives as ObjectiveDef[]).filter(objective => !objective.optional);
+      const required = objectives.objectives.filter(objective => !objective.optional);
       if (phases.phase === 'op' && (hostages.length
         ? hostages.every(c => c.state === 'escort')
         : required.every(o => o.type === 'extract' || o.state === 'complete'))) {
@@ -229,7 +231,7 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
         reach('player');
       }
       if (finishIfDead()) return;
-      if ((objectives.objectives as ObjectiveDef[]).filter(o => !o.optional).every(o => o.state === 'complete')) {
+      if (objectives.objectives.filter(o => !o.optional).every(o => o.state === 'complete')) {
         phases.transition('debrief');
         finish('success');
       }

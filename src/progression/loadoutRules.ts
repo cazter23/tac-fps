@@ -28,14 +28,20 @@ export function validateLoadout(
   }
 
   for (const slot of ['primary', 'secondary'] as const) {
-    const id = loadout?.[slot] as string;
-    const weaponConfig = id !== undefined && Object.hasOwn(loadoutConfig.weapons, id)
-      ? (loadoutConfig.weapons as Record<string, { slot: string; loadoutCost: number }>)[id] : undefined;
-    if (!weaponConfig || weaponConfig.slot !== slot) {
+    const id = loadout?.[slot];
+    if (typeof id !== 'string') {
       errors.push(`Choose a valid ${slot} weapon.`);
       continue;
     }
-    checkGear(id, (weapons as Record<string, WeaponDef>)[id]!.name, weaponConfig.loadoutCost);
+    const weaponConfig = Object.hasOwn(loadoutConfig.weapons, id)
+      ? (loadoutConfig.weapons as Record<string, { slot: string; loadoutCost: number }>)[id] : undefined;
+    const weaponDef = Object.hasOwn(weapons, id)
+      ? (weapons as Record<string, WeaponDef>)[id] : undefined;
+    if (!weaponConfig || !weaponDef || weaponConfig.slot !== slot) {
+      errors.push(`Choose a valid ${slot} weapon.`);
+      continue;
+    }
+    checkGear(id, weaponDef.name, weaponConfig.loadoutCost);
   }
 
   const gadgets = loadout?.gadgets;
@@ -69,7 +75,5 @@ export function validateLoadout(
     if (cost > budget) errors.push(`Equipment budget exceeded (${cost}/${budget} points).`);
   }
 
-  return {
-    errors, cost, budget: budget as number, gadgetsUsed, gadgetSlots: gadgetSlots as number,
-  };
+  return { errors, cost, budget, gadgetsUsed, gadgetSlots };
 }

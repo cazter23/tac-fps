@@ -19,8 +19,8 @@ written down in MILESTONES before this task ends.
 perks, failure cost, consumables), `docs/MILESTONES.md` (M8/M9 notes: gadget slots move to the
 rig, armor replaces the two-hit margin rather than stacking, perks re-homed into faction
 catalogs, the perk rule), `src/types/progression.ts` (Loadout and its planned operator equipment and
-attachments section), `src/progression/`, `src/config/progression.js`, `src/config/loadout.js`,
-`src/config/weapons.js`, `src/ui/loadout.js` and the desk hub's locker (task 012).
+attachments section), `src/progression/`, `src/config/progression.ts`, `src/config/loadout.ts`,
+`src/config/weapons.ts`, `src/ui/loadout.ts` and the desk hub's locker (task 012).
 
 ## Do
 

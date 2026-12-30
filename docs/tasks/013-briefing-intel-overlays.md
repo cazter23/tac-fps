@@ -13,8 +13,8 @@ what you see, and underworld intel can lie.
 
 `docs/design/progression-and-economy.md` (the four intel packages and faction intel character),
 `docs/design/maps.md`, `src/types/` (IntelPackage, MapGraph, the plan shapes),
-`src/progression/intel.js` (`buildBriefingIntel`: separate briefing disclosures and mission truth),
-`src/mapgraph/` (`derivePlan`, `renderPlanSvg`), `src/ui/briefing.js`.
+`src/progression/intel.ts` (`buildBriefingIntel`: separate briefing disclosures and mission truth),
+`src/mapgraph/` (`derivePlan`, `renderPlanSvg`), `src/ui/briefing.ts`.
 
 ## Do
 

@@ -1,7 +1,6 @@
 import type {
   AmbienceCue,
   AudioCue,
-  LoopLayer,
   LoopNoiseLayer,
   LoopToneLayer,
   NoiseFilter,
@@ -14,7 +13,6 @@ import type {
 } from '../types/index.ts';
 
 type Layer = PlaybackLayer;
-type AmbienceLayer = LoopLayer;
 
 interface AudioPlayback {
   seed: number;
@@ -48,7 +46,7 @@ interface AudioPlayback {
   };
 }
 
-// Playback tuning. Hearing radii and stealth rules live in audio.js.
+// Playback tuning. Hearing radii and stealth rules live in audio.ts.
 export const audioPlayback = {
   seed: 3379,
   noiseSeed: 6917,

@@ -75,7 +75,11 @@ function migrateProfile(saved: unknown): RawProfile {
   }
 
   let next = raw;
-  for (let step = version as number; step < current; step++) next = migrations[step]?.(next) as RawProfile;
+  for (let step = version as number; step < current; step++) {
+    const migrate = migrations[step];
+    if (!migrate) throw new RangeError(`Missing migration for profile version ${step}`);
+    next = migrate(next);
+  }
   return next;
 }
 
@@ -120,7 +124,9 @@ export function createProfile(storage?: StorageAdapter, key = progression.storag
   const startingState = (): ProgressionState => structuredClone(progression.startingProfile);
 
   function readReceipts(): Record<string, ContractInvoice> | undefined {
-    return asRecord(record.read())?.settlementReceipts as Record<string, ContractInvoice> | undefined;
+    const raw = asRecord(record.read())?.settlementReceipts;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+    return raw as Record<string, ContractInvoice>;
   }
 
   function load(): ProgressionState {

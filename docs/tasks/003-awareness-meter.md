@@ -1,7 +1,6 @@
 # 003 — Awareness meter, militia archetype, awareness arcs, barks, civilian screams
 
-**Status:** Waiting. Start after task 006 (detection and alert fixes) is merged; 006 runs
-right after the integration milestone. The HUD to extend is `src/ui/hud.js`, which task 005
+**Status:** Ready (task 006 is merged). The HUD to extend is `src/ui/hud.ts`, which task 005
 mounts in the game.
 
 **Rule from the 2026-11-09 review (Q10):** a guard who loses sight of the player raises the
@@ -19,15 +18,15 @@ This is step 1 of the stealth build order and the foundation for enemy archetype
 - `docs/design/stealth.md` (awareness meter, archetypes, armor, awareness arcs, screams, alert dial, current implementation)
 - `docs/design/target-experience.md` (the 30-second scene: this task makes its middle work)
 - `src/types/` (HudState, events, Settings)
-- `src/enemies/ai/perception.js` (`createReactionTimer`, the seam to replace),
-  `src/enemies/ai/stateMachine.js`, `src/config/enemies.js`
+- `src/enemies/ai/perception.ts` (`createReactionTimer`, the seam to replace),
+  `src/enemies/ai/stateMachine.ts`, `src/config/enemies.ts`
 
 ## Do
 
 Start in plan mode: give the owner the plan in under 25 lines and wait for approval.
 One numbered step per commit.
 
-1. **Archetype data structure.** In `config/enemies.js`, make guards use an archetype bundle:
+1. **Archetype data structure.** In `config/enemies.ts`, make guards use an archetype bundle:
    awareness (base fill rate, decay rate, commit threshold), reaction time after commit,
    accuracy, check-in discipline, call-in speed, shouts (bool), challenge (bool), Suspicious
    behaviour, Alarm behaviour, pairs (bool), armor (default). Add all four archetypes from

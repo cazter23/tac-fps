@@ -14,9 +14,9 @@ learn from.
 Produce a short checklist (aim for under 15 lines) with:
 
 1. **How to start:** the exact command and URL (`npm run dev`, then which page), and any query
-   string, only if `src/main.js` actually reads it (it reads none today).
-2. **Useful debug keys:** god mode, state overlays, restart (check `src/main.js` and
-   `config/controls.js` for the real bindings; don't guess).
+   string (`src/main.ts` reads `?mission=` and `?insertion=`).
+2. **Useful debug keys:** god mode, state overlays, restart (check `src/main.ts` and
+   `config/controls.ts` for the real bindings; don't guess).
 3. **The route:** where to go and what to do, step by step, in plain words ("go through the
    south gate, turn left at house B...").
 4. **What to watch for:** 3-5 questions tied to the design intent, not to the code. Read
