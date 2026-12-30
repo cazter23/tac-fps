@@ -70,6 +70,7 @@ export interface DoorDef {
   thickness: number;
   axis: Axis;
   hinge?: HingeSide;
+  floor?: number;
 }
 
 export interface MapData {
@@ -145,20 +146,26 @@ export interface MapGraph {
 export interface StairInfo {
   id: string;
   axis: Axis;
-  dir: 1 | -1;
-  lower: MapGraphAnchor;
-  upper: MapGraphAnchor;
-  lowerFloor: number;
-  upperFloor: number;
+  from: number;
+  to: number;
+  centre: number;
   width: number;
-  length: number;
+  up: number;
+  run: number;
   rise: number;
+  lowerY: number;
+  upperY: number;
   steps: number;
   riser: number;
   tread: number;
   pitchDegrees: number;
-  footprint: Footprint;
-  shaft?: Footprint;
+  lower: Vec3;
+  upper: Vec3;
+  lowerRoomId: string;
+  upperRoomId: string;
+  lowerFloor: number;
+  upperFloor: number;
+  shaft: Footprint;
 }
 
 export interface WorldData {
@@ -174,21 +181,96 @@ export interface WorldData {
 
 export interface DoorRecord {
   id: string;
-  def: DoorDef;
+  x: number;
+  z: number;
+  y: number;
+  width: number;
+  height: number;
+  thickness: number;
+  axis: Axis;
+  box: Box;
+  along: XZ;
+  normal: XZ;
+  hinge: XZ;
+  dir: number;
   open: boolean;
   angle: number;
-  targetAngle: number;
-  hingePos: Vec3;
+  speed: number;
   boxes: Box[];
-  moving: boolean;
-  passable: boolean;
-  [key: string]: unknown;
+}
+
+export interface DoorActionOptions {
+  by?: string;
+  from?: XZ;
+}
+
+export interface DoorActorBody {
+  x: number;
+  z: number;
+  r: number;
+  y0: number;
+  y1: number;
+}
+
+export interface DoorTargetPlayer {
+  pos: Vec3;
+  eye: number;
+  yaw: number;
+  pitch?: number;
+  height(): number;
+}
+
+export interface DoorTuning {
+  openSeconds: number;
+  kickSeconds: number;
+  maxAngleDegrees: number;
+  passableAngleDegrees: number;
+  segments: number;
+}
+
+export interface DoorSystem {
+  list: DoorRecord[];
+  target(player: DoorTargetPlayer): DoorRecord | null;
+  byId(id: string): DoorRecord | undefined;
+  isPassable(door: DoorRecord): boolean;
+  maxAngle: number;
+  reset(): void;
+  open(door: DoorRecord, opts?: DoorActionOptions): void;
+  close(door: DoorRecord, opts?: Pick<DoorActionOptions, 'by'>): void;
+  kick(door: DoorRecord, opts?: DoorActionOptions): void;
+  update(_g: unknown, dt: number): void;
 }
 
 export interface NavPoint {
   x: number;
   y?: number;
   z: number;
+}
+
+export interface NavWaypoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface NavFindPathOptions {
+  snap?: number;
+  openDoors?: boolean;
+}
+
+export type NavLocation =
+  | { layer: number; y: number; flight?: undefined; d?: undefined }
+  | { flight: number; d: number; y: number; layer?: undefined };
+
+export interface NavGrid {
+  cell: number;
+  radius: number;
+  findPath(from: NavPoint, to: NavPoint, opts?: NavFindPathOptions): NavWaypoint[] | null;
+  walkable(a: NavPoint, b: NavPoint): boolean;
+  locate(p: NavPoint): NavLocation;
+  groundBelow(p: NavPoint): number;
+  nearestFree(x: number, z: number, rings?: number, y?: number): [number, number] | null;
+  isFree(x: number, z: number, y?: number): boolean;
 }
 
 export interface DerivedWallSegment {

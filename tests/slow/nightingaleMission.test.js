@@ -11,7 +11,7 @@ import { missionPlan } from '../../src/mapgraph/missionPlan.js';
 import { planColors } from '../../src/mapgraph/renderPlanSvg.js';
 import { loadMission } from '../../src/mission/loadMission.js';
 import { scoreRun } from '../../src/progression/scoring.ts';
-import { buildWorld, floorAt } from '../../src/world/blocks.js';
+import { buildWorld, floorAt } from '../../src/world/blocks.ts';
 import { createScriptedInput, makeHeadlessGame, run, step } from '../helpers/headlessGame.js';
 
 const anchor = id => nightingale.anchors.find(entry => entry.id === id).position;

@@ -7,10 +7,10 @@ import { createEventBus } from './events.ts';
 import { createMissionRunner } from './missionRunner.js';
 import { nullInput } from '../core/input.ts';
 import { createRng, dirFromYawPitch, forwardFromYaw } from '../core/math.ts';
-import { fitsAt, raycast, supportHeight } from '../world/collision.js';
+import { fitsAt, raycast, supportHeight } from '../world/collision.ts';
 import { hasLineOfSight, yawTo } from '../enemies/ai/perception.js';
 import { createPlayerHealth, onPlayerDown, wirePlayerHealth } from '../player/health.js';
-import { buildWorld } from '../world/blocks.js';
+import { buildWorld } from '../world/blocks.ts';
 import { createPlayerStats } from '../player/stats.js';
 import { createPlayerController } from '../player/controller.js';
 import { createRecoil } from '../weapons/recoil.js';
@@ -19,8 +19,8 @@ import { createEnemyManager } from '../enemies/enemyManager.js';
 import { createCivilianManager } from '../enemies/civilianManager.js';
 import { createWeaponNoise } from '../weapons/noise.js';
 import { createFootsteps } from '../player/footsteps.js';
-import { createDoors } from '../world/door.js';
-import { createNavGrid } from '../world/navGrid.js';
+import { createDoors } from '../world/door.ts';
+import { createNavGrid } from '../world/navGrid.ts';
 
 // options.input: anything with the input interface (core/input.js); tests pass a scripted one.
 // options.map: Map data to load directly (tests); otherwise config.maps[mapId].

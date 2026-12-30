@@ -21,7 +21,7 @@ export interface Footprint {
   maxZ: number;
 }
 
-export type BoxKind = 'ground' | 'floor' | 'wall' | 'roof' | 'prop' | 'door' | 'stairs' | 'railing' | string;
+export type BoxKind = 'ground' | 'floor' | 'wall' | 'interior' | 'roof' | 'prop' | 'door' | 'stairs' | 'railing' | string;
 
 export interface Box {
   min: Vec3;
@@ -33,6 +33,7 @@ export interface Box {
 
 export interface RayHit {
   t: number;
+  tFar?: number;
   point: Vec3;
   normal: Vec3;
   box: Box;

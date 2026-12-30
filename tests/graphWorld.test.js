@@ -7,9 +7,9 @@ import { graybox } from '../src/config/maps/graybox.ts';
 import { nightingale } from '../src/config/nightingale.ts';
 import { deriveWalkableOutline, deriveWalls } from '../src/mapgraph/derive.js';
 import { loadMission } from '../src/mission/loadMission.js';
-import { buildWorld } from '../src/world/blocks.js';
-import { fitsAt, raycast, supportHeight } from '../src/world/collision.js';
-import { isMapGraph } from '../src/world/graphWorld.js';
+import { buildWorld } from '../src/world/blocks.ts';
+import { fitsAt, raycast, supportHeight } from '../src/world/collision.ts';
+import { isMapGraph } from '../src/world/graphWorld.ts';
 import { createScriptedInput, makeHeadlessGame, run, step } from './helpers/headlessGame.js';
 import { exampleMap, footprint, stairwellMap } from './helpers/mapGraph.js';
 

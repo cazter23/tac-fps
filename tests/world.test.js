@@ -1,8 +1,8 @@
 // World building and collision queries: geometry with right answers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { wallBoxes, buildWorld } from '../src/world/blocks.js';
-import { rayVsBox, raycast, pushOut, fitsAt, supportHeight } from '../src/world/collision.js';
+import { wallBoxes, buildWorld } from '../src/world/blocks.ts';
+import { rayVsBox, raycast, pushOut, fitsAt, supportHeight } from '../src/world/collision.ts';
 import { testMap } from './helpers/headlessGame.js';
 
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;

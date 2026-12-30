@@ -1,11 +1,38 @@
 // BROWSER SIDE: draws the world's boxes, the ground grid, night lighting and fog.
-// Reads the world built by world/blocks.js; never changes it. Created by main.js.
+// Reads the world built by world/blocks.ts; never changes it. Created by main.js.
 //
 // The static boxes are batched: one InstancedMesh (one draw call) per box kind, however many
-// boxes the map has. Doors move, so world/doorView.js draws those.
+// boxes the map has. Doors move, so world/doorView.ts draws those.
 import * as THREE from 'three';
+import type { Box, Vec3 } from '../types/common.ts';
+import type { WorldData } from '../types/world.ts';
 
-export function createWorldView(scene, world, render) {
+export interface WorldViewRenderConfig {
+  clearColor: number;
+  fog: {
+    near: number;
+    far: number;
+  };
+  lights: {
+    hemiSky: number;
+    hemiGround: number;
+    hemiIntensity: number;
+    moonColor: number;
+    moonIntensity: number;
+    moonDirection: Vec3;
+  };
+  colors: Record<string, number>;
+}
+
+export interface WorldView {
+  group: THREE.Group;
+}
+
+export function createWorldView(
+  scene: THREE.Scene,
+  world: Pick<WorldData, 'boxes' | 'floors' | 'stairs' | 'size'>,
+  render: WorldViewRenderConfig,
+): WorldView {
   const c = render.colors;
   const l = render.lights;
 
@@ -17,12 +44,12 @@ export function createWorldView(scene, world, render) {
   moon.position.set(l.moonDirection.x, l.moonDirection.y, l.moonDirection.z);
   scene.add(moon);
 
-  const byKind = new Map();
+  const byKind = new Map<string, Box[]>();
   for (const b of world.boxes) {
-    if (b.kind === 'door') continue;   // drawn (and swung) by world/doorView.js
+    if (b.kind === 'door') continue;   // drawn (and swung) by world/doorView.ts
     const kind = c[b.kind] === undefined ? 'wall' : b.kind;
     if (!byKind.has(kind)) byKind.set(kind, []);
-    byKind.get(kind).push(b);
+    byKind.get(kind)!.push(b);
   }
 
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
@@ -51,7 +78,7 @@ export function createWorldView(scene, world, render) {
 }
 
 // 1 m grid: lets you read your speed and distances in the gray box.
-function flatGrid(world, color) {
+function flatGrid(world: Pick<WorldData, 'size'>, color: number): THREE.GridHelper {
   const grid = new THREE.GridHelper(world.size, world.size, color, color);
   grid.position.y = 0.003;
   return grid;
@@ -59,8 +86,8 @@ function flatGrid(world, color) {
 
 // The same grid on a map with floors: drawn on open ground only, so no lines hang over a
 // stairwell or run through a building.
-function groundGrid(world, color) {
-  const points = [];
+function groundGrid(world: Pick<WorldData, 'boxes'>, color: number): THREE.LineSegments {
+  const points: number[] = [];
   for (const b of world.boxes) {
     if (b.kind !== 'ground') continue;
     const y = b.max.y + 0.003;

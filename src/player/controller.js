@@ -2,7 +2,7 @@
 // Pure logic (no Three.js): reads actions from g.input, collides with world boxes, and
 // keeps last tick's values so the renderer can interpolate with alpha.
 import { clamp, damp, lerp, smoothstep, forwardFromYaw, rightFromYaw } from '../core/math.ts';
-import { raycast, supportHeight, fitsAt, pushOut } from '../world/collision.js';
+import { raycast, supportHeight, fitsAt, pushOut } from '../world/collision.ts';
 
 export function createPlayerController({ world, stats, spawn }) {
   const pos = { x: spawn.x, y: spawn.y ?? 0, z: spawn.z };

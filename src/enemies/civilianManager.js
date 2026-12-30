@@ -1,6 +1,6 @@
 // Spawns civilians and ticks them: sight of the player, hearing of gunfire and kicks, taking
 // bullets. PURE LOGIC; created and wired in game/createGame.js. Mirrors enemyManager.js.
-import { raycast as raycastWorld } from '../world/collision.js';
+import { raycast as raycastWorld } from '../world/collision.ts';
 import { hearersOf } from '../sound/soundModel.ts';
 import { createCivilian, stepCivilian } from './civilian.js';
 import { createHostageEscort } from './hostageEscort.js';

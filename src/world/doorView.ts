@@ -2,12 +2,23 @@
 // pivot to match the logic's door.angle every frame, so the swing you see is the swing that blocks
 // you. Reads door state only; never changes the game. Created by main.js.
 import * as THREE from 'three';
-import { leafDirection } from './door.js';
+import type { DoorRecord, DoorSystem } from '../types/world.ts';
+import { leafDirection } from './door.ts';
 
-export function createDoorView(scene, doors, render) {
+export interface DoorViewRenderConfig {
+  colors: {
+    door: number;
+  };
+}
+
+export interface DoorView {
+  update(): void;
+}
+
+export function createDoorView(scene: THREE.Scene, doors: Pick<DoorSystem, 'list'>, render: DoorViewRenderConfig): DoorView {
   const material = new THREE.MeshLambertMaterial({ color: render.colors.door });
   const geometry = new THREE.BoxGeometry(1, 1, 1);
-  const pivots = [];
+  const pivots: { door: DoorRecord; pivot: THREE.Group }[] = [];
   for (const d of doors.list) {
     const pivot = new THREE.Group();
     pivot.position.set(d.hinge.x, d.y, d.hinge.z);

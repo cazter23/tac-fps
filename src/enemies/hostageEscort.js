@@ -1,6 +1,6 @@
 // A freed hostage follows on the guards' nav grid, across floors and up and down stairs. All
 // movement and sound are fixed-step.
-import { circleOverlapsBox, groundFollow, pushOut, raycast } from '../world/collision.js';
+import { circleOverlapsBox, groundFollow, pushOut, raycast } from '../world/collision.ts';
 import { hasLineOfSight, inCone, yawTo } from './ai/perception.js';
 import { footstepPace, footstepScale } from '../player/footsteps.js';
 

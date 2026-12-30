@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../src/config/index.ts';
 import { angleDiff } from '../src/enemies/ai/perception.js';
-import { fitsAt } from '../src/world/collision.js';
+import { fitsAt } from '../src/world/collision.ts';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 
 const dist2d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

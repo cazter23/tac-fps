@@ -1,6 +1,6 @@
 // Raycast hitscan: resolves one shot against the world boxes and any actors (enemies).
 // An actor is anything with { id, position (feet), radius, height } — a vertical cylinder.
-import { raycast, rayVsCylinder } from '../world/collision.js';
+import { raycast, rayVsCylinder } from '../world/collision.ts';
 
 // Returns { point, normal, distance, kind } or null if nothing within range. `kind` is the box
 // kind for world hits, or 'actor' (plus `actorId`) when a body is hit before any wall.

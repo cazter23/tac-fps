@@ -4,8 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../src/config/index.ts';
-import { fitsAt, raycast } from '../src/world/collision.js';
-import { leafDirection } from '../src/world/door.js';
+import { fitsAt, raycast } from '../src/world/collision.ts';
+import { leafDirection } from '../src/world/door.ts';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 
 const DEG = Math.PI / 180;

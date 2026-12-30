@@ -1,7 +1,7 @@
 // Player movement rules: walls stop you, doorways let you through, vault/crouch/lean
 // respect the geometry. These are outcomes, not feel — speeds and timings aren't tested.
 import { test } from 'node:test';
-import { fitsAt } from '../src/world/collision.js';
+import { fitsAt } from '../src/world/collision.ts';
 import assert from 'node:assert/strict';
 import { makeHeadlessGame, createScriptedInput, run, testMap } from './helpers/headlessGame.js';
 

@@ -6,13 +6,13 @@
 // `player` is a small adapter so the manager never depends on the player controller:
 //   alive() -> bool            head() / torso() -> {x,y,z} points enemies try to see (head is the
 //   leaned eye, so peeking a corner shows it)     hitVolumes() -> { x, z, r, y0, y1 }[]
-import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.js';
+import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.ts';
 import { createEnemy } from './enemy.js';
 import { perceiveTarget } from './ai/perception.js';
 import { stepEnemy, hearSound, setCompoundOrder } from './ai/stateMachine.js';
 import { hearersOf } from '../sound/soundModel.ts';
 import { applyAimError, dirBetween } from './ai/aim.js';
-import { pushOut, circleOverlapsBox, groundFollow } from '../world/collision.js';
+import { pushOut, circleOverlapsBox, groundFollow } from '../world/collision.ts';
 
 export function createEnemyManager({ world, events, rng, defs, player, civilians, allocateActorId, mission = null, nav = null, doors = null }) {
   const list = [];

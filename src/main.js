@@ -16,12 +16,12 @@ import { scoreRun } from './progression/scoring.ts';
 import { deploymentBlock } from './config/maps/index.ts';
 import { createFixedStep } from './core/loop.ts';
 import { createInput } from './core/input.ts';
-import { createWorldView } from './world/worldView.js';
-import { floorAt } from './world/blocks.js';
+import { createWorldView } from './world/worldView.ts';
+import { floorAt } from './world/blocks.ts';
 import { createHitMarksView } from './weapons/hitMarksView.js';
 import { createViewModel } from './weapons/viewModel.js';
 import { createEnemyView } from './enemies/enemyView.js';
-import { createDoorView } from './world/doorView.js';
+import { createDoorView } from './world/doorView.ts';
 import { createCivilianView } from './enemies/civilianView.js';
 
 const app = document.getElementById('app');

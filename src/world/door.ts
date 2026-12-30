@@ -1,4 +1,4 @@
-// Doors: a leaf on a hinge that swings. PURE LOGIC (the swing is drawn by doorView.js).
+// Doors: a leaf on a hinge that swings. PURE LOGIC (the swing is drawn by doorView.ts).
 //
 // Opening is slow (quiet, 'door-open'); kicking is fast and loud ('door-kick'). The leaf swings
 // AWAY from whoever opened it, can be stopped by a body in its way, and while it moves it is a
@@ -15,11 +15,32 @@
 //   angle  : radians the leaf is actually open (0 = shut, tuning.maxAngle = fully open).
 //   box    : the CLOSED slab (kept for footprints: navigation, interaction reach).
 import { dirFromYawPitch, forwardFromYaw } from '../core/math.ts';
-import { circleOverlapsBox, raycast } from './collision.js';
+import type { Box, XZ } from '../types/common.ts';
+import type { EventBus, SoundType } from '../types/events.ts';
+import type {
+  DoorActionOptions,
+  DoorActorBody,
+  DoorDef,
+  DoorRecord,
+  DoorSystem,
+  DoorTargetPlayer,
+  DoorTuning,
+  WorldData,
+} from '../types/world.ts';
+import { circleOverlapsBox, raycast } from './collision.ts';
 
 const DEG = Math.PI / 180;
 
-function closedSlab(d) {
+export interface CreateDoorsOptions {
+  world: Pick<WorldData, 'boxes' | 'doors' | 'map'>;
+  events: EventBus;
+  audio: { loudness: Record<string, number> };
+  stats: { interact: { reach: number; nearReach: number; facingDegrees: number } };
+  tuning: DoorTuning;
+  actors?: () => DoorActorBody[];
+}
+
+function closedSlab(d: DoorDef): Box {
   const hx = (d.axis === 'x' ? d.width : d.thickness) / 2;
   const hz = (d.axis === 'x' ? d.thickness : d.width) / 2;
   return {
@@ -30,36 +51,43 @@ function closedSlab(d) {
 }
 
 // Where the leaf's free end points at `angle`: cos·along + sin·dir·normal (unit vector in XZ).
-export function leafDirection(door, angle) {
+export function leafDirection(door: Pick<DoorRecord, 'dir' | 'along' | 'normal'>, angle: number): XZ {
   const s = Math.sin(angle) * door.dir;
-  return { x: Math.cos(angle) * door.along.x + s * door.normal.x, z: Math.cos(angle) * door.along.z + s * door.normal.z };
+  return {
+    x: Math.cos(angle) * door.along.x + s * door.normal.x,
+    z: Math.cos(angle) * door.along.z + s * door.normal.z,
+  };
 }
 
 // The leaf at `angle` as `segments` axis-aligned boxes (the closed leaf is just its slab).
-function leafBoxes(door, angle, segments) {
+function leafBoxes(door: DoorRecord, angle: number, segments: number): Box[] {
   if (angle <= 1e-6) return [door.box];
   const dir = leafDirection(door, angle);
   const segLen = door.width / segments;
-  const out = [];
+  const out: Box[] = [];
   for (let k = 0; k < segments; k++) {
     const along = (k + 0.5) * segLen;
     const cx = door.hinge.x + dir.x * along;
     const cz = door.hinge.z + dir.z * along;
     const hx = (Math.abs(dir.x) * segLen + Math.abs(dir.z) * door.thickness) / 2;
     const hz = (Math.abs(dir.z) * segLen + Math.abs(dir.x) * door.thickness) / 2;
-    out.push({ min: { x: cx - hx, y: door.y, z: cz - hz }, max: { x: cx + hx, y: door.y + door.height, z: cz + hz }, kind: 'door' });
+    out.push({
+      min: { x: cx - hx, y: door.y, z: cz - hz },
+      max: { x: cx + hx, y: door.y + door.height, z: cz + hz },
+      kind: 'door',
+    });
   }
   return out;
 }
 
 // createDoors({ world, events, audio, stats, tuning, actors })
 //   tuning : config.feel.doors      actors() -> [{ x, z, r, y0, y1 }] bodies a swinging door must not push
-export function createDoors({ world, events, audio, stats, tuning, actors = () => [] }) {
-  const list = [];
+export function createDoors({ world, events, audio, stats, tuning, actors = () => [] }: CreateDoorsOptions): DoorSystem {
+  const list: DoorRecord[] = [];
   const maxAngle = tuning.maxAngleDegrees * DEG;
   const passAngle = tuning.passableAngleDegrees * DEG;
 
-  const noise = (door, type, by) => {
+  const noise = (door: DoorRecord, type: SoundType, by: string): void => {
     events.emit('sound', {
       position: { x: door.x, y: door.y + door.height / 2, z: door.z },
       loudness: audio.loudness[type] ?? 0,
@@ -68,13 +96,22 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
     });
   };
 
-  for (const def of world.doors ?? world.map.doors ?? []) {
+  const defs = world.doors ?? ('doors' in world.map ? world.map.doors : undefined) ?? [];
+  for (const def of defs) {
     const alongX = def.axis === 'x';
     const sign = def.hinge === 'max' ? -1 : 1;
     const half = def.width / 2;
-    const door = {
-      id: def.id, x: def.x, z: def.z, y: def.y ?? 0, width: def.width, height: def.height, thickness: def.thickness, axis: def.axis,
-      box: closedSlab(def),
+    const slab = closedSlab(def);
+    const door: DoorRecord = {
+      id: def.id,
+      x: def.x,
+      z: def.z,
+      y: def.y ?? 0,
+      width: def.width,
+      height: def.height,
+      thickness: def.thickness,
+      axis: def.axis,
+      box: slab,
       along: alongX ? { x: sign, z: 0 } : { x: 0, z: sign },
       normal: alongX ? { x: 0, z: 1 } : { x: 1, z: 0 },
       hinge: alongX ? { x: def.x - sign * half, z: def.z } : { x: def.x, z: def.z - sign * half },
@@ -82,16 +119,15 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
       open: false,
       angle: 0,
       speed: 0,               // rad/s while swinging
-      boxes: null,            // what is currently in world.boxes
+      boxes: [slab],          // what is currently in world.boxes
     };
-    door.boxes = [door.box];
     world.boxes.push(door.box);
     list.push(door);
   }
 
-  const isPassable = (door) => door.open && door.angle >= passAngle;
+  const isPassable = (door: DoorRecord): boolean => door.open && door.angle >= passAngle;
 
-  function place(door, angle) {
+  function place(door: DoorRecord, angle: number): void {
     const next = leafBoxes(door, angle, tuning.segments);
     for (const b of door.boxes) {
       const i = world.boxes.indexOf(b);
@@ -103,7 +139,7 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
   }
 
   // Would the leaf at `angle` overlap a body? (It stops rather than pushing anyone.)
-  function blockedAt(door, angle) {
+  function blockedAt(door: DoorRecord, angle: number): boolean {
     const boxes = leafBoxes(door, angle, tuning.segments);
     for (const a of actors()) {
       for (const b of boxes) {
@@ -114,13 +150,13 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
   }
 
   // Swing away from whoever is at `from` (keeps its side if it's already part open).
-  function chooseSide(door, from) {
+  function chooseSide(door: DoorRecord, from?: XZ): void {
     if (door.angle > 1e-6 || !from) return;
     const side = (from.x - door.x) * door.normal.x + (from.z - door.z) * door.normal.z;
     door.dir = side > 0 ? -1 : 1;
   }
 
-  function setOpen(door, open, seconds) {
+  function setOpen(door: DoorRecord, open: boolean, seconds: number): void {
     door.speed = maxAngle / seconds;
     if (door.open === open) return;
     door.open = open;
@@ -128,17 +164,17 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
   }
 
   // The nearest door in reach that the player is roughly facing (horizontal).
-  function target(player) {
+  function target(player: DoorTargetPlayer): DoorRecord | null {
     const { reach, nearReach, facingDegrees } = stats.interact;
     const eye = { x: player.pos.x, y: player.pos.y + player.eye, z: player.pos.z };
     const aimedAt = raycast(world, eye, dirFromYawPitch(player.yaw, player.pitch ?? 0), reach);
     if (aimedAt) {
-      const leaf = list.find(door => door.open && door.angle > 0 && door.boxes.includes(aimedAt.box));
+      const leaf = list.find((door) => door.open && door.angle > 0 && door.boxes.includes(aimedAt.box));
       if (leaf) return leaf;
     }
     const f = forwardFromYaw(player.yaw);
     const cosLimit = Math.cos(facingDegrees * DEG);
-    let best = null;
+    let best: DoorRecord | null = null;
     let bestDist = reach;
     for (const door of list) {
       const dx = door.x - player.pos.x;
@@ -162,7 +198,7 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
   }
 
   // `by` = who is doing it (the sound's source), `from` = where they stand (which way it swings).
-  const api = {
+  const api: DoorSystem = {
     list,
     target,
     byId: (id) => list.find((d) => d.id === id),
@@ -180,18 +216,18 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
       }
     },
 
-    open(door, { by = 'player', from } = {}) {
+    open(door, { by = 'player', from }: DoorActionOptions = {}) {
       if (door.open) return;
       chooseSide(door, from);
       setOpen(door, true, tuning.openSeconds);
       noise(door, 'door-open', by);
     },
-    close(door, { by = 'player' } = {}) {
+    close(door, { by = 'player' }: Pick<DoorActionOptions, 'by'> = {}) {
       if (!door.open) return;
       setOpen(door, false, tuning.openSeconds);
       noise(door, 'door-open', by);
     },
-    kick(door, { by = 'player', from } = {}) {
+    kick(door, { by = 'player', from }: DoorActionOptions = {}) {
       if (door.open) return;
       chooseSide(door, from);
       setOpen(door, true, tuning.kickSeconds);
