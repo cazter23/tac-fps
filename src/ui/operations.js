@@ -1,7 +1,7 @@
 import { createAudio } from '../audio/audioPlayer.js';
-import { contractPool, grayboxOffer, operationsSeeds } from '../config/contracts.js';
-import { intelPackages } from '../config/intel.js';
-import { starterLoadout } from '../config/loadout.js';
+import { contractPool, grayboxOffer, operationsSeeds } from '../config/contracts.ts';
+import { intelPackages } from '../config/intel.ts';
+import { starterLoadout } from '../config/loadout.ts';
 import { createRng } from '../core/math.ts';
 import { createEventBus } from '../game/events.ts';
 import { createDeploymentStore, settleDeployment } from '../mission/deployment.js';

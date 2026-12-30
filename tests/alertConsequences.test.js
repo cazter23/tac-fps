@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { stealth } from '../src/config/stealth.js';
+import { stealth } from '../src/config/stealth.ts';
 import { createEventBus } from '../src/game/events.ts';
 import { loadMission } from '../src/mission/loadMission.js';
 import { validateMission } from '../src/mission/validateMission.js';

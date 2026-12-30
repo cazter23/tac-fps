@@ -1,4 +1,4 @@
-import { stealth as defaultStealth } from '../config/stealth.js';
+import { stealth as defaultStealth } from '../config/stealth.ts';
 
 export const alertLevels = ['unaware', 'suspicious', 'alarm'];
 

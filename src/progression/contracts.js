@@ -1,5 +1,5 @@
-import { contractRules as rules } from '../config/contracts.js';
-import { factionTrust } from '../config/progression.js';
+import { contractRules as rules } from '../config/contracts.ts';
+import { factionTrust } from '../config/progression.ts';
 import { normalizeFactionTrust } from './factions.js';
 import { canAccessMission } from './unlocks.js';
 

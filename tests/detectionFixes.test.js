@@ -1,7 +1,7 @@
 // Task 006: detection and alert fixes, through the real game (createGame) on a live mission.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { config } from '../src/config/index.js';
+import { config } from '../src/config/index.ts';
 import { yawTo } from '../src/enemies/ai/perception.js';
 import { loadMission } from '../src/mission/loadMission.js';
 import { createScriptedInput, makeHeadlessGame, run, step } from './helpers/headlessGame.js';

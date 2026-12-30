@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { progression } from '../src/config/progression.js';
+import { progression } from '../src/config/progression.ts';
 import { loadMission } from '../src/mission/loadMission.js';
 import { validateLoadout } from '../src/progression/loadoutRules.js';
 

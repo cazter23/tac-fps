@@ -1,8 +1,8 @@
 // Multi-floor navigation (world/navGrid.js): one grid layer per floor, linked by stairs.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { config } from '../src/config/index.js';
-import { nightingale } from '../src/config/nightingale.js';
+import { config } from '../src/config/index.ts';
+import { nightingale } from '../src/config/nightingale.ts';
 import { deriveWalkableOutline } from '../src/mapgraph/derive.js';
 import { fitsAt, groundFollow, pushOut } from '../src/world/collision.js';
 import { makeHeadlessGame, testMap } from './helpers/headlessGame.js';

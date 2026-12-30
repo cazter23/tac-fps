@@ -1,4 +1,4 @@
-import { mapGraph } from '../config/mapGraph.js';
+import { mapGraph } from '../config/mapGraph.ts';
 
 // Follow straight continuations through the centerline of aligned corridors.
 // Open side passages interrupt the run at their center along the corridor.

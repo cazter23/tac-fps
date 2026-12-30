@@ -1,5 +1,5 @@
-import { intelPackages, intelRules as rules } from '../config/intel.js';
-import { factionTrust } from '../config/progression.js';
+import { intelPackages, intelRules as rules } from '../config/intel.ts';
+import { factionTrust } from '../config/progression.ts';
 
 const kinds = Object.keys(intelPackages);
 const packageId = (contractId, kind) => contractId + '-intel-' + kind;

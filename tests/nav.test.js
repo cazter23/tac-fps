@@ -2,7 +2,7 @@
 // doors, and guards actually follow them. Rules only; the grid numbers come from config/nav.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { config } from '../src/config/index.js';
+import { config } from '../src/config/index.ts';
 import { fitsAt } from '../src/world/collision.js';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 

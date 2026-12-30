@@ -1,5 +1,5 @@
-import { scoring } from '../config/scoring.js';
-import { factionTrust } from '../config/progression.js';
+import { scoring } from '../config/scoring.ts';
+import { factionTrust } from '../config/progression.ts';
 import { currencyFor } from './currency.js';
 import { recordSettlement } from './deskRecords.js';
 import { applyMissionToTrust, normalizeFactionTrust } from './factions.js';

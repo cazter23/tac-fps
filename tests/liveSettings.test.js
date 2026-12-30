@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createInput } from '../src/core/input.ts';
-import { settingsConfig } from '../src/config/settings.js';
+import { settingsConfig } from '../src/config/settings.ts';
 import { createScriptedInput, makeHeadlessGame, run, step, testMap } from './helpers/headlessGame.js';
 
 test('changing saved look and stance modes applies to the current controller', () => {

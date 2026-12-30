@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { factionTrust as rules, progression } from '../src/config/progression.js';
+import { factionTrust as rules, progression } from '../src/config/progression.ts';
 import { applyMissionToTrust } from '../src/progression/factions.js';
 import { createProfile } from '../src/progression/profile.js';
 

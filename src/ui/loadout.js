@@ -1,6 +1,6 @@
-import { loadoutConfig } from '../config/loadout.js';
-import { progression } from '../config/progression.js';
-import { weapons } from '../config/weapons.js';
+import { loadoutConfig } from '../config/loadout.ts';
+import { progression } from '../config/progression.ts';
+import { weapons } from '../config/weapons.ts';
 import { countGadgets, validateLoadout } from '../progression/loadoutRules.js';
 import { unmetOperationRequirements } from '../progression/unlocks.js';
 import { actions, button, details, element, screen } from './dom.js';

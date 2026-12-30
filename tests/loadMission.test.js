@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { missions } from '../src/config/missions/index.js';
-import { deploymentBlock } from '../src/config/maps/index.js';
+import { missions } from '../src/config/missions/index.ts';
+import { deploymentBlock } from '../src/config/maps/index.ts';
 import { loadMission } from '../src/mission/loadMission.js';
 
 test('loads every registered mission and covers all three operation types', () => {

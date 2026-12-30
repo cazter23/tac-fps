@@ -3,7 +3,7 @@
 // config/enemies.js; these tests check the rules, not whether they play well.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { config } from '../src/config/index.js';
+import { config } from '../src/config/index.ts';
 import { rayVsCylinder } from '../src/world/collision.js';
 import { angleDiff, yawTo, inCone, hasLineOfSight, perceiveTarget, createReactionTimer } from '../src/enemies/ai/perception.js';
 import { applyAimError, dirBetween } from '../src/enemies/ai/aim.js';

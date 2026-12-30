@@ -1,4 +1,4 @@
-import { desk } from '../config/hub.js';
+import { desk } from '../config/hub.ts';
 import { button, element } from './dom.js';
 
 function placeholder(stage) {

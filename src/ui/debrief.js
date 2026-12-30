@@ -1,4 +1,4 @@
-import { intelPackages } from '../config/intel.js';
+import { intelPackages } from '../config/intel.ts';
 import { codenameFor } from '../progression/codename.js';
 import { gearEntry } from '../progression/inventory.js';
 import { actions, details, element, screen } from './dom.js';

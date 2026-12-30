@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { audio } from '../src/config/audio.js';
+import { audio } from '../src/config/audio.ts';
 import { hearersOf } from '../src/sound/soundModel.ts';
 
 const position = Object.freeze({ x: 10, y: 2, z: -5 });

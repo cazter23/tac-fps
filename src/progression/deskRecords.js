@@ -1,5 +1,5 @@
-import { loadoutConfig } from '../config/loadout.js';
-import { factionTrust } from '../config/progression.js';
+import { loadoutConfig } from '../config/loadout.ts';
+import { factionTrust } from '../config/progression.ts';
 import { gearEntry } from './inventory.js';
 import { isIntelPackage } from './intel.js';
 

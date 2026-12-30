@@ -3,7 +3,7 @@
 // Rules, not feel: the radii and timings come from config/audio.js and config/enemies.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { config } from '../src/config/index.js';
+import { config } from '../src/config/index.ts';
 import { yawTo, angleDiff } from '../src/enemies/ai/perception.js';
 import { hearSound } from '../src/enemies/ai/stateMachine.js';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';

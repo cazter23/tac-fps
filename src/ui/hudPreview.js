@@ -1,5 +1,5 @@
-import { hudPreview } from '../config/uiPreview.js';
-import { weapons } from '../config/weapons.js';
+import { hudPreview } from '../config/uiPreview.ts';
+import { weapons } from '../config/weapons.ts';
 import { mountHud } from './hud.js';
 
 export function mountHudPreview() {

@@ -2,9 +2,9 @@
 // legacy builder makes. Fixtures first, then Nightingale as a whole.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { config } from '../src/config/index.js';
-import { graybox } from '../src/config/maps/graybox.js';
-import { nightingale } from '../src/config/nightingale.js';
+import { config } from '../src/config/index.ts';
+import { graybox } from '../src/config/maps/graybox.ts';
+import { nightingale } from '../src/config/nightingale.ts';
 import { deriveWalkableOutline, deriveWalls } from '../src/mapgraph/derive.js';
 import { loadMission } from '../src/mission/loadMission.js';
 import { buildWorld } from '../src/world/blocks.js';

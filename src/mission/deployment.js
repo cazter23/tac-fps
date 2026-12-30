@@ -1,4 +1,4 @@
-import { game } from '../config/game.js';
+import { game } from '../config/game.ts';
 import { createJsonStorage } from '../progression/storage.js';
 import { settleContract } from '../progression/economy.js';
 

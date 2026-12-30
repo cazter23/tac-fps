@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { progression } from '../src/config/progression.js';
+import { progression } from '../src/config/progression.ts';
 import { createProfile } from '../src/progression/profile.js';
 import { createSettings } from '../src/settings/settings.js';
 

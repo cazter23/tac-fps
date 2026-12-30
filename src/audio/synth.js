@@ -1,4 +1,4 @@
-import { audioPlayback } from '../config/audioBank.js';
+import { audioPlayback } from '../config/audioBank.ts';
 import { createRng } from '../core/math.ts';
 
 export function createSynth(context) {

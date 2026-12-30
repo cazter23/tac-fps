@@ -1,4 +1,4 @@
-import { settingsConfig } from '../config/settings.js';
+import { settingsConfig } from '../config/settings.ts';
 import { createJsonStorage } from '../progression/storage.js';
 import { findBindingConflicts, normalizeBindingOverrides, resolveBindings } from './bindings.js';
 

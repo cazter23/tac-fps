@@ -1,5 +1,5 @@
-import { desk } from '../config/hub.js';
-import { deploymentBlock } from '../config/maps/index.js';
+import { desk } from '../config/hub.ts';
+import { deploymentBlock } from '../config/maps/index.ts';
 import { availableKit } from '../progression/deskRecords.js';
 import { purchaseIntel, restockConsumable, settleContract } from '../progression/economy.js';
 import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../progression/intel.js';

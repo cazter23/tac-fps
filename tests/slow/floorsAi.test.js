@@ -2,8 +2,8 @@
 // be seen and heard between levels. Checkpoint B of the MapGraph builder (task 004).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { config } from '../../src/config/index.js';
-import { nightingale } from '../../src/config/nightingale.js';
+import { config } from '../../src/config/index.ts';
+import { nightingale } from '../../src/config/nightingale.ts';
 import { loadMission } from '../../src/mission/loadMission.js';
 import { hearersOf } from '../../src/sound/soundModel.ts';
 import { createScriptedInput, makeHeadlessGame, run, step } from '../helpers/headlessGame.js';

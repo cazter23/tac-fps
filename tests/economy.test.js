@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { contractPool } from '../src/config/contracts.js';
-import { missions } from '../src/config/missions/index.js';
-import { progression } from '../src/config/progression.js';
+import { contractPool } from '../src/config/contracts.ts';
+import { missions } from '../src/config/missions/index.ts';
+import { progression } from '../src/config/progression.ts';
 import { createEventBus } from '../src/game/events.ts';
 import { createRunStats } from '../src/mission/runStats.js';
 import { generateContractBoard } from '../src/progression/contracts.js';

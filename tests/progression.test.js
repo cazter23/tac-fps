@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { progression } from '../src/config/progression.js';
+import { progression } from '../src/config/progression.ts';
 import { currencyFor } from '../src/progression/currency.js';
 import { awardDebrief, createProfile } from '../src/progression/profile.js';
 import { canAccessMission, unlockGear } from '../src/progression/unlocks.js';

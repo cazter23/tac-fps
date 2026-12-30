@@ -1,4 +1,4 @@
-import { recon } from '../config/recon.js';
+import { recon } from '../config/recon.ts';
 
 export function createTagging(events) {
   const tags = new Map();

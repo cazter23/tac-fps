@@ -1,4 +1,4 @@
-import { ambienceBank, audioPlayback } from '../config/audioBank.js';
+import { ambienceBank, audioPlayback } from '../config/audioBank.ts';
 import { clamp } from '../core/math.ts';
 import { isPosition } from './audioLogic.js';
 

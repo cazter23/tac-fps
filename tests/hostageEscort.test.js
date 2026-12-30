@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { config } from '../src/config/index.js';
+import { config } from '../src/config/index.ts';
 import { createScriptedInput, makeHeadlessGame, run, step, testMap } from './helpers/headlessGame.js';
 
 function setup({ walls = [] } = {}) {

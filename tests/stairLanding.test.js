@@ -3,9 +3,9 @@
 // east stairwell was authored with exactly that mistake; these tests pin the rule and the fix.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { feel } from '../src/config/feel.js';
-import { mapGraph } from '../src/config/mapGraph.js';
-import { nightingale } from '../src/config/nightingale.js';
+import { feel } from '../src/config/feel.ts';
+import { mapGraph } from '../src/config/mapGraph.ts';
+import { nightingale } from '../src/config/nightingale.ts';
 import { validateMap } from '../src/mapgraph/validateMap.js';
 import { stairGeometry } from '../src/mapgraph/geometry.js';
 import { stairwellMap } from './helpers/mapGraph.js';

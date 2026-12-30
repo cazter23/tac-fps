@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { feel } from '../src/config/feel.js';
-import { mapGraph } from '../src/config/mapGraph.js';
+import { feel } from '../src/config/feel.ts';
+import { mapGraph } from '../src/config/mapGraph.ts';
 import { validateMap } from '../src/mapgraph/validateMap.js';
 import { exampleMap, footprint, point, room } from './helpers/mapGraph.js';
 

@@ -1,4 +1,4 @@
-import { progression } from '../config/progression.js';
+import { progression } from '../config/progression.ts';
 import { isIntelPackage } from './intel.js';
 
 export function gearEntry(id) {

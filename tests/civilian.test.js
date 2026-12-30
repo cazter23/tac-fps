@@ -3,7 +3,7 @@
 // ranges and heights come from config/enemies.js -> civilian.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { config } from '../src/config/index.js';
+import { config } from '../src/config/index.ts';
 import { angleDiff, yawTo } from '../src/enemies/ai/perception.js';
 import { castShot } from '../src/weapons/hitscan.js';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';

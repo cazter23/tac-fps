@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { controls } from '../src/config/controls.js';
+import { controls } from '../src/config/controls.ts';
 import { findBindingConflicts, resolveBindings } from '../src/settings/bindings.js';
 import { createSettings } from '../src/settings/settings.js';
 

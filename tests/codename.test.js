@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { startingCareer } from '../src/config/codename.js';
+import { startingCareer } from '../src/config/codename.ts';
 import { codenameFor, recordCareerRun } from '../src/progression/codename.js';
 import { awardDebrief, createProfile } from '../src/progression/profile.js';
 

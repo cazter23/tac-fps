@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Matrix4, Scene } from 'three';
-import { config } from '../src/config/index.js';
+import { config } from '../src/config/index.ts';
 import { createEnemyView } from '../src/enemies/enemyView.js';
 import { createEventBus } from '../src/game/events.ts';
 import { damagePlayer } from '../src/player/health.js';

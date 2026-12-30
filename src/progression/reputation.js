@@ -1,4 +1,4 @@
-import { progression } from '../config/progression.js';
+import { progression } from '../config/progression.ts';
 import { runStyle } from './deskRecords.js';
 
 const { points, legacyPoints, tierThresholds } = progression.reputation;

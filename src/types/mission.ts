@@ -120,7 +120,7 @@ export interface MissionData {
   enemySpawns: EnemySpawn[];
   reinforcementSpawns?: Record<string, EnemySpawn[]>;
   civilianSpawns: CivilianSpawn[];
-  itemSpawns: ItemSpawn[];
+  itemSpawns?: ItemSpawn[];
   alertRules?: AlertRule[];
   handlerRadio?: HandlerRadio;
   resultTitles?: Record<string, string>;

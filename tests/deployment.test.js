@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDeploymentStore, settleDeployment } from '../src/mission/deployment.js';
 import { createProfile } from '../src/progression/profile.js';
-import { starterLoadout } from '../src/config/loadout.js';
+import { starterLoadout } from '../src/config/loadout.ts';
 
 test('a saved result survives a failed profile write and pays exactly once on retry', () => {
   const saved = new Map();

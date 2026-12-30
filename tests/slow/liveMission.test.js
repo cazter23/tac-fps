@@ -3,12 +3,12 @@ import test from 'node:test';
 import { damagePlayer } from '../../src/player/health.js';
 import { yawTo } from '../../src/enemies/ai/perception.js';
 import { scoreRun } from '../../src/progression/scoring.js';
-import { config } from '../../src/config/index.js';
+import { config } from '../../src/config/index.ts';
 import { loadMission } from '../../src/mission/loadMission.js';
 import { generateContractBoard } from '../../src/progression/contracts.js';
 import { settleContract } from '../../src/progression/economy.js';
-import { grayboxOffer } from '../../src/config/contracts.js';
-import { starterLoadout } from '../../src/config/loadout.js';
+import { grayboxOffer } from '../../src/config/contracts.ts';
+import { starterLoadout } from '../../src/config/loadout.ts';
 import { createScriptedInput, makeHeadlessGame, step } from '../helpers/headlessGame.js';
 
 const response = config.enemies.compoundResponse;

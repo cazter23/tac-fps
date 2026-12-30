@@ -1,4 +1,4 @@
-import { missions } from '../config/missions/index.js';
+import { missions } from '../config/missions/index.ts';
 import { validateMission } from './validateMission.js';
 
 export function loadMission(id) {

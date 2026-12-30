@@ -1,4 +1,4 @@
-import { nightingale } from '../config/nightingale.js';
+import { nightingale } from '../config/nightingale.ts';
 import { derivePlan } from './derive.js';
 import { planColors, renderPlanSvg } from './renderPlanSvg.js';
 import { validateMap } from './validateMap.js';

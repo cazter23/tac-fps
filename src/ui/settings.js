@@ -1,4 +1,4 @@
-import { settingsConfig } from '../config/settings.js';
+import { settingsConfig } from '../config/settings.ts';
 import { createProfile } from '../progression/profile.js';
 import { findBindingConflicts, isInputCode, resolveBindings } from '../settings/bindings.js';
 import { createSettings } from '../settings/settings.js';

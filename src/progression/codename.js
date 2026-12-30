@@ -1,4 +1,4 @@
-import { codenameRules as rules, startingCareer } from '../config/codename.js';
+import { codenameRules as rules, startingCareer } from '../config/codename.ts';
 
 const count = value => Number.isSafeInteger(value) && value >= 0;
 

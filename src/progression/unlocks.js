@@ -1,4 +1,4 @@
-import { progression } from '../config/progression.js';
+import { progression } from '../config/progression.ts';
 import { grantGear } from './inventory.js';
 
 export function canAccessMission(state, mission) {

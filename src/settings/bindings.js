@@ -1,4 +1,4 @@
-import { controls } from '../config/controls.js';
+import { controls } from '../config/controls.ts';
 
 export function isInputCode(code) {
   if (typeof code !== 'string' || code === 'Unidentified' || code === 'Escape') return false;

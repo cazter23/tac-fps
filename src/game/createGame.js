@@ -2,7 +2,7 @@
 // tests. main.js calls g.update(g.dt) once per fixed tick. New gameplay systems are created
 // and wired HERE (pushed onto `systems` in the order they should update), never in main.js.
 import { countGadgets } from '../progression/loadoutRules.js';
-import { config as defaultConfig } from '../config/index.js';
+import { config as defaultConfig } from '../config/index.ts';
 import { createEventBus } from './events.ts';
 import { createMissionRunner } from './missionRunner.js';
 import { nullInput } from '../core/input.ts';

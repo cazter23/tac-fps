@@ -1,4 +1,4 @@
-import { progression } from '../config/progression.js';
+import { progression } from '../config/progression.ts';
 import { currencyFor } from './currency.js';
 import { normalizeDeskRecords } from './deskRecords.js';
 import { normalizeCareer, recordCareerRun } from './codename.js';

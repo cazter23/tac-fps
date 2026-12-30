@@ -14,8 +14,8 @@
 //   doors    : definitions for world/door.js, one per door connection, at the floor's elevation.
 //
 // Box kinds: 'ground' | 'floor' | 'wall' | 'interior' | 'roof' | 'prop' | 'stairs' | 'railing'.
-import { feel } from '../config/feel.js';
-import { worldBuild } from '../config/worldBuild.js';
+import { feel } from '../config/feel.ts';
+import { worldBuild } from '../config/worldBuild.ts';
 import { deriveWalls } from '../mapgraph/derive.js';
 import { containsPoint, stairGeometry } from '../mapgraph/geometry.js';
 import { validateMap } from '../mapgraph/validateMap.js';

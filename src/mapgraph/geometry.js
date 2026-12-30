@@ -1,5 +1,5 @@
-import { feel } from '../config/feel.js';
-import { mapGraph } from '../config/mapGraph.js';
+import { feel } from '../config/feel.ts';
+import { mapGraph } from '../config/mapGraph.ts';
 
 // MapGraph coordinates are in metres. Room and prop footprints use world X/Z bounds.
 // See docs/CONTRACTS.md for the authored format and coordinate conventions.

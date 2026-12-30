@@ -1,7 +1,7 @@
-import { audio } from '../config/audio.js';
-import { audioBank, audioPlayback } from '../config/audioBank.js';
-import { settingsConfig } from '../config/settings.js';
-import { weapons } from '../config/weapons.js';
+import { audio } from '../config/audio.ts';
+import { audioBank, audioPlayback } from '../config/audioBank.ts';
+import { settingsConfig } from '../config/settings.ts';
+import { weapons } from '../config/weapons.ts';
 import { clamp, dirFromYawPitch, lerp, rightFromYaw } from '../core/math.ts';
 
 export function lookupCue(id) {

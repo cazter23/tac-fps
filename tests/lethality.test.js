@@ -2,7 +2,7 @@
 // player, R restarts, god mode, and the debug spawn hook. Rules only, not feel.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { config } from '../src/config/index.js';
+import { config } from '../src/config/index.ts';
 import { damagePlayer, onPlayerDown } from '../src/player/health.js';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 

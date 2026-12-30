@@ -1,6 +1,6 @@
-import { loadoutConfig } from '../config/loadout.js';
-import { progression } from '../config/progression.js';
-import { weapons } from '../config/weapons.js';
+import { loadoutConfig } from '../config/loadout.ts';
+import { progression } from '../config/progression.ts';
+import { weapons } from '../config/weapons.ts';
 
 export function countGadgets(gadgets) {
   const counts = new Map();

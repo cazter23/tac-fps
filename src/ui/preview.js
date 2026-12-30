@@ -1,6 +1,6 @@
-import { contractPool, operationsSeeds } from '../config/contracts.js';
-import { intelPackages } from '../config/intel.js';
-import { operationsPreview, previewLoadout } from '../config/uiPreview.js';
+import { contractPool, operationsSeeds } from '../config/contracts.ts';
+import { intelPackages } from '../config/intel.ts';
+import { operationsPreview, previewLoadout } from '../config/uiPreview.ts';
 import { createRng } from '../core/math.ts';
 import { loadMission } from '../mission/loadMission.js';
 import { generateContractBoard } from '../progression/contracts.js';

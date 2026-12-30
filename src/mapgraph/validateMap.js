@@ -1,5 +1,5 @@
-import { feel } from '../config/feel.js';
-import { mapGraph } from '../config/mapGraph.js';
+import { feel } from '../config/feel.ts';
+import { mapGraph } from '../config/mapGraph.ts';
 import { longCorridors } from './corridors.js';
 import {
   containsPoint, isFootprint, isPosition, isTraversable, overlaps, sharedWall, stairGeometry, wallPortal,

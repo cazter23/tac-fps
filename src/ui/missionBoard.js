@@ -1,4 +1,4 @@
-import { deploymentBlock } from '../config/maps/index.js';
+import { deploymentBlock } from '../config/maps/index.ts';
 import { button, details, element, screen } from './dom.js';
 
 export function createMissionBoard(offers, missions, state, onSelect, onBack) {

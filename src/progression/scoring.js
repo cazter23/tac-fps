@@ -1,4 +1,4 @@
-import { scoring } from '../config/scoring.js';
+import { scoring } from '../config/scoring.ts';
 
 export function stealthBonusFraction({
   outcome, ghost, strictGhost, kills, nonTargetKills, civiliansKilled = 0, nonLethalTakedowns,

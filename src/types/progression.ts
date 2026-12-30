@@ -52,6 +52,15 @@ export interface ContractOffer {
   support: ContractSupport[];
 }
 
+export interface ContractOfferSeed extends Omit<ContractOffer, 'terms' | 'intelQuality' | 'support'> {
+  support?: ContractSupport[];
+}
+
+export interface OperationRequirements {
+  ops?: number;
+  cleanClears?: number;
+}
+
 export type FireMode = 'semi' | 'auto';
 
 export interface RecoilDef {

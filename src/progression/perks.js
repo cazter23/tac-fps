@@ -1,4 +1,4 @@
-import { progression } from '../config/progression.js';
+import { progression } from '../config/progression.ts';
 import { purchaseUnlock } from './unlocks.js';
 
 export function applyPerks(stats, perkIds) {

@@ -1,5 +1,5 @@
-import { intelPackages } from '../config/intel.js';
-import { maps } from '../config/maps/index.js';
+import { intelPackages } from '../config/intel.ts';
+import { maps } from '../config/maps/index.ts';
 import { missionPlan } from '../mapgraph/missionPlan.js';
 import { actions, button, details, element, screen } from './dom.js';
 import { patrolDetails } from './intelDetails.js';

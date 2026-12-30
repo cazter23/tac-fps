@@ -3,7 +3,7 @@
 // rules: strings climb more than separated shots, and some climb is permanent.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { config } from '../src/config/index.js';
+import { config } from '../src/config/index.ts';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 
 function setup(weaponId) {
