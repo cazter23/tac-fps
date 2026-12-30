@@ -22,6 +22,6 @@ export default {
   },
   server: {
     // Compile the entry while the server starts, not while the browser waits.
-    warmup: { clientFiles: ['./src/main.js'] },
+    warmup: { clientFiles: ['./src/main.ts'] },
   },
 };

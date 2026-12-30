@@ -1,5 +1,5 @@
 // Headless game helper for tests: builds the real game with no browser and steps it.
-import { createGame } from '../../src/game/createGame.js';
+import { createGame } from '../../src/game/createGame.ts';
 import { axisFromActions } from '../../src/core/input.ts';
 
 export function makeHeadlessGame(options) {
