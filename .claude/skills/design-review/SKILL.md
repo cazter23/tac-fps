@@ -7,14 +7,13 @@ description: Use in tac-fps when asked to review a plan, a finished task, or ano
 
 Tests passing only proves the code does what its author meant. This review checks whether it
 does what **the design** means. The canonical design is `docs/design/*.md`; the data shapes are
-in `docs/CONTRACTS.md`; recent decisions not yet folded into the design are in the decision log
-in `docs/DIRECTION.md`.
+in `docs/CONTRACTS.md`.
 
 ## Steps
 
 1. **Know what was asked.** Read the task brief or prompt and the agent's plan, if there was one.
-2. **Read the relevant design.** The matching `docs/design/` topic file(s), the related
-   CONTRACTS shapes, and the decision log in `docs/DIRECTION.md`.
+2. **Read the relevant design.** The matching `docs/design/` topic file(s) and the related
+   CONTRACTS shapes.
 3. **Read the real code.** Use `git diff main...<branch>` or the files themselves. Don't review
    from the agent's summary; summaries describe intent, and the code is what actually happens.
 4. **Check, in this order:**

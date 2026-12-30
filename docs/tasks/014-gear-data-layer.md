@@ -16,7 +16,7 @@ written down in MILESTONES before this task ends.
 ## Read first
 
 `docs/design/gear-and-operator.md`, `docs/design/progression-and-economy.md` (the perk rule, faction
-perks, failure cost, consumables), `docs/DIRECTION.md` (decision log: gadget slots move to the
+perks, failure cost, consumables), `docs/MILESTONES.md` (M8/M9 notes: gadget slots move to the
 rig, armor replaces the two-hit margin rather than stacking, perks re-homed into faction
 catalogs, the perk rule), `docs/CONTRACTS.md` (Loadout and its planned operator equipment and
 attachments section), `src/progression/`, `src/config/progression.js`, `src/config/loadout.js`,

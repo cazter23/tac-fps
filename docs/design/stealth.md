@@ -59,8 +59,53 @@ The design gives the following starting points for tuning.
 - **Surprise.** Killing an unaware guard inside his fuse prevents the reaction. Noise pushes
   guards in range to the short fuse. A `suppressed-shot` has an effective radius around 5 m.
 - **First-shot warm-up.** The first shot after committing is less accurate than the rest.
-- **Feedback.** The player must learn they're being noticed — HUD cue + guard vocal barks (mutter
-  on flicker, "who's there?" filling, shout on commit).
+- **Feedback.** Screen-edge arcs point toward each guard whose awareness is rising, filling as it
+  rises — always on by default (not gated by tactical glasses), with a setting to disable for
+  hardcore play. Accompanied by vocal barks (mutter on flicker, "who's there?" filling, shout on
+  commit).
+
+## Enemy archetypes & armor
+
+Archetypes differ in **behaviour, not health** (mutual lethality holds for everyone). The target
+determines the defenders, not the client; missions may mix archetypes. Each archetype is a config
+bundle (notice speed, commit time, accuracy, check-in discipline, call-in speed, shouts, Suspicious
+and Alarm behaviour, paired patrols, armor).
+
+- **Militia** (compounds, early tiers): slow to notice, loose radio discipline, sprays noisily when
+  engaged, swarms chaotically on Alarm.
+- **Cartel muscle** (warehouses, residential): medium notice, commits fast, rushes noise, slow radio
+  but **shouts** (a sound event that spreads alarm room to room).
+- **Private security** (corporate, villas): good notice, strict check-ins, **radio first, shoot
+  second**, often shouts a challenge ("Stop! Hands!") before firing.
+- **Professional soldiers** (late-tier military): fast notice, accurate, patrol in **pairs**,
+  methodical searches, flank/hold angles on Alarm, **armored by default**.
+
+**Armor rules:** Default on soldiers; any spawn may override. Armor must be **visible** (plate
+carrier / distinct silhouette) and reportable by intel — never hidden. Torso plates take two rifle
+hits; head is always one hit.
+
+**Intel and archetypes:** Guard intel reports defending archetype(s); Underworld intel can get it
+wrong.
+
+## Civilian screams
+
+A civilian who sees the player screams (a `sound` event, once per civilian) and flees or cowers.
+Hostages being escorted do not scream. Guards who hear a scream investigate and the compound goes
+**Suspicious**.
+
+## Difficulty and retrying
+
+Hard but fair, learning by retrying (Hitman model).
+
+- **Deterministic missions:** On a given contract, guard positions, patrols, and timings stay the
+  same across attempts (small aim spread randomness is fine; randomized patrols optional on Elite).
+- **Instant restart:** One key back to insertion, or back to briefing to change entry/loadout.
+  Bought intel persists across retries of the same contract; spent consumables do not.
+- **Difficulty (`recruit` | `professional` | `elite`):** Scales notice speed, accuracy, first-shot
+  warm-up, reaction time, and reinforcement delay — **never lethality**. Higher difficulty pays a
+  small fee bonus; Recruit is never paid less.
+- **Death vs objective failure:** Player death is retryable (no trust hit; carried consumables
+  lost). Objective failure or abandonment fails the contract.
 
 ## Contracts and scoring
 
@@ -79,10 +124,6 @@ The design gives the following starting points for tuning.
 4. **Check-ins & ghost scoring** — radio check-ins, new debrief fields and bonus.
 
 **Deferred past v1.** Light and shadow visibility, body dragging, tying up guards, and thrown distractions.
-
-**Who builds what:** awareness meter, guard reactions, takedowns, bodies = 3D core (Claude). The
-alert state machine, `alertRules` handling, scoring/contract changes, HUD indicator = pure
-logic + UI (Codex).
 
 ## Current implementation
 

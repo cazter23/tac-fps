@@ -34,7 +34,6 @@ handoff is how it learns what you did. Do every step.
   owner and director.
 - If you implemented a shape marked **planned** in `docs/CONTRACTS.md`, remove the label and
   make the doc match the code.
-- Never edit `docs/DIRECTION.md`. The director owns it.
 
 ## 4. Write the DEVLOG entry (last, after integrating; see `integrate-branch`)
 

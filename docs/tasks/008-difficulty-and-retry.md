@@ -4,8 +4,7 @@
 **Size:** medium. **Agent:** Claude Code; Sonnet can build it from the plan (plan on Fable or
 Opus first).
 **Source:** owner playtest 2026-11-09 ("the game is REALLY hard"), approved design in
-`docs/brainstorm-session-2.md` → "Difficulty and retrying" (or `docs/design/` once task 003
-has folded that file in).
+`docs/design/stealth.md` → "Difficulty and retrying".
 
 ## Why
 

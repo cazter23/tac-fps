@@ -16,11 +16,9 @@ This is step 1 of the stealth build order and the foundation for enemy archetype
 
 ## Read first
 
-- `docs/design/stealth.md` (awareness meter section, alert dial, current implementation)
-- `docs/brainstorm-session-2.md` (approved: archetypes, armor, awareness arcs, screams).
-  Fold its content into `docs/design/` as part of this task (see step 7).
+- `docs/design/stealth.md` (awareness meter, archetypes, armor, awareness arcs, screams, alert dial, current implementation)
 - `docs/design/target-experience.md` (the 30-second scene: this task makes its middle work)
-- `docs/DIRECTION.md` decision log, `docs/CONTRACTS.md` (HudState, events, Settings)
+- `docs/CONTRACTS.md` (HudState, events, Settings)
 - `src/enemies/ai/perception.js` (`createReactionTimer`, the seam to replace),
   `src/enemies/ai/stateMachine.js`, `src/config/enemies.js`
 
@@ -68,10 +66,7 @@ One numbered step per commit.
    Hostages being escorted don't scream. A guard that hears a scream investigates it, **and
    the compound goes Suspicious** (add `scream` as a Suspicious trigger in the alert system and
    CONTRACTS). Add a scream synth to the audio bank. Once per civilian, not repeatedly.
-7. **Docs:** fold `docs/brainstorm-session-2.md` into `docs/design/` (stealth.md for
-   awareness, arcs and screams; a new `docs/design/enemies.md` for archetypes and armor, linked
-   from DESIGN.md), then move the session file to `docs/archive/`. Update the "Current
-   implementation" sections and CONTRACTS.md.
+7. **Docs:** Update the "Current implementation" section in `docs/design/stealth.md` and `docs/CONTRACTS.md`.
 8. **Playtest prep:** use the `playtest-prep` skill. The checklist must cover sneaking up on
    a militia guard from behind and from the side, peeking with lean, getting noticed and
    breaking line of sight before commit, and a civilian scream.

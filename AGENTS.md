@@ -12,8 +12,8 @@ feature slice. `src/config/*`, `docs/CONTRACTS.md`, `docs/DEVLOG.md`, `AGENTS.md
 contract or config value, and never change a shape in CONTRACTS.md silently.
 
 ## Testing
-Before each commit run `npm test` (fast tier). Before integrating into main run
-`npm run test:full` and `npm run build`, once. See [docs/tests.md](docs/tests.md).
+Before each commit run `npm test` (fast tier, `tests/*.test.js`). Before integrating into main run
+`npm run test:full` (includes `tests/slow/`) and `npm run build`, once.
 Stop any dev server or preview you started before you stop.
 
 ## Rules
@@ -25,9 +25,6 @@ Stop any dev server or preview you started before you stop.
 - Build in small steps; test each; update DEVLOG at the end.
 
 ## Workflow
-Branches, model choices, fresh-chat habits, and the testing philosophy are all in
-[Workflow](docs/WORKFLOW.md) and [Milestones](docs/MILESTONES.md).
-
-Recurring procedures live in .claude/skills/: follow integrate-branch to merge into main,
-session-handoff to finish a session, fix-bug for any bug or review finding, playtest-prep for
-playtests, and design-review for reviews.
+Milestones are in [Milestones](docs/MILESTONES.md).
+Recurring procedures live in `.claude/skills/`: `integrate-branch`, `session-handoff`, `fix-bug`,
+`playtest-prep`, and `design-review`.
