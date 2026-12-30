@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateMission } from '../src/mission/validateMission.js';
+import { validateMission } from '../src/mission/validateMission.ts';
 
 const position = { x: 0, y: 0, z: 0 };
 const fixture = {

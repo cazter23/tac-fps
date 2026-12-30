@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEventBus, EVENTS } from '../src/game/events.ts';
-import { createObjectives } from '../src/mission/objectives.js';
+import { createObjectives } from '../src/mission/objectives.ts';
 
 const rescue = {
   id: 'extract-hostage',

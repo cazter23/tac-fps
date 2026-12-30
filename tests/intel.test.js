@@ -3,7 +3,7 @@ import test from 'node:test';
 import { contractPool } from '../src/config/contracts.ts';
 import { intelPackages } from '../src/config/intel.ts';
 import { createRng } from '../src/core/math.ts';
-import { loadMission } from '../src/mission/loadMission.js';
+import { loadMission } from '../src/mission/loadMission.ts';
 import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../src/progression/intel.ts';
 
 const offerFor = id => contractPool.find(offer => offer.missionId === id);

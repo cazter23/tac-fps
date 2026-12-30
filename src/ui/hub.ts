@@ -1,16 +1,16 @@
 import { desk } from '../config/hub.ts';
 import { deploymentBlock } from '../config/maps/index.ts';
-import type { Settlement } from '../progression/economy.ts';
 import { purchaseIntel, restockConsumable, settleContract } from '../progression/economy.ts';
-import type { BriefingIntel } from '../progression/intel.ts';
 import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../progression/intel.ts';
 import { availableKit } from '../progression/deskRecords.ts';
 import type { ProfileStore } from '../progression/profile.ts';
 import { unlockGear } from '../progression/unlocks.ts';
 import type {
+  BriefingTruth,
   ContractOffer,
   DebriefResult,
   DeploymentRecord,
+  DeploymentStart,
   IntelKind,
   IntelPackage,
   Loadout,
@@ -18,6 +18,7 @@ import type {
   MissionOutcome,
   ProgressionState,
   Rng,
+  Settlement,
 } from '../types/index.ts';
 import { createBriefingScreen } from './briefing.ts';
 import { createDebriefScreen } from './debrief.ts';
@@ -29,14 +30,6 @@ import type { MissionSimulation } from './loadout.ts';
 import { createLoadoutScreen } from './loadout.ts';
 import { createMissionBoard } from './missionBoard.ts';
 
-interface DeploymentInput {
-  contract: ContractOffer;
-  insertionId: string;
-  loadout: Loadout;
-  briefing: IntelPackage[];
-  truth: BriefingIntel['truth'];
-}
-
 export interface MountHubOptions {
   missions: Record<string, MissionData>;
   profile: ProfileStore;
@@ -46,7 +39,7 @@ export interface MountHubOptions {
   intelRng: (contract: ContractOffer, state: ProgressionState, kind: IntelKind) => Rng;
   runMission?: (mission: MissionData, simulation: MissionSimulation) => DebriefResult;
   deployment?: DeploymentRecord | null;
-  deploy?: (data: DeploymentInput) => void;
+  deploy?: (data: DeploymentStart) => void;
   settle?: (data: DeploymentRecord) => Settlement | Promise<Settlement>;
   clearDeployment?: () => void;
   resume?: () => void;
@@ -152,7 +145,7 @@ export function mountHub(root: HTMLElement, {
     contract: ContractOffer,
     mission: MissionData,
     briefing: IntelPackage[],
-    truth: BriefingIntel['truth'],
+    truth: BriefingTruth,
   ): void {
     const screen = createLoadoutScreen(mission, loadout, state, {
       outcomes,
@@ -190,7 +183,7 @@ export function mountHub(root: HTMLElement, {
     apply: () => Settlement | Promise<Settlement>,
     selection: Loadout,
     briefing: IntelPackage[],
-    truth: BriefingIntel['truth'] | DeploymentRecord['truth'],
+    truth: BriefingTruth,
   ): void {
     const host = element('section', { className: 'screen' }, element('h1', { text: 'Saving debrief' }));
     const error = element('p', { text: 'Could not save your profile. Retry to keep this result.' });

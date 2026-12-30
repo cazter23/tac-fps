@@ -16,9 +16,9 @@
 // Box kinds: 'ground' | 'floor' | 'wall' | 'interior' | 'roof' | 'prop' | 'stairs' | 'railing'.
 import { feel } from '../config/feel.ts';
 import { worldBuild } from '../config/worldBuild.ts';
-import { deriveWalls } from '../mapgraph/derive.js';
-import { containsPoint, stairGeometry } from '../mapgraph/geometry.js';
-import { validateMap } from '../mapgraph/validateMap.js';
+import { deriveWalls } from '../mapgraph/derive.ts';
+import { containsPoint, stairGeometry } from '../mapgraph/geometry.ts';
+import { validateMap } from '../mapgraph/validateMap.ts';
 import type { Box, BoxKind, Footprint, Vec3, XZ } from '../types/common.ts';
 import type {
   Axis,

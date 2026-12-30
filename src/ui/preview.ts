@@ -2,7 +2,7 @@ import { contractPool, operationsSeeds } from '../config/contracts.ts';
 import { intelPackages } from '../config/intel.ts';
 import { operationsPreview, previewLoadout } from '../config/uiPreview.ts';
 import { createRng } from '../core/math.ts';
-import { loadMission } from '../mission/loadMission.js';
+import { loadMission } from '../mission/loadMission.ts';
 import { generateContractBoard } from '../progression/contracts.ts';
 import { createProfile } from '../progression/profile.ts';
 import { scoreRun } from '../progression/scoring.ts';

@@ -12,10 +12,10 @@ import type {
   ObjectiveDef,
 } from '../types/mission.ts';
 import type { RunStatsSnapshot } from '../types/progression.ts';
-import { createObjectives } from '../mission/objectives.js';
-import { createPhases } from '../mission/phases.js';
-import { createRunStats } from '../mission/runStats.js';
-import { createAlertSystem } from '../stealth/alert.js';
+import { createObjectives } from '../mission/objectives.ts';
+import { createPhases } from '../mission/phases.ts';
+import { createRunStats } from '../mission/runStats.ts';
+import { createAlertSystem } from '../stealth/alert.ts';
 
 export interface DeathRecap {
   by: 'out-of-bounds' | 'unknown' | 'guard' | 'reinforcement';

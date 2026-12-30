@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { stealth } from '../src/config/stealth.ts';
 import { createEventBus } from '../src/game/events.ts';
-import { loadMission } from '../src/mission/loadMission.js';
-import { validateMission } from '../src/mission/validateMission.js';
-import { createAlertSystem } from '../src/stealth/alert.js';
+import { loadMission } from '../src/mission/loadMission.ts';
+import { validateMission } from '../src/mission/validateMission.ts';
+import { createAlertSystem } from '../src/stealth/alert.ts';
 
 function setup(rules) {
   const bus = createEventBus();

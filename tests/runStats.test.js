@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEventBus } from '../src/game/events.ts';
-import { createObjectives } from '../src/mission/objectives.js';
-import { createRunStats } from '../src/mission/runStats.js';
+import { createObjectives } from '../src/mission/objectives.ts';
+import { createRunStats } from '../src/mission/runStats.ts';
 
 const rescue = {
   id: 'rescue',

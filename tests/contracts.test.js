@@ -4,7 +4,7 @@ import { contractPool, contractRules } from '../src/config/contracts.ts';
 import { missions } from '../src/config/missions/index.ts';
 import { progression } from '../src/config/progression.ts';
 import { createRng } from '../src/core/math.ts';
-import { loadMission } from '../src/mission/loadMission.js';
+import { loadMission } from '../src/mission/loadMission.ts';
 import { generateContractBoard } from '../src/progression/contracts.ts';
 
 const fresh = progression.startingProfile;

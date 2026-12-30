@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { feel } from '../src/config/feel.ts';
 import { mapGraph } from '../src/config/mapGraph.ts';
-import { validateMap } from '../src/mapgraph/validateMap.js';
+import { validateMap } from '../src/mapgraph/validateMap.ts';
 import { exampleMap, footprint, point, room } from './helpers/mapGraph.js';
 
 test('edge contact is allowed and a single door needs a stated exception in each room', () => {

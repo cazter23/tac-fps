@@ -1,21 +1,22 @@
 import { nightingale } from '../config/nightingale.ts';
-import { derivePlan } from './derive.js';
-import { planColors, renderPlanSvg } from './renderPlanSvg.js';
-import { validateMap } from './validateMap.js';
+import { derivePlan } from './derive.ts';
+import { planColors, renderPlanSvg } from './renderPlanSvg.ts';
+import { validateMap } from './validateMap.ts';
 
-import { loadMission } from '../mission/loadMission.js';
+import { loadMission } from '../mission/loadMission.ts';
+import type { PlanShape } from '../types/index.ts';
 
 const mission = loadMission('nightingale');
-const selector = document.querySelector('#floor');
-const view = document.querySelector('#plan');
-const legend = document.querySelector('#legend');
-const validation = document.querySelector('#validation');
+const selector = document.querySelector('#floor') as HTMLSelectElement;
+const view = document.querySelector('#plan') as HTMLDivElement;
+const legend = document.querySelector('#legend') as HTMLUListElement;
+const validation = document.querySelector('#validation') as HTMLParagraphElement;
 
 for (const { floor } of nightingale.floors) {
-  selector.add(new Option(floor === 0 ? 'Ground · 0' : `Basement · ${floor}`, floor));
+  selector.add(new Option(floor === 0 ? 'Ground · 0' : `Basement · ${floor}`, String(floor)));
 }
 
-const entries = [
+const entries: Array<[PlanShape['type'], string]> = [
   ['wall', 'Wall'], ['door', 'Door'], ['opening', 'Opening'], ['window', 'Window'],
   ['stairs-up', 'Stairs'], ['cover', 'Cover'], ['insertion', 'Insertion'], ['extraction', 'Extraction'],
 ];
@@ -29,7 +30,7 @@ for (const [type, label] of entries) {
 const { errors, warnings } = validateMap(nightingale);
 validation.textContent = [...errors, ...warnings].join(' · ') || 'Validation passed';
 
-function showFloor() {
+function showFloor(): void {
   const floor = Number(selector.value);
   view.innerHTML = renderPlanSvg(derivePlan(nightingale, floor, mission), `Nightingale floor ${floor}`);
 }

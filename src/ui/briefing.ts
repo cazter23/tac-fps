@@ -1,7 +1,7 @@
 import { intelPackages } from '../config/intel.ts';
 import { maps } from '../config/maps/index.ts';
 import type { ContractOffer, InsertionExposure, IntelPackage, MissionData, PatrolSchedule, Vec3 } from '../types/index.ts';
-import { missionPlan } from '../mapgraph/missionPlan.js';
+import { missionPlan } from '../mapgraph/missionPlan.ts';
 import { actions, button, details, element, screen } from './dom.ts';
 import { patrolDetails } from './intelDetails.ts';
 

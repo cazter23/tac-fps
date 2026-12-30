@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { stealth } from '../src/config/stealth.ts';
 import { createEventBus } from '../src/game/events.ts';
-import { loadMission } from '../src/mission/loadMission.js';
-import { createObjectives } from '../src/mission/objectives.js';
-import { createPhases } from '../src/mission/phases.js';
-import { createRunStats } from '../src/mission/runStats.js';
+import { loadMission } from '../src/mission/loadMission.ts';
+import { createObjectives } from '../src/mission/objectives.ts';
+import { createPhases } from '../src/mission/phases.ts';
+import { createRunStats } from '../src/mission/runStats.ts';
 import { scoreRun, stealthBonusFraction } from '../src/progression/scoring.ts';
-import { createAlertSystem } from '../src/stealth/alert.js';
+import { createAlertSystem } from '../src/stealth/alert.ts';
 
 function playRescue({ playerDies = false, peakAlert = 'unaware' } = {}) {
   const mission = loadMission('rescue-01');

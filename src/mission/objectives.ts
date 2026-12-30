@@ -1,4 +1,16 @@
-function matches(condition, event, payload) {
+import type { EventBus, ObjectiveCondition, ObjectiveDef, ObjectiveState } from '../types/index.ts';
+
+export interface ObjectivesTracker {
+  readonly objectives: ObjectiveDef[];
+  activate(): void;
+  handleEvent(event: string, payload?: Record<string, unknown>): void;
+}
+
+function matches(
+  condition: ObjectiveCondition | undefined,
+  event: string,
+  payload: Record<string, unknown>,
+): boolean {
   if (!condition) return false;
   const { event: expectedEvent, ...expectedPayload } = condition;
   return event === expectedEvent && Object.entries(expectedPayload).every(
@@ -6,10 +18,10 @@ function matches(condition, event, payload) {
   );
 }
 
-export function createObjectives(definitions, events) {
-  const objectives = structuredClone(definitions);
+export function createObjectives(definitions: ObjectiveDef[], events?: EventBus): ObjectivesTracker {
+  const objectives: ObjectiveDef[] = structuredClone(definitions);
 
-  function setState(objective, state) {
+  function setState(objective: ObjectiveDef, state: ObjectiveState): void {
     objective.state = state;
     events?.emit('objective-changed', { id: objective.id, state });
   }
@@ -23,7 +35,7 @@ export function createObjectives(definitions, events) {
         if (objective.state === 'pending') setState(objective, 'active');
       }
     },
-    handleEvent(event, payload = {}) {
+    handleEvent(event: string, payload: Record<string, unknown> = {}) {
       for (const objective of objectives) {
         if (objective.state !== 'active') continue;
 

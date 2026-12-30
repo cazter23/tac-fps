@@ -14,8 +14,8 @@ import { mountHud } from './ui/hud.ts';
 import { starterLoadout } from './config/loadout.ts';
 import { config } from './config/index.ts';
 import { createGame, type Game } from './game/createGame.ts';
-import { createDeploymentStore } from './mission/deployment.js';
-import { loadMission } from './mission/loadMission.js';
+import { createDeploymentStore } from './mission/deployment.ts';
+import { loadMission } from './mission/loadMission.ts';
 import { scoreRun } from './progression/scoring.ts';
 import { deploymentBlock } from './config/maps/index.ts';
 import { createFixedStep } from './core/loop.ts';
@@ -259,6 +259,7 @@ game.events.on('player-damaged', () => {
 let result: DebriefResult | undefined = deployment?.result;
 function saveResult(): boolean {
   try {
+    if (!result) throw new Error('Missing debrief result');
     deployments.finish(deployment!.id, result);
     resultScreen.querySelector('.hint')!.textContent = '';
     debriefButton.textContent = 'View debrief';

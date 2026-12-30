@@ -1,13 +1,14 @@
 import { scoring } from '../config/scoring.ts';
 import { factionTrust } from '../config/progression.ts';
 import type {
-  ContractInvoiceSummary,
+  ContractInvoice,
   ContractOffer,
   DebriefResult,
   FactionId,
   IntelPackage,
   Loadout,
   ProgressionState,
+  Settlement,
 } from '../types/index.ts';
 import { currencyFor } from './currency.ts';
 import { recordSettlement } from './deskRecords.ts';
@@ -18,22 +19,7 @@ import { countGadgets } from './loadoutRules.ts';
 import { awardDebrief } from './profile.ts';
 import { stealthBonusFraction } from './scoring.ts';
 
-export interface SettlementInvoice extends ContractInvoiceSummary {
-  basePay: number;
-  performanceAward: number;
-  stealthBonus: number;
-  payoutDeduction: number;
-  cleanBonusWithheld: number;
-  civilianPenalty: number;
-  trustChanges: Partial<Record<FactionId, number>>;
-  consumablesSpent: Record<string, number>;
-  lostExotics: string[];
-}
-
-export interface Settlement {
-  profile: ProgressionState;
-  invoice: SettlementInvoice;
-}
+export type { ContractInvoice as SettlementInvoice, Settlement };
 
 export function restockConsumable(profile: ProgressionState, id: string, quantity = 1): ProgressionState {
   const gear = gearEntry(id);
@@ -157,7 +143,7 @@ export function settleContract(
   const intelCost = receipts.reduce((total, packet) => total + packet.price, 0);
   delete purchasedIntel[contract.id];
 
-  const invoice: SettlementInvoice = {
+  const invoice: ContractInvoice = {
     basePay, deposit, performanceAward, stealthBonus, payoutDeduction, cleanBonusWithheld, civilianPenalty,
     balanceDue: total - deposit, total, intelCost, net: total - intelCost, trustChanges,
     consumablesSpent: inventory.spent, lostExotics: inventory.lostExotics,

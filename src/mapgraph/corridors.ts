@@ -1,9 +1,32 @@
 import { mapGraph } from '../config/mapGraph.ts';
+import type { Axis, MapGraphRoom } from '../types/index.ts';
+
+export type CorridorPortal =
+  | {
+      kind: 'door' | 'opening' | 'window';
+      rooms: [string, string];
+      axis: Axis;
+      at: number;
+      from: number;
+      to: number;
+    }
+  | { kind: 'stairs'; rooms: [string, string] };
+
+interface Corridor {
+  id: string;
+  axis: Axis;
+  start: number;
+  end: number;
+  center: number;
+  cuts: number[];
+  before: Set<Corridor>;
+  after: Set<Corridor>;
+}
 
 // Follow straight continuations through the centerline of aligned corridors.
 // Open side passages interrupt the run at their center along the corridor.
-export function longCorridors(rooms, portals) {
-  const corridors = new Map();
+export function longCorridors(rooms: Map<string, MapGraphRoom>, portals: CorridorPortal[]): string[] {
+  const corridors = new Map<string, Corridor>();
   for (const room of rooms.values()) {
     if (!room.tags.includes('corridor')) continue;
     const { minX, minZ, maxX, maxZ } = room.footprint;
@@ -34,27 +57,27 @@ export function longCorridors(rooms, portals) {
     }
   }
 
-  const warnings = [];
+  const warnings: string[] = [];
   for (const start of corridors.values()) {
     const [before] = start.before;
-    if (start.before.size === 1 && before.after.size === 1) continue;
+    if (start.before.size === 1 && before!.after.size === 1) continue;
     let from = start.start;
-    let ids = [];
-    const check = to => {
+    let ids: string[] = [];
+    const check = (to: number): void => {
       if (to - from > mapGraph.maxStraightCorridor) {
         warnings.push(`Corridor "${ids.join(' → ')}" runs straight for ${to - from} m (limit ${mapGraph.maxStraightCorridor} m)`);
       }
       from = to;
     };
-    let corridor = start;
+    let corridor: Corridor | undefined = start;
     while (corridor) {
       ids.push(corridor.id);
       for (const cut of corridor.cuts.sort((a, b) => a - b)) {
         check(cut);
         ids = [corridor.id];
       }
-      const [next] = corridor.after;
-      if (corridor.after.size !== 1 || next.before.size !== 1) {
+      const [next] = corridor.after as Set<Corridor>;
+      if (corridor.after.size !== 1 || next!.before.size !== 1) {
         check(corridor.end);
         break;
       }

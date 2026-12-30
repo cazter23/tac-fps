@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDeploymentStore, settleDeployment } from '../src/mission/deployment.js';
+import { createDeploymentStore, settleDeployment } from '../src/mission/deployment.ts';
 import { createProfile } from '../src/progression/profile.ts';
 import { starterLoadout } from '../src/config/loadout.ts';
 

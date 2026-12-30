@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { config } from '../src/config/index.ts';
 import { yawTo } from '../src/enemies/ai/perception.ts';
-import { loadMission } from '../src/mission/loadMission.js';
+import { loadMission } from '../src/mission/loadMission.ts';
 import { createScriptedInput, makeHeadlessGame, run, step } from './helpers/headlessGame.js';
 
 // The open yard of Graybox Rescue, well away from walls and the other guards.
@@ -207,7 +207,7 @@ test('R4: stealth tuning comes from the game config (config.stealth reaches the 
 });
 
 test('the handler radio tells the player what the compound is doing, and warns before reinforcements arrive', async () => {
-  const { validateMission } = await import('../src/mission/validateMission.js');
+  const { validateMission } = await import('../src/mission/validateMission.ts');
   const { stealth } = config;
   const { g } = yardGame();
   const mission = g.missionRunner.mission;

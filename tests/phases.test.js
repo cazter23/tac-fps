@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEventBus } from '../src/game/events.ts';
-import { createPhases } from '../src/mission/phases.js';
+import { createPhases } from '../src/mission/phases.ts';
 
 const route = ['briefing', 'recon', 'insertion', 'op', 'extraction', 'debrief'];
 

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { nightingale } from '../src/config/nightingale.ts';
 import rescue from '../src/config/missions/rescue-01.ts';
-import { derivePlan, deriveWalkableOutline, deriveWalls } from '../src/mapgraph/derive.js';
-import { validateMap } from '../src/mapgraph/validateMap.js';
-import { loadMission } from '../src/mission/loadMission.js';
+import { derivePlan, deriveWalkableOutline, deriveWalls } from '../src/mapgraph/derive.ts';
+import { validateMap } from '../src/mapgraph/validateMap.ts';
+import { loadMission } from '../src/mission/loadMission.ts';
 
 test('Nightingale validates clean and every room has at least two traversable entrances', () => {
   assert.deepEqual(validateMap(nightingale), { errors: [], warnings: [] });

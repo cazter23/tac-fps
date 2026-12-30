@@ -1,5 +1,5 @@
 import type { KeyBindings } from './common.ts';
-import type { AlertLevel, MissionOutcome, ObjectiveDef, PatrolWaypoint } from './mission.ts';
+import type { AlertLevel, MissionIntelTruth, MissionOutcome, ObjectiveDef, PatrolWaypoint } from './mission.ts';
 
 export type FactionId = 'government' | 'corporate' | 'underworld';
 export type IntelQuality = 'reliable' | 'incomplete' | 'unreliable';
@@ -194,14 +194,26 @@ export interface ContractInvoiceSummary {
   net: number;
 }
 
+export interface BriefingTruth extends MissionIntelTruth {
+  estimatedEnemies: number;
+  patrolSchedules: PatrolSchedule[];
+}
+
 export interface ContractInvoice extends ContractInvoiceSummary {
+  basePay: number;
   performanceAward: number;
   stealthBonus: number;
+  payoutDeduction: number;
+  cleanBonusWithheld: number;
   civilianPenalty: number;
-  deductions?: number;
-  trustChanges?: Partial<Record<FactionId, number>>;
-  spentConsumables?: Record<string, number>;
-  lostExotics?: string[];
+  trustChanges: Partial<Record<FactionId, number>>;
+  consumablesSpent: Record<string, number>;
+  lostExotics: string[];
+}
+
+export interface Settlement {
+  profile: ProgressionState;
+  invoice: ContractInvoice;
 }
 
 export type ContractStyle = 'ghost' | 'loud' | 'quiet' | 'unknown';
@@ -254,13 +266,16 @@ export interface ProgressionState {
   tierUnlocked: number;
 }
 
-export interface DeploymentRecord {
-  id: string;
+export interface DeploymentStart {
   contract: ContractOffer;
-  missionId: string;
   insertionId: string;
   loadout: Loadout;
   briefing: IntelPackage[];
-  truth: Record<string, unknown>;
+  truth: BriefingTruth;
+}
+
+export interface DeploymentRecord extends DeploymentStart {
+  id: string;
+  missionId: string;
   result?: DebriefResult;
 }

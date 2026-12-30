@@ -4,7 +4,7 @@ import { damagePlayer } from '../../src/player/health.ts';
 import { yawTo } from '../../src/enemies/ai/perception.ts';
 import { scoreRun } from '../../src/progression/scoring.ts';
 import { config } from '../../src/config/index.ts';
-import { loadMission } from '../../src/mission/loadMission.js';
+import { loadMission } from '../../src/mission/loadMission.ts';
 import { generateContractBoard } from '../../src/progression/contracts.ts';
 import { settleContract } from '../../src/progression/economy.ts';
 import { grayboxOffer } from '../../src/config/contracts.ts';

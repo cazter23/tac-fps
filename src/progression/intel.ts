@@ -1,23 +1,20 @@
 import { intelPackages, intelRules as rules } from '../config/intel.ts';
 import { factionTrust } from '../config/progression.ts';
 import type {
+  BriefingTruth,
   ContractOffer,
   EnemySpawn,
   FactionId,
   IntelKind,
   IntelPackage,
   MissionData,
-  MissionIntelTruth,
   PatrolSchedule,
   Rng,
 } from '../types/index.ts';
 
 export interface BriefingIntel {
   briefing: IntelPackage[];
-  truth: MissionIntelTruth & {
-    estimatedEnemies: number;
-    patrolSchedules: PatrolSchedule[];
-  };
+  truth: BriefingTruth;
 }
 
 const kinds = Object.keys(intelPackages) as IntelKind[];

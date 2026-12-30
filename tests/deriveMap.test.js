@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { derivePlan, deriveWalkableOutline, deriveWalls } from '../src/mapgraph/derive.js';
-import { renderPlanSvg } from '../src/mapgraph/renderPlanSvg.js';
-import { validateMap } from '../src/mapgraph/validateMap.js';
+import { derivePlan, deriveWalkableOutline, deriveWalls } from '../src/mapgraph/derive.ts';
+import { renderPlanSvg } from '../src/mapgraph/renderPlanSvg.ts';
+import { validateMap } from '../src/mapgraph/validateMap.ts';
 import { exampleMap, footprint, point, room } from './helpers/mapGraph.js';
 
 test('a shared Z-running wall is emitted once, with a door gap below the lintel', () => {

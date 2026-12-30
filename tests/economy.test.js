@@ -4,7 +4,7 @@ import { contractPool } from '../src/config/contracts.ts';
 import { missions } from '../src/config/missions/index.ts';
 import { progression } from '../src/config/progression.ts';
 import { createEventBus } from '../src/game/events.ts';
-import { createRunStats } from '../src/mission/runStats.js';
+import { createRunStats } from '../src/mission/runStats.ts';
 import { generateContractBoard } from '../src/progression/contracts.ts';
 import { purchaseIntel, restockConsumable, settleContract } from '../src/progression/economy.ts';
 import { quoteIntel, resolveIntelPackage } from '../src/progression/intel.ts';

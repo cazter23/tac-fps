@@ -5,12 +5,12 @@ import { intelPackages } from '../config/intel.ts';
 import { starterLoadout } from '../config/loadout.ts';
 import { createRng } from '../core/math.ts';
 import { createEventBus } from '../game/events.ts';
-import { createDeploymentStore, settleDeployment } from '../mission/deployment.js';
-import { loadMission } from '../mission/loadMission.js';
+import { createDeploymentStore, settleDeployment } from '../mission/deployment.ts';
+import { loadMission } from '../mission/loadMission.ts';
 import { generateContractBoard } from '../progression/contracts.ts';
 import { createProfile } from '../progression/profile.ts';
 import { getSettings } from '../settings/settings.ts';
-import type { DebriefResult, DeploymentRecord, MissionData } from '../types/index.ts';
+import type { MissionData } from '../types/index.ts';
 import { mountHub } from './hub.ts';
 
 export function mountOperations(root: HTMLElement): void {
@@ -61,14 +61,14 @@ export function mountOperations(root: HTMLElement): void {
       const slot = state.career.runs * pool.length + pool.findIndex(offer => offer.id === contract.id);
       return createRng(operationsSeeds.intelSeed + slot * intelKinds.length + intelKinds.indexOf(kind));
     },
-    deployment: deployments.read() as DeploymentRecord | null,
+    deployment: deployments.read(),
     deploy(data) {
       deployments.start(data);
       dispose();
       window.location.assign(gameUrl);
     },
     settle(data) {
-      const apply = () => settleDeployment(profile, data as DeploymentRecord & { result: DebriefResult });
+      const apply = () => settleDeployment(profile, data);
       return navigator.locks ? navigator.locks.request('tac-fps-settlement', apply) : apply();
     },
     clearDeployment() { deployments.clear(); },

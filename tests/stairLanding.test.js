@@ -6,8 +6,8 @@ import test from 'node:test';
 import { feel } from '../src/config/feel.ts';
 import { mapGraph } from '../src/config/mapGraph.ts';
 import { nightingale } from '../src/config/nightingale.ts';
-import { validateMap } from '../src/mapgraph/validateMap.js';
-import { stairGeometry } from '../src/mapgraph/geometry.js';
+import { validateMap } from '../src/mapgraph/validateMap.ts';
+import { stairGeometry } from '../src/mapgraph/geometry.ts';
 import { stairwellMap } from './helpers/mapGraph.js';
 
 const ontoRun = errors => errors.filter(error => /opens onto the stair run/.test(error));

@@ -1,5 +1,5 @@
 import { progression } from '../config/progression.ts';
-import type { CompletedOp, DebriefResult, ProgressionState } from '../types/index.ts';
+import type { CompletedOp, ContractInvoice, DebriefResult, ProgressionState, StorageAdapter } from '../types/index.ts';
 import { currencyFor } from './currency.ts';
 import { normalizeDeskRecords } from './deskRecords.ts';
 import { normalizeCareer, recordCareerRun } from './codename.ts';
@@ -9,7 +9,6 @@ import { normalizeInventory } from './inventory.ts';
 import { migrateReputation, reputationFor, tierForReputation } from './reputation.ts';
 import { awardOperationUnlocks } from './unlocks.ts';
 import { createJsonStorage } from './storage.ts';
-import type { StorageAdapter } from '../types/index.ts';
 
 export interface ProfileStore {
   load(): ProgressionState;
@@ -17,8 +16,8 @@ export interface ProfileStore {
   exportJson(): string;
   importJson(json: string): ProgressionState;
   reset(): ProgressionState;
-  settlementReceipt(id: string): unknown;
-  saveSettlement(state: ProgressionState, id: string, invoice: unknown): void;
+  settlementReceipt(id: string): ContractInvoice | null;
+  saveSettlement(state: ProgressionState, id: string, invoice: ContractInvoice): void;
 }
 
 type RawProfile = Record<string, unknown> & {
@@ -120,8 +119,8 @@ export function createProfile(storage?: StorageAdapter, key = progression.storag
   const record = createJsonStorage(key, storage);
   const startingState = (): ProgressionState => structuredClone(progression.startingProfile);
 
-  function readReceipts(): Record<string, unknown> | undefined {
-    return asRecord(record.read())?.settlementReceipts as Record<string, unknown> | undefined;
+  function readReceipts(): Record<string, ContractInvoice> | undefined {
+    return asRecord(record.read())?.settlementReceipts as Record<string, ContractInvoice> | undefined;
   }
 
   function load(): ProgressionState {
@@ -141,12 +140,12 @@ export function createProfile(storage?: StorageAdapter, key = progression.storag
     record.write({ ...normalizeProfile(migrateProfile(state), startingState()), settlementReceipts });
   }
 
-  function settlementReceipt(id: string): unknown {
+  function settlementReceipt(id: string): ContractInvoice | null {
     const receipts = readReceipts();
     return receipts && Object.hasOwn(receipts, id) ? receipts[id] : null;
   }
 
-  function saveSettlement(state: ProgressionState, id: string, invoice: unknown): void {
+  function saveSettlement(state: ProgressionState, id: string, invoice: ContractInvoice): void {
     write(state, { ...readReceipts(), [id]: invoice });
   }
 

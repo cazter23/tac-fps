@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { recon } from '../src/config/recon.ts';
 import { createEventBus } from '../src/game/events.ts';
-import { loadMission } from '../src/mission/loadMission.js';
-import { createObjectives } from '../src/mission/objectives.js';
-import { createTagging } from '../src/recon/tagging.js';
+import { loadMission } from '../src/mission/loadMission.ts';
+import { createObjectives } from '../src/mission/objectives.ts';
+import { createTagging } from '../src/recon/tagging.ts';
 
 const position = { x: 1, y: 2, z: 3 };
 

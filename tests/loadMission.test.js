@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { missions } from '../src/config/missions/index.ts';
 import { deploymentBlock } from '../src/config/maps/index.ts';
-import { loadMission } from '../src/mission/loadMission.js';
+import { loadMission } from '../src/mission/loadMission.ts';
 
 test('loads every registered mission and covers all three operation types', () => {
   const catalog = Object.keys(missions).map(loadMission);

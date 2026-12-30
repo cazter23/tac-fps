@@ -1,9 +1,7 @@
 import { intelPackages } from '../config/intel.ts';
 import { codenameFor } from '../progression/codename.ts';
-import type { Settlement } from '../progression/economy.ts';
-import type { BriefingIntel } from '../progression/intel.ts';
 import { gearEntry } from '../progression/inventory.ts';
-import type { DebriefResult, FactionId, IntelPackage, PatrolSchedule } from '../types/index.ts';
+import type { BriefingTruth, DebriefResult, FactionId, IntelPackage, PatrolSchedule, Settlement } from '../types/index.ts';
 import { actions, details, element, screen } from './dom.ts';
 import { patrolDetails } from './intelDetails.ts';
 
@@ -23,7 +21,7 @@ export function createDebriefScreen(
   result: DebriefResult,
   { profile, invoice }: Settlement,
   briefing: IntelPackage[],
-  truth: BriefingIntel['truth'] | Record<string, unknown>,
+  truth: BriefingTruth | Record<string, unknown>,
   returnButton: HTMLElement,
 ): HTMLElement {
   const success = result.outcome === 'success';

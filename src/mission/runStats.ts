@@ -1,28 +1,51 @@
-import { alertLevels } from '../stealth/alert.js';
+import { alertLevels } from '../stealth/alert.ts';
+import type {
+  AlertLevel, EventBus, MissionOutcome, ObjectiveDef, RunStatsSnapshot,
+} from '../types/index.ts';
 
-export function createRunStats(events, { missionId, objectives: definitions, now }) {
+export interface RunStatsOptions {
+  missionId: string;
+  objectives: ObjectiveDef[];
+  now: () => number;
+}
+
+export interface RunStatsSnapshotResult extends RunStatsSnapshot {
+  ghost: boolean;
+  strictGhost: boolean;
+  outcome?: MissionOutcome;
+}
+
+export interface RunStats {
+  readonly snapshot: RunStatsSnapshotResult;
+  dispose(): void;
+}
+
+export function createRunStats(
+  events: EventBus,
+  { missionId, objectives: definitions, now }: RunStatsOptions,
+): RunStats {
   const startTime = now();
-  const objectives = structuredClone(definitions);
-  const civilianDeaths = new Set();
-  const collateralDeaths = new Set();   // civilians and hostages a guard killed: shown, not charged
-  const killedEntities = new Set();
-  const enemyDeaths = new Set();
+  const objectives: ObjectiveDef[] = structuredClone(definitions);
+  const civilianDeaths = new Set<string>();
+  const collateralDeaths = new Set<string>();   // civilians and hostages a guard killed: shown, not charged
+  const killedEntities = new Set<string>();
+  const enemyDeaths = new Set<string>();
   let nonLethalTakedowns = 0;
-  let peakAlert = 'unaware';
+  let peakAlert: AlertLevel = 'unaware';
   let shotsFired = 0;
   let hits = 0;
-  let timeSeconds;
-  let outcome;
+  let timeSeconds: number | undefined;
+  let outcome: MissionOutcome | undefined;
 
-  const elapsed = () => now() - startTime;
+  const elapsed = (): number => now() - startTime;
 
-  function dispose() {
+  function dispose(): void {
     if (timeSeconds !== undefined) return;
     timeSeconds = elapsed();
     for (const unsubscribe of subscriptions) unsubscribe();
   }
 
-  const subscriptions = [
+  const subscriptions: Array<() => void> = [
     events.on('shot-fired', () => { shotsFired += 1; }),
     events.on('actor-hit', () => { hits += 1; }),
     events.on('entity-died', ({ entity, kind, source }) => {
@@ -54,7 +77,7 @@ export function createRunStats(events, { missionId, objectives: definitions, now
   ];
 
   return {
-    get snapshot() {
+    get snapshot(): RunStatsSnapshotResult {
       return {
         missionId,
         timeSeconds: timeSeconds ?? elapsed(),
