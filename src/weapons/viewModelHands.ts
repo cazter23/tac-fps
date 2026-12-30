@@ -1,8 +1,28 @@
 // Browser-only placeholder gloves and sleeves. The gun's fitted transform
 // carries them through recoil, lowering and camera lean.
 import * as THREE from 'three';
+import type { Vec3 } from '../types/common.ts';
 
-export function addHands(model, poses, config) {
+export interface HandPose {
+  position: Vec3;
+  sleeveEnd: Vec3;
+}
+
+export interface ViewModelHandsConfig {
+  gloveColor: number;
+  sleeveColor: number;
+  gloveSize: Vec3;
+  cuffRadius: number;
+  sleeveRadius: number;
+  radialSegments: number;
+  gloveHeightSegments: number;
+}
+
+export function addHands(
+  model: THREE.Object3D,
+  poses: Record<string, HandPose>,
+  config: ViewModelHandsConfig,
+): void {
   const gloves = new THREE.MeshLambertMaterial({ color: config.gloveColor, flatShading: true });
   const sleeves = new THREE.MeshLambertMaterial({ color: config.sleeveColor, flatShading: true });
   const glove = new THREE.SphereGeometry(0.5, config.radialSegments, config.gloveHeightSegments);

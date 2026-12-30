@@ -4,14 +4,33 @@
 //  - the recoverable part is a view offset that settles back after a short delay.
 // Consecutive shots in a string kick harder (ramp), and drift sideways in one direction.
 // Keeps last tick's offset so the camera can interpolate it. Config: weapons.js → recoil.
+import type { Rng } from '../types/common.ts';
+import type { RecoilDef } from '../types/progression.ts';
 import { damp, lerp } from '../core/math.ts';
 
-export function createRecoil(rng) {
-  let def = null;
+export interface RecoilOffset {
+  pitch: number;
+  yaw: number;
+}
+
+export interface RecoilState {
+  pitch: number;
+  yaw: number;
+  prevPitch: number;
+  prevYaw: number;
+  stringShots: number;
+  kick(recoilDef: RecoilDef): RecoilOffset;
+  reset(): void;
+  update(_g: unknown, dt: number): void;
+  at(alpha: number): RecoilOffset;
+}
+
+export function createRecoil(rng: Rng): RecoilState {
+  let def: RecoilDef | null = null;
   let sinceShot = Infinity;   // seconds since the last shot
   let drift = 1;              // sideways direction of the current string
 
-  const r = {
+  const r: RecoilState = {
     pitch: 0,                 // recoverable view offset
     yaw: 0,
     prevPitch: 0,
@@ -19,7 +38,7 @@ export function createRecoil(rng) {
     stringShots: 0,           // shots in the current string
 
     // Returns the permanent { pitch, yaw } to add to the player's aim.
-    kick(recoilDef) {
+    kick(recoilDef: RecoilDef): RecoilOffset {
       def = recoilDef;
       if (sinceShot > def.stringReset) {
         r.stringShots = 0;
@@ -36,13 +55,13 @@ export function createRecoil(rng) {
       return { pitch: up * (1 - def.recover), yaw: side * (1 - def.recover) };
     },
 
-    reset() {
+    reset(): void {
       r.pitch = r.yaw = r.prevPitch = r.prevYaw = 0;
       r.stringShots = 0;
       sinceShot = Infinity;
     },
 
-    update(_g, dt) {
+    update(_g: unknown, dt: number): void {
       r.prevPitch = r.pitch;
       r.prevYaw = r.yaw;
       sinceShot += dt;
@@ -51,7 +70,7 @@ export function createRecoil(rng) {
       r.yaw = damp(r.yaw, 0, def.recoverRate, dt);
     },
 
-    at(alpha) {
+    at(alpha: number): RecoilOffset {
       return { pitch: lerp(r.prevPitch, r.pitch, alpha), yaw: lerp(r.prevYaw, r.yaw, alpha) };
     },
   };

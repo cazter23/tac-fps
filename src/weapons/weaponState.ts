@@ -5,12 +5,61 @@
 //
 // Magazines: you carry spare mags with whatever rounds they hold. A reload swaps in the
 // fullest spare and keeps the one you took out (if it still has rounds) — no free ammo.
-import { castShot } from './hitscan.js';
+import type { InputAdapter, Vec3 } from '../types/common.ts';
+import type { EventBus } from '../types/events.ts';
+import type { FireMode, WeaponDef } from '../types/progression.ts';
+import type { WorldData } from '../types/world.ts';
+import { castShot, type HitscanActor, type HitscanActorHit, type HitscanResult } from './hitscan.ts';
+import type { RecoilState } from './recoil.ts';
 
-export function createWeapon({ def, world, events, recoil, aim, applyAim = () => {}, canFire = () => true, targets = () => [] }) {
+export interface WeaponAimRay {
+  origin: Vec3;
+  dir: Vec3;
+}
+
+export interface WeaponUpdateContext {
+  input: Pick<InputAdapter, 'actionDown' | 'actionPressed'>;
+}
+
+export interface WeaponState {
+  def: WeaponDef;
+  mode: FireMode;
+  ammo: number;
+  mags: number[];
+  cooldown: number;
+  reloadLeft: number;
+  shotsFired: number;
+  reset(): void;
+  cancelReload(): void;
+  reloading(): boolean;
+  reserve(): number;
+  update(g: WeaponUpdateContext, dt: number): void;
+}
+
+export interface CreateWeaponOptions {
+  def: WeaponDef;
+  world: Pick<WorldData, 'boxes'>;
+  events: EventBus;
+  recoil: Pick<RecoilState, 'kick'>;
+  aim: () => WeaponAimRay;
+  applyAim?: (pitch: number, yaw: number) => void;
+  canFire?: () => boolean;
+  targets?: () => readonly HitscanActor[];
+}
+
+export function createWeapon({
+  def,
+  world,
+  events,
+  recoil,
+  aim,
+  applyAim = () => {},
+  canFire = () => true,
+  targets = () => [],
+}: CreateWeaponOptions): WeaponState {
   const interval = 60 / def.fireRate;
 
-  const w = {
+  const w: WeaponState = {
     def,
     mode: def.fireModes[0],
     ammo: def.magazine,
@@ -20,7 +69,7 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
     shotsFired: 0,
 
     // Fresh start: full mag, full spares, default fire mode (restart after death).
-    reset() {
+    reset(): void {
       w.mode = def.fireModes[0];
       w.ammo = def.magazine;
       w.mags = Array.from({ length: def.spareMags }, () => def.magazine);
@@ -29,19 +78,19 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
       w.shotsFired = 0;
     },
 
-    cancelReload() {
+    cancelReload(): void {
       w.reloadLeft = 0;
     },
 
-    reloading() {
+    reloading(): boolean {
       return w.reloadLeft > 0;
     },
 
-    reserve() {
+    reserve(): number {
       return w.mags.reduce((sum, n) => sum + n, 0);
     },
 
-    update(g, dt) {
+    update(g: WeaponUpdateContext, dt: number): void {
       const input = g.input;
       // Carry the fractional tick when a shot comes due. Drop it if the tick passes without a shot.
       w.cooldown = w.cooldown > 0 ? w.cooldown - dt : 0;
@@ -74,7 +123,7 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
     },
   };
 
-  function finishReload() {
+  function finishReload(): void {
     w.reloadLeft = 0;
     let best = 0;
     for (let i = 1; i < w.mags.length; i++) if (w.mags[i] > w.mags[best]) best = i;
@@ -85,14 +134,14 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
     events.emit('reload-done', { weaponId: def.id });
   }
 
-  function fire() {
+  function fire(): void {
     w.ammo -= 1;
     w.shotsFired += 1;
     w.cooldown += interval;
     const { origin, dir } = aim();
     events.emit('shot-fired', { weaponId: def.id, origin, dir, ammo: w.ammo });
     const hit = castShot(world, origin, dir, def.range, targets());
-    if (hit?.kind === 'actor') {
+    if (hit && isActorHit(hit)) {
       events.emit('actor-hit', { weaponId: def.id, actorId: hit.actorId, damage: def.damage, point: hit.point, distance: hit.distance });
     } else if (hit) {
       events.emit('shot-hit', { weaponId: def.id, ...hit });
@@ -105,4 +154,8 @@ export function createWeapon({ def, world, events, recoil, aim, applyAim = () =>
   }
 
   return w;
+}
+
+function isActorHit(hit: HitscanResult): hit is HitscanActorHit {
+  return hit.kind === 'actor';
 }

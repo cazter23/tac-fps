@@ -4,20 +4,86 @@
 // reloading. Attached to the camera, so it leans with you. Created by main.js;
 // update(frameSeconds) once per rendered frame.
 import * as THREE from 'three';
+import type { Vec3 } from '../types/common.ts';
+import type { EventBus } from '../types/events.ts';
 import { damp } from '../core/math.ts';
 import { loadModel } from '../assets/models.ts';
-import { addHands } from './viewModelHands.js';
+import { addHands, type HandPose, type ViewModelHandsConfig } from './viewModelHands.ts';
+import type { WeaponState } from './weaponState.ts';
 
-export function createViewModel(camera, game, render, assets, signal) {
+export interface ViewModelConfig {
+  offset: Vec3;
+  size: Vec3;
+  color: number;
+  kickBack: number;
+  kickRecover: number;
+  lowerDistance: number;
+  reloadTravelSeconds: number;
+  switchTravelSeconds: number;
+  hands: ViewModelHandsConfig;
+}
+
+export interface MuzzleFlashConfig {
+  color: number;
+  intensity: number;
+  distance: number;
+  seconds: number;
+}
+
+export interface ViewModelRenderConfig {
+  viewModel: ViewModelConfig;
+  muzzleFlash: MuzzleFlashConfig;
+}
+
+export interface WeaponAssetFit {
+  model: string | null;
+  scale: number;
+  rotation: Vec3;
+  offset: Vec3;
+  muzzle: Vec3;
+  hands?: Record<string, HandPose>;
+  standInSize?: Vec3;
+}
+
+export interface ViewModelAssetsConfig {
+  weapons: Record<string, WeaponAssetFit | undefined>;
+}
+
+export type ViewModelWeapon = Pick<WeaponState, 'def' | 'reloading' | 'reloadLeft'>;
+
+export interface ViewModelGame {
+  weapons: Record<string, ViewModelWeapon | null | undefined>;
+  weapon: ViewModelWeapon;
+  events: EventBus;
+}
+
+export interface ViewModel {
+  update(dt: number): void;
+}
+
+interface SingleWeaponView {
+  update(dt: number, visible: boolean, dip: number): void;
+}
+
+export function createViewModel(
+  camera: THREE.Object3D,
+  game: ViewModelGame,
+  render: ViewModelRenderConfig,
+  assets: ViewModelAssetsConfig,
+  signal?: AbortSignal,
+): ViewModel {
   const cfg = render.viewModel;
-  const views = new Map(Object.values(game.weapons).filter(Boolean)
-    .map(weapon => [weapon, createWeaponView(camera, game, render, assets, weapon, signal)]));
+  const views = new Map<ViewModelWeapon, SingleWeaponView>(
+    Object.values(game.weapons)
+      .filter((weapon): weapon is ViewModelWeapon => Boolean(weapon))
+      .map(weapon => [weapon, createWeaponView(camera, game, render, assets, weapon, signal)]),
+  );
   let shown = game.weapon;
   let switchLower = 0;
   let lowered = 0;
 
   return {
-    update(dt) {
+    update(dt: number): void {
       const step = dt / cfg.switchTravelSeconds;
       if (shown !== game.weapon) {
         switchLower = Math.min(1, Math.max(switchLower, lowered) + step);
@@ -38,7 +104,14 @@ export function createViewModel(camera, game, render, assets, signal) {
   };
 }
 
-function createWeaponView(camera, game, render, assets, weapon, signal) {
+function createWeaponView(
+  camera: THREE.Object3D,
+  game: ViewModelGame,
+  render: ViewModelRenderConfig,
+  assets: ViewModelAssetsConfig,
+  weapon: ViewModelWeapon,
+  signal?: AbortSignal,
+): SingleWeaponView {
   const cfg = render.viewModel;
   const flashCfg = render.muzzleFlash;
   const weaponId = weapon.def.id;
@@ -91,7 +164,7 @@ function createWeaponView(camera, game, render, assets, weapon, signal) {
   });
 
   return {
-    update(dt, visible, dip) {
+    update(dt: number, visible: boolean, dip: number): void {
       kick = damp(kick, 0, cfg.kickRecover, dt);
       group.visible = visible;
       group.position.set(cfg.offset.x, cfg.offset.y - dip, cfg.offset.z + kick);

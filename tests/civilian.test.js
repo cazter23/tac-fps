@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../src/config/index.ts';
 import { angleDiff, yawTo } from '../src/enemies/ai/perception.js';
-import { castShot } from '../src/weapons/hitscan.js';
+import { castShot } from '../src/weapons/hitscan.ts';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 
 function setup({ walls = [], tweak, mission = null } = {}) {

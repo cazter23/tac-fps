@@ -5,7 +5,7 @@ import { config } from '../src/config/index.ts';
 import { createEnemyView } from '../src/enemies/enemyView.js';
 import { createEventBus } from '../src/game/events.ts';
 import { damagePlayer } from '../src/player/health.js';
-import { createHitMarksView } from '../src/weapons/hitMarksView.js';
+import { createHitMarksView } from '../src/weapons/hitMarksView.ts';
 import { createScriptedInput, makeHeadlessGame, run, step, testMap } from './helpers/headlessGame.js';
 
 test('standing still after death and restart does not produce footsteps', () => {

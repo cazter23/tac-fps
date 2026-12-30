@@ -13,11 +13,11 @@ import { createPlayerHealth, onPlayerDown, wirePlayerHealth } from '../player/he
 import { buildWorld } from '../world/blocks.ts';
 import { createPlayerStats } from '../player/stats.js';
 import { createPlayerController } from '../player/controller.js';
-import { createRecoil } from '../weapons/recoil.js';
-import { createWeapon } from '../weapons/weaponState.js';
+import { createRecoil } from '../weapons/recoil.ts';
+import { createWeapon } from '../weapons/weaponState.ts';
 import { createEnemyManager } from '../enemies/enemyManager.js';
 import { createCivilianManager } from '../enemies/civilianManager.js';
-import { createWeaponNoise } from '../weapons/noise.js';
+import { createWeaponNoise } from '../weapons/noise.ts';
 import { createFootsteps } from '../player/footsteps.js';
 import { createDoors } from '../world/door.ts';
 import { createNavGrid } from '../world/navGrid.ts';
