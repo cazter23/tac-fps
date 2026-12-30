@@ -1,5 +1,5 @@
 import { ambienceBank, audioPlayback } from '../config/audioBank.js';
-import { clamp } from '../core/math.js';
+import { clamp } from '../core/math.ts';
 import { isPosition } from './audioLogic.js';
 
 const hubKinds = ['hub-fan', 'hub-traffic', 'hub-window-rain'];

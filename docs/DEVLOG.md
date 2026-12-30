@@ -13,6 +13,20 @@ Format:
 
 ---
 
+## 2026-12-30 — TypeScript migration Phase 1 (Gemini Neon) — branch `main`
+- Did:
+  1. Added `typescript@7.1.2`, `@types/three@0.169.0`, `@types/node` and `tsconfig.json`
+     (`strict`, `noEmit`, `allowJs`, `allowImportingTsExtensions`, `erasableSyntaxOnly`,
+     `verbatimModuleSyntax`), plus `npm run typecheck`.
+  2. Authored canonical shared contracts in `src/types/` (`common`, `world`, `mission`,
+     `progression`, `ui`, `events`, `index`).
+  3. Migrated leaf foundational modules to TS: `src/game/events.ts`, `src/core/{math,loop,input}.ts`,
+     `src/sound/soundModel.ts`, `src/assets/models.ts`, updating all 38 callers/tests.
+  4. Updated `tests/gameEvents.test.js` and `tests/uiImports.test.js` to accept `.ts` modules.
+- Verified: `npm run typecheck` (0 errors), `npm run test:full` (425/425 pass), `npm run build` passes.
+- Next: Phase 2 module-by-module TS migration (config → logic/world waves → game/ui/main), then Phase 3 strict audit and deleting `docs/CONTRACTS.md`.
+- Shared files touched: `package.json`, `tsconfig.json`, `src/types/*`, `src/game/events.ts`, `docs/DEVLOG.md`.
+
 ## 2026-11-22 — 006 detection and alert fixes, rebuilt on main (Claude Code / Opus 5.5) — branch `detection-alert-fixes`
 - Did: rebuilt task 006 fresh on main (owner's choice over merging the old `detection-fixes`
   branch, which was used as reference only and is NOT merged; it can be deleted later).

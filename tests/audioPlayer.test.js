@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createAudio } from '../src/audio/audioPlayer.js';
-import { createEventBus } from '../src/game/events.js';
+import { createEventBus } from '../src/game/events.ts';
 
 test('spatial audio updates a listener that only exposes legacy methods', async t => {
   const positions = [];

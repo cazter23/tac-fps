@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { contractPool } from '../src/config/contracts.js';
 import { intelPackages } from '../src/config/intel.js';
-import { createRng } from '../src/core/math.js';
+import { createRng } from '../src/core/math.ts';
 import { loadMission } from '../src/mission/loadMission.js';
 import { buildBriefingIntel, quoteIntel, resolveIntelPackage } from '../src/progression/intel.js';
 

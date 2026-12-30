@@ -4,8 +4,8 @@
 // reloading. Attached to the camera, so it leans with you. Created by main.js;
 // update(frameSeconds) once per rendered frame.
 import * as THREE from 'three';
-import { damp } from '../core/math.js';
-import { loadModel } from '../assets/models.js';
+import { damp } from '../core/math.ts';
+import { loadModel } from '../assets/models.ts';
 import { addHands } from './viewModelHands.js';
 
 export function createViewModel(camera, game, render, assets, signal) {

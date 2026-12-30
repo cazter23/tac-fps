@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { audio } from '../src/config/audio.js';
-import { hearersOf } from '../src/sound/soundModel.js';
+import { hearersOf } from '../src/sound/soundModel.ts';
 
 const position = Object.freeze({ x: 10, y: 2, z: -5 });
 const enemyAt = (id, x, y, z) => ({ id, position: { x, y, z } });

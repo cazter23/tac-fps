@@ -14,7 +14,7 @@
 //            or closing. Set the moment it is opened/closed, so noise and AI react at once.
 //   angle  : radians the leaf is actually open (0 = shut, tuning.maxAngle = fully open).
 //   box    : the CLOSED slab (kept for footprints: navigation, interaction reach).
-import { dirFromYawPitch, forwardFromYaw } from '../core/math.js';
+import { dirFromYawPitch, forwardFromYaw } from '../core/math.ts';
 import { circleOverlapsBox, raycast } from './collision.js';
 
 const DEG = Math.PI / 180;

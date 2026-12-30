@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createInput } from '../src/core/input.js';
+import { createInput } from '../src/core/input.ts';
 
 function setup(bindings) {
   const input = createInput(bindings);

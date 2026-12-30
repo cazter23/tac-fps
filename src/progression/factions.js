@@ -1,5 +1,5 @@
 import { factionTrust as rules } from '../config/progression.js';
-import { clamp } from '../core/math.js';
+import { clamp } from '../core/math.ts';
 
 const rivals = { government: 'underworld', underworld: 'government' };
 

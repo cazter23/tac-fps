@@ -1,6 +1,6 @@
 // Browser playback only. Simulation hearing lives in sound/soundModel.js.
 import { audioPlayback } from '../config/audioBank.js';
-import { createRng } from '../core/math.js';
+import { createRng } from '../core/math.ts';
 import { cueForEvent, listenerAxes, isPosition, lookupCue, mixerLevels, playbackEvents, varyCue, varyOpeningSpeed } from './audioLogic.js';
 import { createAmbience, selectAmbience } from './ambience.js';
 import { createSynth } from './synth.js';

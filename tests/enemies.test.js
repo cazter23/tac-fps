@@ -7,7 +7,7 @@ import { config } from '../src/config/index.js';
 import { rayVsCylinder } from '../src/world/collision.js';
 import { angleDiff, yawTo, inCone, hasLineOfSight, perceiveTarget, createReactionTimer } from '../src/enemies/ai/perception.js';
 import { applyAimError, dirBetween } from '../src/enemies/ai/aim.js';
-import { createRng } from '../src/core/math.js';
+import { createRng } from '../src/core/math.ts';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 
 const P = (x, y, z) => ({ x, y, z });

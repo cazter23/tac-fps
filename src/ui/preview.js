@@ -1,7 +1,7 @@
 import { contractPool, operationsSeeds } from '../config/contracts.js';
 import { intelPackages } from '../config/intel.js';
 import { operationsPreview, previewLoadout } from '../config/uiPreview.js';
-import { createRng } from '../core/math.js';
+import { createRng } from '../core/math.ts';
 import { loadMission } from '../mission/loadMission.js';
 import { generateContractBoard } from '../progression/contracts.js';
 import { createProfile } from '../progression/profile.js';

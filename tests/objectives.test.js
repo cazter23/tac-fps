@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEventBus, EVENTS } from '../src/game/events.js';
+import { createEventBus, EVENTS } from '../src/game/events.ts';
 import { createObjectives } from '../src/mission/objectives.js';
 
 const rescue = {

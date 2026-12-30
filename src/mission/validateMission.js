@@ -1,5 +1,5 @@
 import { alertLevels, consequenceTargetRequired } from '../stealth/alert.js';
-import { EVENTS } from '../game/events.js';
+import { EVENTS } from '../game/events.ts';
 
 const eventNames = new Set(Object.values(EVENTS));
 

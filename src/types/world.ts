@@ -1,0 +1,239 @@
+import type { Box, Footprint, Vec3, XZ } from './common.ts';
+
+export type Axis = 'x' | 'z';
+export type HingeSide = 'min' | 'max';
+
+export type AmbientEmitter =
+  | { id: string; kind: 'generator' | 'tv'; position: Vec3; radius: number; gain?: number }
+  | { id: string; kind: 'rain' | 'wind'; floor: number; footprint: Footprint; gain?: number };
+
+export interface Opening {
+  at: number;
+  width: number;
+  height: number;
+  sill?: number;
+}
+
+export interface WallDef {
+  x1: number;
+  z1: number;
+  x2: number;
+  z2: number;
+  height: number;
+  thickness: number;
+  openings?: Opening[];
+}
+
+export interface InteriorWallDef {
+  x1: number;
+  z1: number;
+  x2: number;
+  z2: number;
+  openings?: Opening[];
+}
+
+export interface BuildingDef {
+  id: string;
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  height: number;
+  wall: number;
+  roof: boolean;
+  openings?: {
+    north?: Opening[];
+    south?: Opening[];
+    east?: Opening[];
+    west?: Opening[];
+  };
+  interior?: InteriorWallDef[];
+}
+
+export interface MapBoxDef {
+  x: number;
+  z: number;
+  y?: number;
+  width: number;
+  depth: number;
+  height: number;
+  kind: string;
+}
+
+export interface DoorDef {
+  id: string;
+  x: number;
+  z: number;
+  y?: number;
+  width: number;
+  height: number;
+  thickness: number;
+  axis: Axis;
+  hinge?: HingeSide;
+}
+
+export interface MapData {
+  id: string;
+  name: string;
+  size: number;
+  playerSpawn: { x: number; y?: number; z: number; yaw: number };
+  walls?: WallDef[];
+  buildings?: BuildingDef[];
+  boxes?: MapBoxDef[];
+  ambientEmitters?: AmbientEmitter[];
+  doors?: DoorDef[];
+}
+
+export interface MapFloor {
+  floor: number;
+  y: number;
+}
+
+export interface MapGraphRoom {
+  id: string;
+  floor: number;
+  footprint: Footprint;
+  ceilingHeight: number;
+  tags: string[];
+  allowSingleEntry?: string;
+}
+
+export interface MapGraphAnchor {
+  roomId: string;
+  position: Vec3;
+}
+
+export interface NamedMapGraphAnchor extends MapGraphAnchor {
+  id: string;
+  role?: 'hostage';
+}
+
+export interface WallGap {
+  id: string;
+  rooms: [string, string];
+  at: number;
+  width: number;
+  top: number;
+}
+
+export type MapGraphConnection =
+  | (WallGap & { kind: 'door'; hinge: HingeSide })
+  | (WallGap & { kind: 'opening' })
+  | (WallGap & { kind: 'window'; sill: number })
+  | { id: string; kind: 'stairs'; lower: MapGraphAnchor; upper: MapGraphAnchor; width: number };
+
+export interface MapGraphCover {
+  id: string;
+  roomId: string;
+  footprint: Footprint;
+  height: number;
+  standable: boolean;
+}
+
+export interface MapGraph {
+  id: string;
+  name: string;
+  wallThickness: number;
+  floors: MapFloor[];
+  rooms: MapGraphRoom[];
+  connections: MapGraphConnection[];
+  cover: MapGraphCover[];
+  anchors: NamedMapGraphAnchor[];
+  ambientEmitters: AmbientEmitter[];
+}
+
+export interface StairInfo {
+  id: string;
+  axis: Axis;
+  dir: 1 | -1;
+  lower: MapGraphAnchor;
+  upper: MapGraphAnchor;
+  lowerFloor: number;
+  upperFloor: number;
+  width: number;
+  length: number;
+  rise: number;
+  steps: number;
+  riser: number;
+  tread: number;
+  pitchDegrees: number;
+  footprint: Footprint;
+  shaft?: Footprint;
+}
+
+export interface WorldData {
+  map: MapData | MapGraph;
+  boxes: Box[];
+  size: number;
+  floors: MapFloor[];
+  doors: DoorDef[];
+  stairs: StairInfo[];
+  spawn: { x: number; y?: number; z: number; yaw: number };
+  facing(position: XZ | Vec3): number;
+}
+
+export interface DoorRecord {
+  id: string;
+  def: DoorDef;
+  open: boolean;
+  angle: number;
+  targetAngle: number;
+  hingePos: Vec3;
+  boxes: Box[];
+  moving: boolean;
+  passable: boolean;
+  [key: string]: unknown;
+}
+
+export interface NavPoint {
+  x: number;
+  y?: number;
+  z: number;
+}
+
+export interface DerivedWallSegment {
+  floor: number;
+  axis: Axis;
+  at: number;
+  from: number;
+  to: number;
+  minY: number;
+  maxY: number;
+  thickness: number;
+  roomIds: string[];
+  part: 'wall' | 'sill' | 'lintel';
+}
+
+export type DerivedPortal =
+  | {
+      id: string;
+      kind: 'door' | 'opening' | 'window';
+      rooms: [string, string];
+      floor: number;
+      axis: Axis;
+      at: number;
+      from: number;
+      to: number;
+      minY: number;
+      maxY: number;
+      width: number;
+      thickness: number;
+      hinge?: HingeSide;
+    }
+  | {
+      id: string;
+      kind: 'stairs';
+      lower: MapGraphAnchor;
+      upper: MapGraphAnchor;
+      width: number;
+    };
+
+export type PlanShape =
+  | { type: 'exterior' | 'room' | 'cover'; id?: string; footprint: Footprint }
+  | {
+      type: 'wall' | 'door' | 'opening' | 'window' | 'stairs-up' | 'stairs-down';
+      id?: string;
+      from: XZ;
+      to: XZ;
+    }
+  | { type: 'insertion' | 'extraction'; id?: string; position: XZ; label?: string };

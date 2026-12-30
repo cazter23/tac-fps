@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createFixedStep } from '../src/core/loop.js';
+import { createFixedStep } from '../src/core/loop.ts';
 
 test('fractional frame time carries forward and determines render alpha', () => {
   const stepper = createFixedStep({ step: 0.125, maxFrameSeconds: 0.5 });

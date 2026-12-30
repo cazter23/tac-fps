@@ -1,7 +1,7 @@
 import { ambienceBank, audioBank, audioPlayback } from '../config/audioBank.js';
 import { audioDemo } from '../config/audioDemo.js';
-import { dirFromYawPitch } from '../core/math.js';
-import { createEventBus } from '../game/events.js';
+import { dirFromYawPitch } from '../core/math.ts';
+import { createEventBus } from '../game/events.ts';
 import { getSettings } from '../settings/settings.js';
 import { createAudio } from './audioPlayer.js';
 

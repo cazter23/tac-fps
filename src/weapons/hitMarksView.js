@@ -1,7 +1,7 @@
 // BROWSER SIDE: a dark mark wherever a shot hits ('shot-hit' events). Recycles the oldest
 // marks past config.render.hitMarks.max. Created by main.js.
 import * as THREE from 'three';
-import { createRng } from '../core/math.js';
+import { createRng } from '../core/math.ts';
 
 export function createHitMarksView(scene, events, cfg) {
   const geometry = new THREE.PlaneGeometry(cfg.size, cfg.size);

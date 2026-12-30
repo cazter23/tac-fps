@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { recon } from '../src/config/recon.js';
-import { createEventBus } from '../src/game/events.js';
+import { createEventBus } from '../src/game/events.ts';
 import { loadMission } from '../src/mission/loadMission.js';
 import { createObjectives } from '../src/mission/objectives.js';
 import { createTagging } from '../src/recon/tagging.js';

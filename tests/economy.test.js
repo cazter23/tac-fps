@@ -3,7 +3,7 @@ import test from 'node:test';
 import { contractPool } from '../src/config/contracts.js';
 import { missions } from '../src/config/missions/index.js';
 import { progression } from '../src/config/progression.js';
-import { createEventBus } from '../src/game/events.js';
+import { createEventBus } from '../src/game/events.ts';
 import { createRunStats } from '../src/mission/runStats.js';
 import { generateContractBoard } from '../src/progression/contracts.js';
 import { purchaseIntel, restockConsumable, settleContract } from '../src/progression/economy.js';

@@ -3,10 +3,10 @@
 // and wired HERE (pushed onto `systems` in the order they should update), never in main.js.
 import { countGadgets } from '../progression/loadoutRules.js';
 import { config as defaultConfig } from '../config/index.js';
-import { createEventBus } from './events.js';
+import { createEventBus } from './events.ts';
 import { createMissionRunner } from './missionRunner.js';
-import { nullInput } from '../core/input.js';
-import { createRng, dirFromYawPitch, forwardFromYaw } from '../core/math.js';
+import { nullInput } from '../core/input.ts';
+import { createRng, dirFromYawPitch, forwardFromYaw } from '../core/math.ts';
 import { fitsAt, raycast, supportHeight } from '../world/collision.js';
 import { hasLineOfSight, yawTo } from '../enemies/ai/perception.js';
 import { createPlayerHealth, onPlayerDown, wirePlayerHealth } from '../player/health.js';

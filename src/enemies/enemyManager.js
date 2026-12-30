@@ -10,7 +10,7 @@ import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.js';
 import { createEnemy } from './enemy.js';
 import { perceiveTarget } from './ai/perception.js';
 import { stepEnemy, hearSound, setCompoundOrder } from './ai/stateMachine.js';
-import { hearersOf } from '../sound/soundModel.js';
+import { hearersOf } from '../sound/soundModel.ts';
 import { applyAimError, dirBetween } from './ai/aim.js';
 import { pushOut, circleOverlapsBox, groundFollow } from '../world/collision.js';
 

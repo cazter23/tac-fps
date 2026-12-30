@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { EVENTS } from '../src/game/events.js';
+import { EVENTS } from '../src/game/events.ts';
 import { makeHeadlessGame, testMap } from './helpers/headlessGame.js';
 
 test('source emitters match the live events in the documented contract', () => {
@@ -13,7 +13,9 @@ test('source emitters match the live events in the documented contract', () => {
   const documented = rows.map(([, name]) => name);
   const live = rows.filter(([, , details]) => !details.includes('| Planned')).map(([, name]) => name);
   const root = fileURLToPath(new URL('../src/', import.meta.url));
-  const sources = readdirSync(root, { recursive: true }).filter(path => path.endsWith('.js'));
+  const sources = readdirSync(root, { recursive: true }).filter(
+    path => (path.endsWith('.js') || path.endsWith('.ts')) && !path.startsWith('types/') && !path.startsWith('types\\'),
+  );
   const emitted = new Set();
   for (const path of sources) {
     const source = readFileSync(join(root, path), 'utf8');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createInput } from '../src/core/input.js';
+import { createInput } from '../src/core/input.ts';
 import { settingsConfig } from '../src/config/settings.js';
 import { createScriptedInput, makeHeadlessGame, run, step, testMap } from './helpers/headlessGame.js';
 

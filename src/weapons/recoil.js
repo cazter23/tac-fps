@@ -4,7 +4,7 @@
 //  - the recoverable part is a view offset that settles back after a short delay.
 // Consecutive shots in a string kick harder (ramp), and drift sideways in one direction.
 // Keeps last tick's offset so the camera can interpolate it. Config: weapons.js → recoil.
-import { damp, lerp } from '../core/math.js';
+import { damp, lerp } from '../core/math.ts';
 
 export function createRecoil(rng) {
   let def = null;

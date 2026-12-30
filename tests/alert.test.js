@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { stealth } from '../src/config/stealth.js';
-import { createEventBus } from '../src/game/events.js';
+import { createEventBus } from '../src/game/events.ts';
 import { createAlertSystem } from '../src/stealth/alert.js';
 
 const guard = { entity: 'guard-1' };

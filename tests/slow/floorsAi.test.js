@@ -5,7 +5,7 @@ import test from 'node:test';
 import { config } from '../../src/config/index.js';
 import { nightingale } from '../../src/config/nightingale.js';
 import { loadMission } from '../../src/mission/loadMission.js';
-import { hearersOf } from '../../src/sound/soundModel.js';
+import { hearersOf } from '../../src/sound/soundModel.ts';
 import { createScriptedInput, makeHeadlessGame, run, step } from '../helpers/headlessGame.js';
 
 const guardDef = config.enemies.guard;

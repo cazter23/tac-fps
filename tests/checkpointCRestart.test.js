@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Matrix4, Scene } from 'three';
 import { config } from '../src/config/index.js';
 import { createEnemyView } from '../src/enemies/enemyView.js';
-import { createEventBus } from '../src/game/events.js';
+import { createEventBus } from '../src/game/events.ts';
 import { damagePlayer } from '../src/player/health.js';
 import { createHitMarksView } from '../src/weapons/hitMarksView.js';
 import { createScriptedInput, makeHeadlessGame, run, step, testMap } from './helpers/headlessGame.js';

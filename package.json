@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=2 tests/*.test.js",
     "test:full": "node --test --test-concurrency=2 tests/*.test.js tests/slow/*.test.js"
   },
@@ -14,6 +15,9 @@
     "three": "0.169.0"
   },
   "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.169.0",
+    "typescript": "7.1.2",
     "vite": "5.4.21"
   }
 }

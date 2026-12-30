@@ -3,7 +3,7 @@ import test from 'node:test';
 import { contractPool, contractRules } from '../src/config/contracts.js';
 import { missions } from '../src/config/missions/index.js';
 import { progression } from '../src/config/progression.js';
-import { createRng } from '../src/core/math.js';
+import { createRng } from '../src/core/math.ts';
 import { loadMission } from '../src/mission/loadMission.js';
 import { generateContractBoard } from '../src/progression/contracts.js';
 

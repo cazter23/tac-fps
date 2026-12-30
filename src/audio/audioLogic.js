@@ -2,7 +2,7 @@ import { audio } from '../config/audio.js';
 import { audioBank, audioPlayback } from '../config/audioBank.js';
 import { settingsConfig } from '../config/settings.js';
 import { weapons } from '../config/weapons.js';
-import { clamp, dirFromYawPitch, lerp, rightFromYaw } from '../core/math.js';
+import { clamp, dirFromYawPitch, lerp, rightFromYaw } from '../core/math.ts';
 
 export function lookupCue(id) {
   return Object.hasOwn(audioBank, id) ? audioBank[id] : undefined;

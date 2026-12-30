@@ -1,5 +1,5 @@
 import { audioPlayback } from '../config/audioBank.js';
-import { createRng } from '../core/math.js';
+import { createRng } from '../core/math.ts';
 
 export function createSynth(context) {
   const noiseRng = createRng(audioPlayback.noiseSeed);
