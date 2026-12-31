@@ -1,6 +1,6 @@
 # 011 — Mood pass: make the night look like a game
 
-**Status:** Waiting for the four open branches (007, 009+010, 004, 006) to merge to main.
+**Status:** Ready (004, 006, 007, 009+010 merged; `Box` metadata, `world.topology`, and `src/browser/sceneRuntime.ts` are in place).
 **Size:** medium. **Agent:** Claude Code on **Fable 5.2, effort High** (open-ended visual
 judgement). Plan first.
 **Source:** owner, 2026-11-09: "it feels weird to even test or prototype because it's a gray box."

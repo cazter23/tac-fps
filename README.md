@@ -86,13 +86,13 @@ or rendering; feel gets checked by playing. Every tunable number lives in `src/c
 | Path | Contents |
 | --- | --- |
 | `src/game/` | Game creation, the fixed 60 Hz loop, event bus and mission runner |
-| `src/types/` | Shared TypeScript interfaces and event map |
-| `src/enemies/`, `src/stealth/` | Guards, civilians, the hostage escort and the compound alert |
+| `src/browser/` | Browser mission shell: Three.js scene runtime, HUD bridge, pause menu and session loop |
+| `src/types/` | Shared TypeScript data contracts and event map across modules |
+| `src/enemies/`, `src/stealth/` | Guards, civilians, compound director, locomotion, hostage escort and compound alert |
 | `src/player/`, `src/weapons/` | Movement, health, footsteps, weapons and noise |
 | `src/world/`, `src/mapgraph/` | Collision, navigation, doors, and building maps from room graphs |
 | `src/ui/`, `src/progression/` | HUD, the operator's desk, briefing and debrief, economy and saves |
 | `src/config/` | All tuning: speeds, damage, hearing radii, prices, missions and maps |
-| `src/types/` | Shared TypeScript data contracts across modules |
 | `tests/` | Fast tests; `tests/slow/` holds the heavy simulations |
 
 ### Docs

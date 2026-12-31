@@ -42,7 +42,7 @@ hard way; here it's the starting point.)
   announces; the sound model, the HUD, and the score listener all react independently.
 - **Input reads actions, never raw keys.** `input.actionDown('lean-left')`,
   `input.moveAxis()`. Key bindings live in `config/controls.ts`. Raw key codes appear
-  only for debug keys in `main.ts`.
+  only for debug keys in `src/browser/missionSession.ts`.
 - **Missions are data.** A mission is a config object (map + spawns + objectives), not
   code. The objective system is a state machine that reads that data. Adding a mission =
   writing data, not writing systems. (See `src/types/mission.ts` for the mission shape.)
@@ -115,7 +115,7 @@ Each 3D-core folder holds both sides, kept in separate files:
   Three.js, plain `{x,y,z}` objects. Created and wired in `game/createGame.ts`. Tested
   headless.
 - **Views** (`*View.ts`, `viewModel.ts`) — import Three.js, draw game state, listen to
-  `g.events`. Created in `main.ts`. They **never** change the game; if a view needs
+  `g.events`. Created in `src/browser/sceneRuntime.ts`. They **never** change the game; if a view needs
   something to happen, the logic side announces it and the view reacts.
 
 ### The game object (`createGame()` → `g`)
