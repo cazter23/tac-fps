@@ -6,12 +6,11 @@
 // `player` is a small adapter so the manager never depends on the player controller:
 //   alive() -> bool            head() / torso() -> {x,y,z} points enemies try to see (head is the
 //   leaned eye, so peeking a corner shows it)     hitVolumes() -> { x, z, r, y0, y1 }[]
-import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.ts';
-import type { CylinderRayHit } from '../world/collision.ts';
+import { raycast as raycastWorld } from '../world/collision.ts';
+import { castCylinderTargets } from '../weapons/hitscan.ts';
 import { hearersOf } from '../sound/soundModel.ts';
 import type {
   CivilianManager,
-  CivilianRecord,
   CompoundResponseTuning,
   DoorSystem,
   EnemyManager,
@@ -100,20 +99,9 @@ export function createEnemyManager({
     const origin = e.eye();
     const dir = applyAimError(dirBetween(origin, point), f.aimError, rng);
     const wall = raycast(origin, dir, f.range);
-    let body: CylinderRayHit | null = null;
-    for (const b of player.hitVolumes()) {
-      const hit = rayVsCylinder(origin, dir, b.x, b.z, b.r, b.y0, b.y1, body?.t ?? wall?.t ?? f.range);
-      if (hit) body = hit;
-    }
-    // Any civilian in the line of fire can be hit, not just a hostage (collateral, task 006).
-    let civilianHit: { civilian: CivilianRecord; hit: CylinderRayHit } | undefined;
-    for (const civilian of civilians.list) {
-      if (!civilian.alive) continue;
-      const { x, y, z } = civilian.position;
-      const limit = civilianHit?.hit.t ?? body?.t ?? wall?.t ?? f.range;
-      const hit = rayVsCylinder(origin, dir, x, z, civilian.radius, y, y + civilian.height, limit);
-      if (hit) civilianHit = { civilian, hit };
-    }
+    const body = castCylinderTargets(origin, dir, wall?.t ?? f.range, [player])?.hit;
+    // Civilians take a shot at or before the player's hit distance.
+    const civilianHit = castCylinderTargets(origin, dir, body?.t ?? wall?.t ?? f.range, civilians.list.filter(c => c.alive));
 
     let end: Vec3;
     if (civilianHit) {
@@ -128,7 +116,7 @@ export function createEnemyManager({
     }
     const hitPlayer = !!body && !civilianHit;
     events.emit('enemy-shot', { enemyId: e.id, origin, dir, end, hitPlayer });
-    if (civilianHit) civilians.damage(civilianHit.civilian, f.damage, end, origin, e.id);
+    if (civilianHit) civilians.damage(civilianHit.target, f.damage, end, origin, e.id);
     else if (hitPlayer && body) events.emit('player-hit', { enemyId: e.id, damage: f.damage, point: body.point });
   }
 
@@ -151,6 +139,14 @@ export function createEnemyManager({
       for (const e of list) events.emit('enemy-removed', { enemy: e });
       list.length = 0;
       director.rosterChanged();
+    },
+
+    damage(e: EnemyRecord, amount: number): void {
+      if (!e.takeDamage(amount)) return;
+      interruptCallin(e);
+      director.rosterChanged();
+      events.emit('entity-died', { entity: e.id, kind: 'enemy', position: { ...e.position } });
+      events.emit('enemy-died', { enemy: e });
     },
 
     resetAlert: director.resetAlert,
@@ -230,17 +226,6 @@ export function createEnemyManager({
       const near = Math.hypot(hit.point.x - eye.x, hit.point.y - eye.y, hit.point.z - eye.z) <= e.def.hearing.impactReactionRadius;
       const witnessed = casualty && perceiveTarget({ raycast, eye, yaw: e.yaw, vision: e.def.vision, points: [hit.point] });
       if (near || witnessed) hearSound(e, origin);
-    }
-  });
-
-  // A player bullet found an enemy.
-  events.on('actor-hit', ({ actorId, damage }) => {
-    const e = list.find((x) => x.id === actorId);
-    if (e && e.takeDamage(damage)) {
-      interruptCallin(e);
-      director.rosterChanged();
-      events.emit('entity-died', { entity: e.id, kind: 'enemy', position: { ...e.position } });
-      events.emit('enemy-died', { enemy: e });
     }
   });
 

@@ -148,8 +148,8 @@ export function createWeapon({
     } else if (hit) {
       events.emit('shot-hit', { weaponId: def.id, ...hit });
     }
-    // After the damage: the noise (weapons/noise.ts) and the guards' reactions come from this, so
-    // a guard the shot just killed can't hear it.
+    // The game settles actor-hit damage before observers run. Shot noise and guard reactions
+    // follow on shot-resolved, after any casualty has been marked dead.
     events.emit('shot-resolved', { weaponId: def.id, origin, dir, hit, noise });
     const climb = recoil.kick(def.recoil);
     applyAim(climb.pitch, climb.yaw);

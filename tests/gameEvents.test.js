@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { EVENTS } from '../src/game/events.ts';
-import { makeHeadlessGame, testMap } from './helpers/headlessGame.js';
+import { createScriptedInput, makeHeadlessGame, step, testMap } from './helpers/headlessGame.js';
 
 test('source emitters match EVENTS and the live entries in src/types/events.ts', () => {
   const eventTypes = readFileSync(new URL('../src/types/events.ts', import.meta.url), 'utf8');
@@ -56,4 +56,24 @@ test('live death producers emit the actor kind exactly once per death', () => {
     { entity: hostage.id, kind: 'hostage', position, source: 'player' },
     { entity: 'player', kind: 'player' },
   ]);
+});
+
+test('weapon damage settles before actor-hit observers and shot-resolved reactions', () => {
+  for (const kind of ['enemy', 'civilian']) {
+    const input = createScriptedInput();
+    const g = makeHeadlessGame({ input, map: testMap() });
+    const manager = kind === 'enemy' ? g.enemies : g.civilians;
+    const target = manager.spawn({ position: { x: 0, y: 0, z: -3 } });
+    const order = [];
+    g.events.on('entity-died', ({ entity }) => order.push(['death', entity]));
+    g.events.on('actor-hit', ({ actorId }) => order.push(['hit', actorId, target.alive]));
+    g.events.on('shot-resolved', ({ hit }) => order.push(['resolved', hit.actorId, target.alive]));
+    input.tap('fire');
+    step(g);
+    assert.deepEqual(order, [
+      ['death', target.id],
+      ['hit', target.id, false],
+      ['resolved', target.id, false],
+    ]);
+  }
 });

@@ -51,7 +51,9 @@ export const EVENTS = {
   civilianDied: 'civilian-died',
 } as const satisfies Record<string, EventName>;
 
-export function createEventBus(): EventBus {
+type EventHandlers = { [K in EventName]?: EventListener<K> };
+
+export function createEventBus(beforeNotify: EventHandlers = {}): EventBus {
   const listeners = new Map<EventName, Set<(payload: unknown) => void>>();
   const on = <K extends EventName>(name: K, fn: EventListener<K>): (() => void) => {
     let set = listeners.get(name);
@@ -68,6 +70,7 @@ export function createEventBus(): EventBus {
   return {
     clear(): void {
       listeners.clear();
+      beforeNotify = {};
     },
     on,
     onAny(names: readonly EventName[], fn: (name: EventName, payload: unknown) => void): () => void {
@@ -81,8 +84,10 @@ export function createEventBus(): EventBus {
     },
     emit<K extends EventName>(name: K, payload: EventMap[K]): void {
       const set = listeners.get(name);
-      if (!set) return;
-      for (const fn of [...set]) fn(payload);
+      const snapshot = set && [...set];
+      // Game-owned state changes settle before any observers see the event.
+      beforeNotify[name]?.(payload);
+      if (snapshot) for (const fn of snapshot) fn(payload);
     },
   };
 }

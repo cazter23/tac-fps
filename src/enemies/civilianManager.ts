@@ -108,11 +108,5 @@ export function createCivilianManager({
     }
   });
 
-  // A player bullet found one.
-  events.on('actor-hit', ({ actorId, damage, point }) => {
-    const c = list.find((x) => x.id === actorId);
-    if (c) manager.damage(c, damage, point, player.head(), 'player');
-  });
-
   return manager;
 }

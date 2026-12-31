@@ -110,7 +110,17 @@ export function createGame({
   loadout = null,
   insertionId,
 }: GameOptions = {}): Game {
-  const events = createEventBus();
+  const events = createEventBus({
+    'actor-hit': ({ actorId, damage, point }) => {
+      const enemy = enemies.list.find(e => e.id === actorId);
+      if (enemy) {
+        enemies.damage(enemy, damage);
+        return;
+      }
+      const civilian = civilians.list.find(c => c.id === actorId);
+      if (civilian) civilians.damage(civilian, damage, point, playerTarget.head(), 'player');
+    },
+  });
   const systems: GameSystem[] = [];   // each: { update(g, dt) } — run in order every tick
   const rng = createRng(config.game.seed);
 

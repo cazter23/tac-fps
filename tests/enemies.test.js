@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../src/config/index.ts';
+import { castCylinderTargets } from '../src/weapons/hitscan.ts';
 import { rayVsCylinder } from '../src/world/collision.ts';
 import { angleDiff, yawTo, inCone, hasLineOfSight, perceiveTarget, createReactionTimer } from '../src/enemies/ai/perception.ts';
 import { applyAimError, dirBetween } from '../src/enemies/ai/aim.ts';
@@ -283,4 +284,19 @@ test('explicit actor IDs are unique across managers and never shadow generated I
   step(g);
   assert.equal(first.alive, true);
   assert.equal(second.alive, false);
+});
+
+test('cylinder hits choose the closest volume and preserve the later target on a tie', () => {
+  const origin = P(0, 1, 0);
+  const dir = P(0, 0, -1);
+  const body = { position: P(0, 0, -5), radius: 1, height: 2 };
+  const multi = { hitVolumes: () => [
+    { x: 0, z: -5, r: 1, y0: 0, y1: 2 },
+    { x: 0, z: -8, r: 1, y0: 0, y1: 2 },
+  ] };
+  assert.equal(castCylinderTargets(origin, dir, 3, [multi, body]), null);
+  assert.equal(castCylinderTargets(origin, dir, 4, [multi, body]).target, body);
+  const hit = castCylinderTargets(origin, dir, 10, [body, multi]);
+  assert.equal(hit.target, multi);
+  assert.equal(hit.hit.t, 4);
 });
