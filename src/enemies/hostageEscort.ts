@@ -1,6 +1,7 @@
 // A freed hostage follows on the guards' nav grid, across floors and up and down stairs. All
 // movement and sound are fixed-step.
-import { circleOverlapsBox, groundFollow, pushOut, raycast } from '../world/collision.ts';
+import { raycast } from '../world/collision.ts';
+import { doorBlocksStep, moveOnGround, nearDoorway, nextPathWaypoint } from './ai/locomotion.ts';
 import { hasLineOfSight, inCone, yawTo } from './ai/perception.ts';
 import { footstepPace, footstepScale } from '../player/footsteps.ts';
 import type { FootstepAudioConfig } from '../player/footsteps.ts';
@@ -77,10 +78,8 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
     if (moving && player.speed >= stancePace * tuning.paceSampleMinFraction) escort.playerSpeed = player.speed;
     if (moving) escort.gait = gait;
     const pos = hostage.position;
-    // Doors on this floor only: one right above or below is not in the way.
-    const nearby = doors.list.filter(door => door.box.min.y < pos.y + hostage.height && door.box.max.y > pos.y);
-    const inDoorway = nearby.some(door => circleOverlapsBox(pos.x, pos.z, tuning.doorwayClearance, door.box));
-    const standoff = inDoorway ? tuning.doorwayFollowDistance : tuning.followDistance;
+    const standoff = nearDoorway(doors, hostage, tuning.doorwayClearance)
+      ? tuning.doorwayFollowDistance : tuning.followDistance;
     const direct = nav.walkable(pos, player.pos);
 
     let waypoint: Vec3 | undefined = player.pos;
@@ -90,10 +89,7 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
         escort.path = nav.findPath(pos, player.pos, { snap: tuning.navSnap, openDoors: true }) ?? [];
         escort.repathIn = tuning.repathSeconds;
       }
-      while (escort.path.length && Math.hypot(escort.path[0].x - pos.x, escort.path[0].z - pos.z) <= tuning.waypointRadius) {
-        escort.path.shift();
-      }
-      waypoint = escort.path[0];
+      waypoint = nextPathWaypoint(escort.path, pos, tuning.waypointRadius);
       if (!waypoint) return;
     } else {
       escort.path = [];
@@ -110,30 +106,13 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
     const step = Math.min(pace * dt, distance - (direct ? standoff : 0));
     if (step <= 0) return;
 
-    const x = pos.x;
-    const z = pos.z;
-    const nextX = x + dx / distance * step;
-    const nextZ = z + dz / distance * step;
-    // Leave room for the leaf to swing toward the escort when opened from the other side.
-    if (nearby.some(door => {
-      if (doors.isPassable(door)) return false;
-      const across = (x - door.x) * door.normal.x + (z - door.z) * door.normal.z;
-      const ahead = (nextX - door.x) * door.normal.x + (nextZ - door.z) * door.normal.z;
-      const along = (nextX - door.x) * door.along.x + (nextZ - door.z) * door.along.z;
-      // Only a door being walked AT: passing along its wall (a side door on a narrow landing) is fine.
-      const closing = Math.abs(across) - Math.abs(ahead) > step * tuning.doorApproachFraction;
-      return Math.abs(along) <= door.width / 2 + hostage.radius
-        && (closing || across * ahead <= 0)
-        && Math.hypot(nextX - door.hinge.x, nextZ - door.hinge.z) < door.width + door.thickness / 2 + hostage.radius;
-    })) return;
+    const stepX = dx / distance * step;
+    const stepZ = dz / distance * step;
+    const next = { x: pos.x + stepX, z: pos.z + stepZ };
+    if (doorBlocksStep(doors, hostage, next, step, tuning.doorApproachFraction)) return;
 
     hostage.yaw = yawTo(pos, waypoint);
-    pos.x = nextX;
-    pos.z = nextZ;
-    pushOut(world, pos, hostage.radius, pos.y + tuning.stepHeight, pos.y + hostage.height);
-    groundFollow(world, pos, hostage.radius, tuning.stepHeight);
-
-    const walked = Math.hypot(pos.x - x, pos.z - z);
+    const walked = moveOnGround(world, hostage, stepX, stepZ, tuning.stepHeight);
     if (walked < audio.footstepMinSpeed * dt) return;
     escort.walked += walked;
     if (escort.walked < audio.footstepStride) return;

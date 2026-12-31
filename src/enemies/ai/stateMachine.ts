@@ -4,7 +4,7 @@
 //        ▲                                                                              │
 //        └──── back to the route (patrol), or walk back to the post (return → idle) ◀───┘
 //
-// Compound orders (enemyManager: search near a Suspicious cause, hunt or hold at Alarm) reuse
+// Compound orders (compoundDirector: search near a Suspicious cause, hunt or hold at Alarm) reuse
 // investigate → search with `e.followingOrder` set; such a guard stays on his order until it is
 // withdrawn. He never goes deaf: a sound he hears is his own investigation, and he takes the
 // order up again when it is done. `e.post` (where he spawned, and his facing) is where he returns.
@@ -14,23 +14,14 @@
 // Seeing the player beats everything else: the enemy stops and turns to face them while the
 // reaction delay fills, then opens fire. A guard with a route (`e.route`, looped waypoints)
 // patrols it; interruptions resume at the waypoint it was heading to.
-import type { CompoundOrder, DoorRecord, EnemyRecord, EnemyState, NavWaypoint, Vec3, XZ } from '../../types/index.ts';
+import type { CompoundOrder, EnemyRecord, EnemyState, Vec3 } from '../../types/index.ts';
 import { angleDiff, yawTo } from './perception.ts';
+import { turnToward, walkTo, type GuardLocomotion } from './locomotion.ts';
 
-export interface EnemyActions {
+export { turnToward } from './locomotion.ts';
+
+export interface EnemyActions extends GuardLocomotion {
   fire(e: EnemyRecord, point: Vec3): void;
-  move(e: EnemyRecord, dx: number, dz: number): number;
-  path?(e: EnemyRecord, goal: { x: number; y?: number; z: number }, snap: number): (XZ | NavWaypoint)[] | null;
-  doorAhead?(e: EnemyRecord, dirX: number, dirZ: number, wp: XZ | NavWaypoint): DoorRecord | null;
-  openDoor(e: EnemyRecord, door: DoorRecord): void;
-  sameLevel?(e: EnemyRecord, point: { x: number; y?: number; z: number }): boolean;
-}
-
-interface WalkOptions {
-  speed: number;
-  arrive: number;
-  snap: number;
-  turnFirst?: number;
 }
 
 // stepEnemy(e, seen, actions, dt)
@@ -190,60 +181,6 @@ function stepPatrol(e: EnemyRecord, actions: EnemyActions, dt: number): void {
   }
 }
 
-// Walk toward `goal` along a route from actions.path (straight there if the manager has no
-// navigation). Returns 'arrived' (close enough, or the route ran out at the nearest reachable
-// spot), 'moving', or 'blocked' (no way there, or stuck after re-routing a few times).
-//   opts: speed (m/s), arrive (metres), snap (how near counts as there), turnFirst (radians off
-//   the heading beyond which it turns on the spot before walking)
-function walkTo(
-  e: EnemyRecord,
-  goal: { x: number; y?: number; z: number },
-  opts: WalkOptions,
-  actions: EnemyActions,
-  dt: number,
-): 'arrived' | 'moving' | 'blocked' {
-  const nav = e.def.nav;
-  const level = (point: { x: number; y?: number; z: number }) => actions.sameLevel?.(e, point) ?? true;
-  if (Math.hypot(goal.x - e.position.x, goal.z - e.position.z) <= opts.arrive && level(goal)) {
-    e.path = null;
-    return 'arrived';
-  }
-  if (!e.path || !e.pathGoal || Math.hypot(e.pathGoal.x - goal.x, (e.pathGoal.y ?? 0) - (goal.y ?? 0), e.pathGoal.z - goal.z) > nav.goalShift) {
-    e.path = actions.path ? actions.path(e, goal, opts.snap) : [{ x: goal.x, z: goal.z }];
-    e.pathGoal = { x: goal.x, y: goal.y, z: goal.z };
-    if (!e.path) return 'blocked';
-  }
-  while (e.path.length && Math.hypot(e.path[0].x - e.position.x, e.path[0].z - e.position.z) <= nav.waypointRadius && level(e.path[0])) e.path.shift();
-  if (!e.path.length) return 'arrived';
-  const wp = e.path[0];
-  const want = yawTo(e.position, wp);
-  turnToward(e, want, dt);
-  if (Math.abs(angleDiff(e.yaw, want)) > (opts.turnFirst ?? Math.PI)) return 'moving';
-  const dx = wp.x - e.position.x;
-  const dz = wp.z - e.position.z;
-  const dist = Math.hypot(dx, dz);
-  // A shut door in the way: stop, wait a beat, open it, and go on once it has swung clear.
-  const door = actions.doorAhead?.(e, dx / dist, dz / dist, wp);
-  if (door) {
-    e.doorWait += dt;
-    e.stuckTime = 0;
-    if (e.doorWait >= nav.doorPauseSeconds) actions.openDoor(e, door);   // no-op while it is already opening
-    return 'moving';
-  }
-  e.doorWait = 0;
-  const step = Math.min(opts.speed * dt, dist);
-  const moved = actions.move(e, (dx / dist) * step, (dz / dist) * step);
-  e.stuckTime = moved < step * nav.minProgressFraction ? e.stuckTime + dt : 0;
-  if (e.stuckTime > nav.stuckSeconds) {
-    e.stuckTime = 0;
-    e.path = null;                       // re-route from where we are
-    e.pathGoal = null;
-    e.repaths += 1;
-    if (e.repaths > nav.maxRepaths) return 'blocked';
-  }
-  return 'moving';
-}
-
 function nextWaypoint(e: EnemyRecord): void {
   if (!e.route) return;
   e.routeIndex = (e.routeIndex + 1) % e.route.length;
@@ -267,11 +204,4 @@ function setState(e: EnemyRecord, state: EnemyState): void {
   e.path = null;
   e.pathGoal = null;
   e.repaths = 0;
-}
-
-// Turn toward `want` at the archetype's turn rate (never overshooting).
-export function turnToward(e: EnemyRecord, want: number, dt: number): void {
-  const diff = angleDiff(e.yaw, want);
-  const step = e.def.turnRate * dt;
-  e.yaw += Math.abs(diff) <= step ? diff : Math.sign(diff) * step;
 }

@@ -6,14 +6,13 @@
 // `player` is a small adapter so the manager never depends on the player controller:
 //   alive() -> bool            head() / torso() -> {x,y,z} points enemies try to see (head is the
 //   leaned eye, so peeking a corner shows it)     hitVolumes() -> { x, z, r, y0, y1 }[]
-import { circleOverlapsBox, groundFollow, pushOut, raycast as raycastWorld, rayVsCylinder } from '../world/collision.ts';
+import { raycast as raycastWorld, rayVsCylinder } from '../world/collision.ts';
 import type { CylinderRayHit } from '../world/collision.ts';
 import { hearersOf } from '../sound/soundModel.ts';
 import type {
   CivilianManager,
   CivilianRecord,
   CompoundResponseTuning,
-  DoorRecord,
   DoorSystem,
   EnemyManager,
   EnemyPlayerAdapter,
@@ -27,9 +26,9 @@ import type {
   Rng,
   Vec3,
   WorldData,
-  XZ,
 } from '../types/index.ts';
 import { createEnemy } from './enemy.ts';
+import { createGuardLocomotion } from './ai/locomotion.ts';
 import { createCompoundDirector } from './ai/compoundDirector.ts';
 import { perceiveTarget } from './ai/perception.ts';
 import { hearSound, stepEnemy } from './ai/stateMachine.ts';
@@ -94,47 +93,7 @@ export function createEnemyManager({
 
   const raycast = (origin: Vec3, dir: Vec3, maxDist: number) => raycastWorld(world, origin, dir, maxDist);
 
-  const actions: EnemyActions = {
-    fire: shoot,
-    // A route (waypoints) from where the enemy stands to `goal`, or null if there is none.
-    path: (e: EnemyRecord, goal: { x: number; y?: number; z: number }, snap: number) =>
-      (nav ? nav.findPath(e.position, goal, { snap, openDoors: !!doors }) : [{ x: goal.x, z: goal.z }]),
-    // Is `point` (feet, a sound, a sighting) on the level this enemy stands on? Being right above
-    // or below something on another floor is not being there.
-    sameLevel: (e: EnemyRecord, point: { x: number; y?: number; z: number }) => !nav || point.y === undefined
-      || Math.abs(nav.groundBelow(point) - e.position.y) <= e.def.nav.levelTolerance,
-    // A door not yet open enough to walk through, close ahead along (dirX, dirZ), that the way to
-    // waypoint `wp` actually goes through. A shut door beside the route (a side door at a narrow
-    // stairhead) is not in the way: waiting on it, standing in its swing, would wait forever.
-    doorAhead(e: EnemyRecord, dirX: number, dirZ: number, wp?: XZ): DoorRecord | null {
-      if (!doors) return null;
-      const { doorLookahead, doorProbeRadius, doorNearRadius } = e.def.nav;
-      for (const d of doors.list) {
-        if (doors.isPassable(d)) continue;
-        if (d.box.min.y >= e.position.y + e.height || d.box.max.y <= e.position.y) continue;   // another floor
-        if (wp) {
-          const across = (e.position.x - d.x) * d.normal.x + (e.position.z - d.z) * d.normal.z;
-          const beyond = (wp.x - d.x) * d.normal.x + (wp.z - d.z) * d.normal.z;
-          if (across * beyond > 0 && Math.abs(beyond) > e.radius) continue;   // the waypoint is on this side
-        }
-        if (circleOverlapsBox(e.position.x + dirX * doorLookahead, e.position.z + dirZ * doorLookahead, doorProbeRadius, d.box)
-          || circleOverlapsBox(e.position.x, e.position.z, doorNearRadius, d.box)) return d;
-      }
-      return null;
-    },
-    // Open it (no-op if it is already opening); it swings away from the guard.
-    openDoor: (e: EnemyRecord, door: DoorRecord) => doors?.open(door, { by: e.id, from: e.position }),
-    // Walk, then get pushed out of walls. Returns how far it really got.
-    move(e: EnemyRecord, dx: number, dz: number): number {
-      const bx = e.position.x;
-      const bz = e.position.z;
-      e.position.x += dx;
-      e.position.z += dz;
-      pushOut(world, e.position, e.radius, e.position.y + e.def.body.stepHeight, e.position.y + e.height);
-      groundFollow(world, e.position, e.radius, e.def.body.stepHeight);   // stairs: up and down a step at a time
-      return Math.hypot(e.position.x - bx, e.position.z - bz);
-    },
-  };
+  const actions: EnemyActions = { fire: shoot, ...createGuardLocomotion(world, nav, doors) };
 
   function shoot(e: EnemyRecord, point: Vec3): void {
     const f = e.def.fire;
