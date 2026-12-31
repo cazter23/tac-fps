@@ -28,14 +28,14 @@ wiring and tests together), not a lane. Flag shared config and contract changes 
 
 ## Core rules (the full reasoning is in ARCHITECTURE.md)
 - **`src/game/` is DOM-free and WebGL-free** so it runs headless in tests. `src/main.ts`
-  is the core browser entry point (renderer, scene, input, HUD, loop). New gameplay systems are
-  created and wired in `game/createGame.ts`, never in `main.ts`.
+  boots `src/browser/missionSession.ts` (renderer, scene, input, HUD, pause menu, loop). New gameplay systems are
+  created and wired in `game/createGame.ts`, never in `main.ts` or `src/browser/`.
 - **Fixed 60 Hz logic timestep**, rendering decoupled with an `alpha` for interpolation.
 - **Every tunable number lives in `src/config/`.** Never hardcode speeds, damage, noise
   radii, prices in logic.
 - **Event bus:** systems announce (`g.events`), features listen. Don't thread callbacks.
 - **Input reads actions, not raw keys** (`input.actionDown('lean-left')`); bindings live
-  in `config/controls.ts`. Raw codes only for debug keys in `main.ts`.
+  in `config/controls.ts`. Raw codes only for debug keys in `src/browser/missionSession.ts`.
 - **Missions are data** (map + spawns + objectives); the objective system reads that data.
 - Build in small steps. Do the step asked, test it, say how to try it, then stop.
 
