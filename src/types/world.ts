@@ -71,6 +71,7 @@ export interface DoorDef {
   axis: Axis;
   hinge?: HingeSide;
   floor?: number;
+  metadata?: Pick<Box, 'roomIds' | 'materialTag' | 'portalId'>;
 }
 
 export interface MapData {
@@ -168,9 +169,18 @@ export interface StairInfo {
   shaft: Footprint;
 }
 
+export interface WorldTopology {
+  roomsById: ReadonlyMap<string, MapGraphRoom>;
+  portals: MapGraphConnection[];
+  roomAt(pos: Vec3): MapGraphRoom | null;
+}
+
 export interface WorldData {
   map: MapData | MapGraph;
-  boxes: Box[];
+  readonly boxes: Box[];
+  readonly staticBoxes: Box[];
+  dynamicBoxes: Box[];
+  topology?: WorldTopology;
   size: number;
   floors: MapFloor[];
   doors: DoorDef[];
@@ -284,6 +294,7 @@ export interface DerivedWallSegment {
   thickness: number;
   roomIds: string[];
   part: 'wall' | 'sill' | 'lintel';
+  portalId?: string;
 }
 
 export type DerivedPortal =

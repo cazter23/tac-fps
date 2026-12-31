@@ -109,9 +109,9 @@ export function deriveWalls(graph: MapGraph): DerivedWalls {
       if (!rooms.length || (rooms.length === 1 && rooms[0]!.tags.includes('open-boundary'))) continue;
       const top = base + Math.max(...rooms.map(room => room.ceilingHeight));
       const roomIds = rooms.map(room => room.id);
-      const emit = (start: number, end: number, minY: number, maxY: number, part: DerivedWallSegment['part']): void => {
+      const emit = (start: number, end: number, minY: number, maxY: number, part: DerivedWallSegment['part'], portalId?: string): void => {
         if (start < end && minY < maxY) {
-          segments.push({ floor, axis, at, from: start, to: end, minY, maxY, thickness: graph.wallThickness, roomIds: [...roomIds], part });
+          segments.push({ floor, axis, at, from: start, to: end, minY, maxY, thickness: graph.wallThickness, roomIds: [...roomIds], part, ...(portalId !== undefined && { portalId }) });
         }
       };
       let cursor = from;
@@ -120,8 +120,8 @@ export function deriveWalls(graph: MapGraph): DerivedWalls {
         const end = Math.min(to, gap.to);
         if (start >= end) continue;
         emit(cursor, start, base, top, 'wall');
-        emit(start, end, base, gap.minY, 'sill');
-        emit(start, end, gap.maxY, top, 'lintel');
+        emit(start, end, base, gap.minY, 'sill', gap.id);
+        emit(start, end, gap.maxY, top, 'lintel', gap.id);
         cursor = end;
       }
       emit(cursor, to, base, top, 'wall');

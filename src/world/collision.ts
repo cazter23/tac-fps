@@ -4,6 +4,17 @@
 import type { Box, RayHit, Vec3 } from '../types/common.ts';
 import type { WorldData } from '../types/world.ts';
 
+type CollisionWorld = Pick<WorldData, 'boxes'> & Partial<Pick<WorldData, 'staticBoxes' | 'dynamicBoxes'>>;
+
+function* collisionBoxes(world: CollisionWorld): IterableIterator<Box> {
+  if (world.staticBoxes && world.dynamicBoxes) {
+    yield* world.staticBoxes;
+    yield* world.dynamicBoxes;
+  } else {
+    yield* world.boxes;
+  }
+}
+
 const EPS = 1e-4;
 
 export interface BoxRayHit {
@@ -47,9 +58,9 @@ export function rayVsBox(o: Vec3, d: Vec3, b: Box, maxT = Infinity): BoxRayHit |
 }
 
 // Nearest box hit along a ray. `dir` must be normalised.
-export function raycast(world: Pick<WorldData, 'boxes'>, origin: Vec3, dir: Vec3, maxDist = Infinity): RayHit | null {
+export function raycast(world: CollisionWorld, origin: Vec3, dir: Vec3, maxDist = Infinity): RayHit | null {
   let best: (BoxRayHit & { box: Box }) | null = null;
-  for (const b of world.boxes) {
+  for (const b of collisionBoxes(world)) {
     const hit = rayVsBox(origin, dir, b, best ? best.t : maxDist);
     if (hit && (!best || hit.t < best.t)) best = { ...hit, box: b };
   }
@@ -70,9 +81,9 @@ export function circleOverlapsBox(x: number, z: number, r: number, b: Box): bool
 }
 
 // Highest box top under the circle that is at or below maxY (what you'd stand on).
-export function supportHeight(world: Pick<WorldData, 'boxes'>, x: number, z: number, r: number, maxY: number): number {
+export function supportHeight(world: CollisionWorld, x: number, z: number, r: number, maxY: number): number {
   let best = -Infinity;
-  for (const b of world.boxes) {
+  for (const b of collisionBoxes(world)) {
     if (b.max.y <= maxY + EPS && b.max.y > best && circleOverlapsBox(x, z, r, b)) best = b.max.y;
   }
   return best;
@@ -81,7 +92,7 @@ export function supportHeight(world: Pick<WorldData, 'boxes'>, x: number, z: num
 // Keep a walker's feet on the ground as it moves: up a step, down a step, never off a drop.
 // Mutates pos.y. Returns false (and leaves y alone) when the ground ahead is more than a step
 // down, so guards and the hostage stay on floors and stairs. The player has its own gravity.
-export function groundFollow(world: Pick<WorldData, 'boxes'>, pos: Vec3, r: number, stepHeight: number): boolean {
+export function groundFollow(world: CollisionWorld, pos: Vec3, r: number, stepHeight: number): boolean {
   const ground = supportHeight(world, pos.x, pos.z, r, pos.y + stepHeight);
   if (ground < pos.y - stepHeight - EPS) return false;
   pos.y = ground;
@@ -89,8 +100,8 @@ export function groundFollow(world: Pick<WorldData, 'boxes'>, pos: Vec3, r: numb
 }
 
 // Would a cylinder standing at (x, y, z) with this radius and height be free of boxes?
-export function fitsAt(world: Pick<WorldData, 'boxes'>, x: number, y: number, z: number, r: number, height: number): boolean {
-  for (const b of world.boxes) {
+export function fitsAt(world: CollisionWorld, x: number, y: number, z: number, r: number, height: number): boolean {
+  for (const b of collisionBoxes(world)) {
     if (b.min.y < y + height - EPS && b.max.y > y + EPS && circleOverlapsBox(x, z, r, b)) return false;
   }
   return true;
@@ -99,7 +110,7 @@ export function fitsAt(world: Pick<WorldData, 'boxes'>, x: number, y: number, z:
 // Push a circle out of every box whose y range overlaps [yMin, yMax]. Mutates pos.x/pos.z.
 // A few passes so inside corners settle. Returns true if anything pushed.
 export function pushOut(
-  world: Pick<WorldData, 'boxes'>,
+  world: CollisionWorld,
   pos: { x: number; z: number },
   r: number,
   yMin: number,
@@ -109,7 +120,7 @@ export function pushOut(
   let any = false;
   for (let pass = 0; pass < passes; pass++) {
     let moved = false;
-    for (const b of world.boxes) {
+    for (const b of collisionBoxes(world)) {
       if (b.max.y <= yMin + EPS || b.min.y >= yMax - EPS) continue;
       const cx = Math.min(Math.max(pos.x, b.min.x), b.max.x);
       const cz = Math.min(Math.max(pos.z, b.min.z), b.max.z);

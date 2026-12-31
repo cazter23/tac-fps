@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../src/config/index.ts';
-import { fitsAt, raycast } from '../src/world/collision.ts';
+import { fitsAt, pushOut, raycast, supportHeight } from '../src/world/collision.ts';
 import { leafDirection } from '../src/world/door.ts';
 import { makeHeadlessGame, createScriptedInput, run, step, testMap } from './helpers/headlessGame.js';
 
@@ -52,6 +52,61 @@ test('the leaf blocks the doorway until it has swung clear, and blocks sight the
   assert.ok(doorwayClear(g), 'clear when open');
   assert.equal(ray(0), null, 'and you can see through it');
   assert.ok(g.doors.isPassable(door));
+});
+
+test('door motion replaces only dynamic geometry and collision matches the combined view', () => {
+  const { g, door, t } = setup();
+  const { world } = g;
+  const staticBoxes = world.staticBoxes;
+  const staticSnapshot = structuredClone(staticBoxes);
+  const assertGeometry = () => {
+    assert.equal(world.staticBoxes, staticBoxes);
+    assert.deepEqual(staticBoxes, staticSnapshot);
+    assert.deepEqual(world.dynamicBoxes, door.boxes);
+    assert.deepEqual(world.boxes, [...staticBoxes, ...door.boxes]);
+  };
+  g.player.pos.z = 3;
+  assert.ok(Object.isFrozen(staticBoxes));
+  assertGeometry();
+  assert.deepEqual(world.dynamicBoxes, [door.box]);
+
+  g.doors.open(door, { from: g.player.pos });
+  run(g, t.openSeconds / 2);
+  assertGeometry();
+  assert.ok(door.boxes.length > 1);
+  const tip = door.boxes.at(-1);
+  const x = (tip.min.x + tip.max.x) / 2;
+  const z = (tip.min.z + tip.max.z) / 2;
+  const y = tip.max.y + 0.1;
+  const combined = { boxes: world.boxes };
+  const split = {
+    staticBoxes,
+    dynamicBoxes: world.dynamicBoxes,
+    get boxes() { throw new Error('collision should use the split lists'); },
+  };
+  const cast = world => raycast(world, { x, y, z }, { x: 0, y: -1, z: 0 }, 0.2);
+  assert.ok(door.boxes.includes(cast(split).box));
+  assert.deepEqual(cast(split), cast(combined));
+  assert.equal(fitsAt(split, x, 0.3, z, 0.1, 1), false);
+  assert.equal(fitsAt(split, x, 0.3, z, 0.1, 1), fitsAt(combined, x, 0.3, z, 0.1, 1));
+  assert.equal(supportHeight(split, x, z, 0.1, y), tip.max.y);
+  assert.equal(supportHeight(split, x, z, 0.1, y), supportHeight(combined, x, z, 0.1, y));
+  const a = { x, z };
+  const b = { x, z };
+  assert.equal(pushOut(split, a, 0.1, 0.3, 1.3), true);
+  assert.equal(pushOut(combined, b, 0.1, 0.3, 1.3), true);
+  assert.deepEqual(a, b);
+
+  g.doors.close(door);
+  run(g, t.openSeconds);
+  assertGeometry();
+  assert.deepEqual(world.dynamicBoxes, [door.box]);
+  g.doors.open(door, { from: g.player.pos });
+  run(g, t.openSeconds / 2);
+  assert.ok(door.boxes.length > 1);
+  g.doors.reset();
+  assertGeometry();
+  assert.deepEqual(world.dynamicBoxes, [door.box]);
 });
 
 test('the door is passable only once it has swung past passableAngle', () => {

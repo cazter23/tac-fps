@@ -17,7 +17,8 @@
 import { feel } from '../config/feel.ts';
 import { worldBuild } from '../config/worldBuild.ts';
 import { deriveWalls } from '../mapgraph/derive.ts';
-import { containsPoint, stairGeometry, type StairGeometry } from '../mapgraph/geometry.ts';
+import { containsPoint, overlaps, stairGeometry } from '../mapgraph/geometry.ts';
+import type { StairGeometry } from '../mapgraph/geometry.ts';
 import { validateMap } from '../mapgraph/validateMap.ts';
 import type { Box, BoxKind, Footprint, Vec3, XZ } from '../types/common.ts';
 import type {
@@ -42,6 +43,7 @@ interface CornerAccum {
   minY: number;
   maxY: number;
   kind: BoxKind;
+  roomIds: Set<string>;
 }
 
 export const isMapGraph = (map: unknown): map is MapGraph =>
@@ -121,9 +123,27 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
   const above = new Map<number, number | undefined>(floors.map(({ floor }, i) => [floor, floors[i + 1]?.floor]));
   const roomsOn = new Map<number, MapGraphRoom[]>(floors.map(({ floor }) => [floor, graph.rooms.filter((room) => room.floor === floor)]));
   const roomById = new Map(graph.rooms.map((room) => [room.id, room]));
-  const roomAt = (floor: number, x: number, z: number): MapGraphRoom | null =>
+  const roomOnFloor = (floor: number, x: number, z: number): MapGraphRoom | null =>
     roomsOn.get(floor)?.find((room) => containsPoint(room.footprint, { x, z })) ?? null;
   const isInterior = (room: MapGraphRoom): boolean => room.tags.includes('interior');
+  const roomMetadata = (roomIds: string[]): Pick<Box, 'roomIds' | 'materialTag'> => {
+    if (!roomIds.length) return {};
+    const tags = roomById.get(roomIds[0])!.tags;
+    const shared = tags.filter(tag => roomIds.every(id => roomById.get(id)!.tags.includes(tag)));
+    // An explicit material:<name> tag takes precedence over the common room category.
+    const materialTag = shared.find(tag => tag.startsWith('material:')) ?? shared[0];
+    return { roomIds, ...(materialTag !== undefined && { materialTag }) };
+  };
+  const roomAt = (pos: Vec3): MapGraphRoom | null => {
+    for (let i = floors.length - 1; i >= 0; i--) {
+      const { floor, y } = floors[i];
+      if (pos.y < y) continue;
+      const room = roomsOn.get(floor)!.find(candidate =>
+        pos.y < y + candidate.ceilingHeight && containsPoint(candidate.footprint, pos));
+      if (room) return room;
+    }
+    return null;
+  };
   const t = graph.wallThickness;
   const boxes: Box[] = [];
 
@@ -136,7 +156,7 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
   function slabBottom(floor: number, x: number, z: number): number {
     const y = floorY.get(floor)!;
     const belowFloor = below.get(floor);
-    const under = belowFloor === undefined ? null : roomAt(belowFloor, x, z);
+    const under = belowFloor === undefined ? null : roomOnFloor(belowFloor, x, z);
     if (!under) return y - tuning.groundThickness;
     return Math.min(floorY.get(under.floor)! + under.ceilingHeight, y - tuning.minSlabThickness);
   }
@@ -153,13 +173,19 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
     const mid = runRect(shape, lower, 0, shape.run);
     const underside = slabBottom(upperRoom.floor, (mid.minX + mid.maxX) / 2, (mid.minZ + mid.maxZ) / 2);
 
+    const stairMetadata = roomMetadata([connection.lower.roomId, connection.upper.roomId]);
+
     // The first step (1-based) a standing body can't clear the floor above from. A body on step k
     // reaches a body's width back down the run, so the floor is cut open that much earlier.
     let tight = shape.steps;
     for (let i = 1; i <= shape.steps; i++) {
       const top = i === shape.steps ? upper.y : lower.y + i * shape.riser;
       const r = runRect(shape, lower, (i - 1) * shape.tread, i * shape.tread);
-      boxes.push(box(r.minX, lower.y, r.minZ, r.maxX, top, r.maxZ, 'stairs'));
+      boxes.push({
+        ...box(r.minX, lower.y, r.minZ, r.maxX, top, r.maxZ, 'stairs'),
+        ...stairMetadata,
+        portalId: connection.id,
+      });
       if (i < tight && top + tuning.stairs.headroom > underside) tight = i;
     }
     const firstOpen = Math.max(1, tight - Math.ceil(2 * feel.body.radius / shape.tread));
@@ -174,7 +200,10 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
       lowerFloor: roomById.get(connection.lower.roomId)!.floor, upperFloor: upperRoom.floor,
       shaft,
     });
-    boxes.push(...railingBoxes(shape, shaft, upperRoom, upper.y));
+    const railingMetadata = roomMetadata([upperRoom.id]);
+    for (const railing of railingBoxes(shape, shaft, upperRoom, upper.y)) {
+      boxes.push({ ...railing, ...railingMetadata, portalId: connection.id });
+    }
   }
 
   // A panel standing on the floor along each edge of the shaft except the head (where you walk
@@ -221,13 +250,19 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
     const inBounds = (x: number, z: number): boolean => Math.abs(x) < half && Math.abs(z) < half;
     const cells = mergeCells(uniqueSorted(xs), uniqueSorted(zs), (x, z) => {
       if (holes.some((hole) => containsPoint(hole, { x, z }))) return null;
-      const room = roomAt(floor, x, z);
+      const room = roomOnFloor(floor, x, z);
       if (!room && !(terrain && inBounds(x, z))) return null;
-      return `${room && isInterior(room) ? 'floor' : 'ground'}:${slabBottom(floor, x, z)}`;
+      return `${slabBottom(floor, x, z)}:${room?.id ?? ''}`;
     });
     for (const { key, minX, minZ, maxX, maxZ } of cells) {
-      const [kind, bottom] = key.split(':');
-      boxes.push(box(minX, Number(bottom), minZ, maxX, y, maxZ, kind));
+      const separator = key.indexOf(':');
+      const bottom = Number(key.slice(0, separator));
+      const room = roomById.get(key.slice(separator + 1));
+      const kind = room && isInterior(room) ? 'floor' : 'ground';
+      boxes.push({
+        ...box(minX, bottom, minZ, maxX, y, maxZ, kind),
+        ...roomMetadata(room ? [room.id] : []),
+      });
     }
   }
 
@@ -245,7 +280,13 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
     });
     for (const { key, minX, minZ, maxX, maxZ } of cells) {
       const top = Number(key);
-      boxes.push(box(minX - t / 2, top, minZ - t / 2, maxX + t / 2, top + tuning.roofThickness, maxZ + t / 2, 'roof'));
+      const roomIds = rooms
+        .filter(room => y + room.ceilingHeight === top && overlaps(room.footprint, { minX, minZ, maxX, maxZ }))
+        .map(room => room.id);
+      boxes.push({
+        ...box(minX - t / 2, top, minZ - t / 2, maxX + t / 2, top + tuning.roofThickness, maxZ + t / 2, 'roof'),
+        ...roomMetadata(roomIds),
+      });
     }
   }
 
@@ -254,18 +295,20 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
   const corners = new Map<string, CornerAccum>();   // "floor:x:z" -> what ends there
   for (const s of segments) {
     const kind: BoxKind = s.roomIds.length === 2 && s.roomIds.every((id) => isInterior(roomById.get(id)!)) ? 'interior' : 'wall';
-    boxes.push(s.axis === 'x'
+    const wall = s.axis === 'x'
       ? box(s.from, s.minY, s.at - t / 2, s.to, s.maxY, s.at + t / 2, kind)
-      : box(s.at - t / 2, s.minY, s.from, s.at + t / 2, s.maxY, s.to, kind));
+      : box(s.at - t / 2, s.minY, s.from, s.at + t / 2, s.maxY, s.to, kind);
+    boxes.push({ ...wall, ...roomMetadata(s.roomIds), ...(s.portalId !== undefined && { portalId: s.portalId }) });
     for (const [along, dir] of [[s.from, 1], [s.to, -1]] as const) {
       const x = s.axis === 'x' ? along : s.at;
       const z = s.axis === 'x' ? s.at : along;
       const key = `${s.floor}:${x}:${z}`;
-      if (!corners.has(key)) corners.set(key, { x, z, x1: 0, x_1: 0, z1: 0, z_1: 0, minY: Infinity, maxY: -Infinity, kind: 'interior' });
+      if (!corners.has(key)) corners.set(key, { x, z, x1: 0, x_1: 0, z1: 0, z_1: 0, minY: Infinity, maxY: -Infinity, kind: 'interior', roomIds: new Set() });
       const c = corners.get(key)!;
       c[`${s.axis}${dir === 1 ? '1' : '_1'}` as 'x1' | 'x_1' | 'z1' | 'z_1'] += 1;
       c.minY = Math.min(c.minY, s.minY);
       c.maxY = Math.max(c.maxY, s.maxY);
+      for (const id of s.roomIds) c.roomIds.add(id);
       if (kind === 'wall') c.kind = 'wall';
     }
   }
@@ -273,14 +316,25 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
   for (const c of corners.values()) {
     const alongX = (c.x1 > 0 ? 1 : 0) + (c.x_1 > 0 ? 1 : 0);
     const alongZ = (c.z1 > 0 ? 1 : 0) + (c.z_1 > 0 ? 1 : 0);
-    if (alongX === 1 && alongZ === 1) boxes.push(box(c.x - t / 2, c.minY, c.z - t / 2, c.x + t / 2, c.maxY, c.z + t / 2, c.kind));
+    if (alongX === 1 && alongZ === 1) {
+      boxes.push({
+        ...box(c.x - t / 2, c.minY, c.z - t / 2, c.x + t / 2, c.maxY, c.z + t / 2, c.kind),
+        ...roomMetadata([...c.roomIds]),
+      });
+    }
   }
 
   // --- cover ---------------------------------------------------------------------------------
   for (const item of graph.cover) {
     const y = floorY.get(roomById.get(item.roomId)!.floor)!;
     const f = item.footprint;
-    boxes.push({ ...box(f.minX, y, f.minZ, f.maxX, y + item.height, f.maxZ, 'prop'), id: item.id, standable: item.standable });
+    boxes.push({
+      ...box(f.minX, y, f.minZ, f.maxX, y + item.height, f.maxZ, 'prop'),
+      ...roomMetadata([item.roomId]),
+      id: item.id,
+      propId: item.id,
+      standable: item.standable,
+    });
   }
 
   // --- doors ---------------------------------------------------------------------------------
@@ -298,6 +352,7 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
       axis: portal.axis,
       hinge: portal.hinge,
       floor: portal.floor,
+      metadata: { ...roomMetadata(portal.rooms), portalId: portal.id },
     }));
 
   // With no mission, start at the first anchor (or the middle of the first room).
@@ -314,8 +369,11 @@ export function buildGraphWorld(graph: MapGraph, tuning: WorldBuildTuning = worl
   const facing = ({ x, z }: XZ | Vec3): number =>
     (Math.hypot(centre.x - x, centre.z - z) < 1e-6 ? 0 : Math.atan2(-(centre.x - x), -(centre.z - z)));
 
+  Object.freeze(boxes);
   return {
-    map: graph, boxes, size, floors, doors, stairs,
+    map: graph, staticBoxes: boxes, dynamicBoxes: [], size, floors, doors, stairs,
+    get boxes() { return [...this.staticBoxes, ...this.dynamicBoxes]; },
+    topology: { roomsById: roomById, portals: [...graph.connections], roomAt },
     spawn: { ...first, yaw: facing(first) },
     facing,
   };

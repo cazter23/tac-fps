@@ -2,7 +2,7 @@
 //
 // Opening is slow (quiet, 'door-open'); kicking is fast and loud ('door-kick'). The leaf swings
 // AWAY from whoever opened it, can be stopped by a body in its way, and while it moves it is a
-// few small boxes in world.boxes, so it blocks movement and sight exactly where it is.
+// few small boxes in world.dynamicBoxes, so it blocks movement and sight exactly where it is.
 //
 // Door data (world.doors): { id, x, z, y?, width, height, thickness, axis: 'x' | 'z', hinge?: 'min' | 'max' }
 //   x/z = centre of the CLOSED slab, `y` = its base (default 0; a basement door sits at its
@@ -32,7 +32,7 @@ import { circleOverlapsBox, raycast } from './collision.ts';
 const DEG = Math.PI / 180;
 
 export interface CreateDoorsOptions {
-  world: Pick<WorldData, 'boxes' | 'doors' | 'map'>;
+  world: Pick<WorldData, 'boxes' | 'staticBoxes' | 'dynamicBoxes' | 'doors' | 'map'>;
   events: EventBus;
   audio: { loudness: Record<string, number> };
   stats: { interact: { reach: number; nearReach: number; facingDegrees: number } };
@@ -47,6 +47,7 @@ function closedSlab(d: DoorDef): Box {
     min: { x: d.x - hx, y: d.y ?? 0, z: d.z - hz },
     max: { x: d.x + hx, y: (d.y ?? 0) + d.height, z: d.z + hz },
     kind: 'door',
+    ...d.metadata,
   };
 }
 
@@ -72,9 +73,9 @@ function leafBoxes(door: DoorRecord, angle: number, segments: number): Box[] {
     const hx = (Math.abs(dir.x) * segLen + Math.abs(dir.z) * door.thickness) / 2;
     const hz = (Math.abs(dir.z) * segLen + Math.abs(dir.x) * door.thickness) / 2;
     out.push({
+      ...door.box,
       min: { x: cx - hx, y: door.y, z: cz - hz },
       max: { x: cx + hx, y: door.y + door.height, z: cz + hz },
-      kind: 'door',
     });
   }
   return out;
@@ -119,9 +120,9 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
       open: false,
       angle: 0,
       speed: 0,               // rad/s while swinging
-      boxes: [slab],          // what is currently in world.boxes
+      boxes: [slab],          // this leaf’s current collision boxes
     };
-    world.boxes.push(door.box);
+    world.dynamicBoxes.push(slab);
     list.push(door);
   }
 
@@ -129,11 +130,10 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
 
   function place(door: DoorRecord, angle: number): void {
     const next = leafBoxes(door, angle, tuning.segments);
-    for (const b of door.boxes) {
-      const i = world.boxes.indexOf(b);
-      if (i >= 0) world.boxes.splice(i, 1);
-    }
-    world.boxes.push(...next);
+    // A leaf's segments are appended together, so they occupy one contiguous range.
+    const i = world.dynamicBoxes.indexOf(door.boxes[0]);
+    if (i >= 0) world.dynamicBoxes.splice(i, door.boxes.length);
+    world.dynamicBoxes.push(...next);
     door.boxes = next;
     door.angle = angle;
   }

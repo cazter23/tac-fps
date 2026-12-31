@@ -29,6 +29,10 @@ export interface Box {
   kind: BoxKind;
   standable?: boolean;
   id?: string;
+  roomIds?: string[];
+  materialTag?: string;
+  propId?: string;
+  portalId?: string;
 }
 
 export interface RayHit {

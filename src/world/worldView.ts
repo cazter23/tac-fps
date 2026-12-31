@@ -30,7 +30,7 @@ export interface WorldView {
 
 export function createWorldView(
   scene: THREE.Scene,
-  world: Pick<WorldData, 'boxes' | 'floors' | 'stairs' | 'size'>,
+  world: Pick<WorldData, 'staticBoxes' | 'floors' | 'stairs' | 'size'>,
   render: WorldViewRenderConfig,
 ): WorldView {
   const c = render.colors;
@@ -45,7 +45,7 @@ export function createWorldView(
   scene.add(moon);
 
   const byKind = new Map<string, Box[]>();
-  for (const b of world.boxes) {
+  for (const b of world.staticBoxes) {
     if (b.kind === 'door') continue;   // drawn (and swung) by world/doorView.ts
     const kind = c[b.kind] === undefined ? 'wall' : b.kind;
     if (!byKind.has(kind)) byKind.set(kind, []);
@@ -86,9 +86,9 @@ function flatGrid(world: Pick<WorldData, 'size'>, color: number): THREE.GridHelp
 
 // The same grid on a map with floors: drawn on open ground only, so no lines hang over a
 // stairwell or run through a building.
-function groundGrid(world: Pick<WorldData, 'boxes'>, color: number): THREE.LineSegments {
+function groundGrid(world: Pick<WorldData, 'staticBoxes'>, color: number): THREE.LineSegments {
   const points: number[] = [];
-  for (const b of world.boxes) {
+  for (const b of world.staticBoxes) {
     if (b.kind !== 'ground') continue;
     const y = b.max.y + 0.003;
     for (let x = Math.ceil(b.min.x); x <= b.max.x; x++) points.push(x, y, b.min.z, x, y, b.max.z);

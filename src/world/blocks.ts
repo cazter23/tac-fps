@@ -106,7 +106,7 @@ export function floorAt(world: Pick<WorldData, 'floors'>, y: number, slack = 0.3
 // Map data -> world. The ground is a box too, so collision and raycasts need no special case.
 // A MapGraph (rooms + floors) goes to world/graphWorld.ts; the legacy Map shape is built here.
 // Either way the world is:
-//   { map, boxes, size,
+//   { map, staticBoxes, dynamicBoxes, boxes (combined read view), size,
 //     floors : [{ floor, y }] lowest first,
 //     doors  : door definitions for world/door.ts (base `y` optional, default 0),
 //     stairs : flights between floors (graphWorld.ts), empty on a flat map,
@@ -121,8 +121,10 @@ export function buildWorld(map: MapData | MapGraph, tuning?: WorldBuildTuning): 
     const y = p.y ?? 0;
     boxes.push(box(p.x - p.width / 2, y, p.z - p.depth / 2, p.x + p.width / 2, y + p.height, p.z + p.depth / 2, p.kind ?? 'prop'));
   }
+  Object.freeze(boxes);
   return {
-    map, boxes, size: map.size,
+    map, staticBoxes: boxes, dynamicBoxes: [], size: map.size,
+    get boxes() { return [...this.staticBoxes, ...this.dynamicBoxes]; },
     floors: [{ floor: 0, y: 0 }], doors: map.doors ?? [], stairs: [],
     spawn: map.playerSpawn, facing: () => map.playerSpawn?.yaw ?? 0,
   };

@@ -33,6 +33,51 @@ test('the builder is picked by shape and the legacy world is unchanged', () => {
   assert.equal(kinds(legacy, 'ground').length, 1);
 });
 
+test('Nightingale topology resolves stacked rooms by elevation and footprint', () => {
+  const { topology } = buildWorld(nightingale);
+  const { roomsById, portals, roomAt } = topology;
+  const point = { x: 2, z: -12 };
+  for (const y of [0, 1.5]) {
+    assert.equal(roomAt({ ...point, y }), roomsById.get('main-hall'));
+  }
+  for (const y of [-3.2, -1.5]) {
+    assert.equal(roomAt({ ...point, y }), roomsById.get('holding-room'));
+  }
+  assert.equal(roomAt({ ...point, y: -3.3 }), null);
+  assert.equal(roomAt({ ...point, y: 3.1 }), null);
+  assert.equal(roomAt({ x: 2, y: 0, z: 26 }), null);
+  assert.deepEqual(portals, nightingale.connections);
+});
+
+test('Nightingale geometry retains room, prop and portal metadata', () => {
+  const world = buildWorld(nightingale);
+  for (const kind of ['wall', 'interior', 'floor', 'roof']) {
+    const boxes = kinds(world, kind);
+    assert.ok(boxes.length, kind);
+    for (const b of boxes) {
+      assert.ok(b.roomIds?.length, kind);
+      assert.ok(b.roomIds.every(id => world.topology.roomsById.has(id)), kind);
+    }
+  }
+  const hallFloor = raycast(world, { x: 2, y: 1, z: -12 }, { x: 0, y: -1, z: 0 }).box;
+  assert.deepEqual(hallFloor.roomIds, ['main-hall']);
+  assert.equal(hallFloor.materialTag, 'interior');
+  const windowSill = world.staticBoxes.find(b => b.portalId === 'main-window' && b.min.y === 0);
+  assert.deepEqual(windowSill.roomIds, ['yard-center', 'main-hall']);
+  for (const item of nightingale.cover) {
+    const prop = world.staticBoxes.find(b => b.propId === item.id);
+    assert.deepEqual(prop.roomIds, [item.roomId]);
+  }
+});
+
+test('an authored material tag carries through to room geometry', () => {
+  const map = exampleMap();
+  map.rooms[0].tags.push('material:concrete');
+  const world = buildWorld(map);
+  const floor = kinds(world, 'floor').find(b => b.roomIds.includes('a'));
+  assert.equal(floor.materialTag, 'material:concrete');
+});
+
 test('an invalid graph is refused with its validation errors', () => {
   const map = exampleMap();
   map.rooms[0].allowSingleEntry = undefined;
@@ -307,9 +352,13 @@ test('Nightingale builds: every anchor, door and route is usable in 3D', () => {
   const doorIds = nightingale.connections.filter(entry => entry.kind === 'door').map(entry => entry.id);
   assert.deepEqual(g.doors.list.map(door => door.id), doorIds);
   assert.equal(g.doors.list.filter(door => door.y === -3.2).length, 2);
+  const holdingDoor = g.doors.byId('holding-east');
+  assert.deepEqual(holdingDoor.box.roomIds, ['holding-room', 'basement-east']);
+  assert.equal(holdingDoor.box.portalId, 'holding-east');
   for (const door of g.doors.list) g.doors.open(door, { from: { x: door.x + door.normal.x, z: door.z + door.normal.z } });
   run(g, 2);
   for (const door of g.doors.list) assert.equal(door.angle, g.doors.maxAngle, door.id);
+  assert.ok(holdingDoor.boxes.every(b => b.portalId === holdingDoor.id && b.roomIds === holdingDoor.box.roomIds));
 
   // Every traversable link: a body fits in the gap and has floor to stand on 0.7 m either side.
   // (Windows are crossed crouched, from the sill.)
