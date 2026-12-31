@@ -111,7 +111,7 @@ const audio = createAudio(game.events, () => listenerPose, { getSettings });
 audio.setAmbience({ emitters: game.world.map.ambientEmitters });
 
 createWorldView(scene, game.world, config.render);
-createHitMarksView(scene, game.events, config.render.hitMarks);
+const hitMarksView = createHitMarksView(scene, game.events, config.render.hitMarks);
 const viewModel = createViewModel(camera, game, config.render, config.assets, lifecycle.signal);
 const enemyView = createEnemyView(scene, game);
 const doorView = createDoorView(scene, game.doors, config.render);
@@ -322,20 +322,20 @@ window.addEventListener('keydown', (e) => {
 }, listen);
 
 function updateHud(pose: PlayerCameraPose): void {
-  const runner = game.missionRunner!;
+  const runner = game.missionRunner;
   const { pos } = game.player;
   const distance = Math.round(Math.hypot(extraction.x - pos.x, extraction.z - pos.z));
-  const recruit = locked && runner.phase === 'op' && game.civilians.recruitTarget(game.player);
+  const recruit = locked && (!runner || runner.phase === 'op') && game.civilians.recruitTarget(game.player);
   const w = game.weapon;
   const remainingNoise = lastPlayerNoise
     ? Math.max(0, 1 - (game.time - lastPlayerNoise.time) / config.render.hudNoiseFadeSeconds)
       * Math.min(1, lastPlayerNoise.loudness / config.audio.loudness.gunshot)
     : 0;
   missionHud.update({
-    phase: runner.phase,
-    alertLevel: runner.alertLevel,
-    radioLine: runner.radioLine,
-    objectives: runner.objectives.map(({ id, label, state }) => ({ id, label: label ?? id, state })),
+    phase: runner?.phase ?? 'op',
+    alertLevel: runner?.alertLevel ?? 'unaware',
+    radioLine: runner?.radioLine ?? '',
+    objectives: (runner?.objectives ?? []).map(({ id, label, state }) => ({ id, label: label ?? id, state })),
     extraction: (mission.extractionPoint.name ?? 'Extraction') + ' · ' + distance + ' m',
     prompt: recruit ? bindingLabel('interact') + ' · Free hostage' : '',
     ammo: w.ammo,
@@ -407,9 +407,11 @@ function dispose(): void {
   if (document.pointerLockElement === canvas) document.exitPointerLock();
   game.missionRunner?.dispose();
   void audio.dispose();
-  game.events.clear();
+  hitMarksView.dispose();
+  viewModel.dispose();
   enemyView.dispose();
   civilianView.dispose();
+  game.events.clear();
   const resources = new Set<{ dispose(): void }>();
   scene.traverse(object => {
     if (object instanceof THREE.InstancedMesh) resources.add(object);

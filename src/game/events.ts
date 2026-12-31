@@ -1,4 +1,4 @@
-import type { EventBus, EventMap, EventName } from '../types/events.ts';
+import type { EventBus, EventListener, EventMap, EventName, EventScope } from '../types/events.ts';
 
 // The event bus. Systems announce what happened; features listen. Every event the game
 // emits is listed in EVENTS with its payload shape, so this file is the index of them all.
@@ -52,30 +52,56 @@ export const EVENTS = {
 } as const satisfies Record<string, EventName>;
 
 export function createEventBus(): EventBus {
-  const listeners = new Map<string, Set<(payload: unknown) => void>>();
+  const listeners = new Map<EventName, Set<(payload: unknown) => void>>();
+  const on = <K extends EventName>(name: K, fn: EventListener<K>): (() => void) => {
+    let set = listeners.get(name);
+    if (!set) {
+      set = new Set();
+      listeners.set(name, set);
+    }
+    const wrapped = fn as (payload: unknown) => void;
+    set.add(wrapped);
+    return () => {
+      listeners.get(name)?.delete(wrapped);
+    };
+  };
   return {
     clear(): void {
       listeners.clear();
     },
-    on<K extends EventName>(name: K | string, fn: ((payload: EventMap[K]) => void) | ((payload: unknown) => void)): () => void {
-      let set = listeners.get(name);
-      if (!set) {
-        set = new Set();
-        listeners.set(name, set);
-      }
-      const wrapped = fn as (payload: unknown) => void;
-      set.add(wrapped);
+    on,
+    onAny(names: readonly EventName[], fn: (name: EventName, payload: unknown) => void): () => void {
+      const unsubs = names.map(name => on(name, payload => fn(name, payload)));
       return () => {
-        listeners.get(name)?.delete(wrapped);
+        for (const unsub of unsubs) unsub();
       };
     },
-    off<K extends EventName>(name: K | string, fn: ((payload: EventMap[K]) => void) | ((payload: unknown) => void)): void {
+    off<K extends EventName>(name: K, fn: EventListener<K>): void {
       listeners.get(name)?.delete(fn as (payload: unknown) => void);
     },
-    emit<K extends EventName>(name: K | string, payload?: EventMap[K] | unknown): void {
+    emit<K extends EventName>(name: K, payload: EventMap[K]): void {
       const set = listeners.get(name);
       if (!set) return;
       for (const fn of [...set]) fn(payload);
+    },
+  };
+}
+
+export function createScope(): EventScope {
+  const unsubs: Array<() => void> = [];
+  return {
+    add(unsubscribe: () => void): void {
+      unsubs.push(unsubscribe);
+    },
+    on<K extends EventName>(bus: EventBus, name: K, fn: EventListener<K>): void {
+      unsubs.push(bus.on(name, fn));
+    },
+    onAny(bus: EventBus, names: readonly EventName[], fn: (name: EventName, payload: unknown) => void): void {
+      unsubs.push(bus.onAny(names, fn));
+    },
+    dispose(): void {
+      for (const unsubscribe of unsubs) unsubscribe();
+      unsubs.length = 0;
     },
   };
 }

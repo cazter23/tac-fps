@@ -51,9 +51,9 @@ test('live death producers emit the actor kind exactly once per death', () => {
   g.events.emit('player-hit', { damage: g.health.max });
 
   assert.deepEqual(deaths, [
-    { entity: enemy.id, kind: 'enemy' },
-    { entity: civilian.id, kind: 'civilian', source: 'player' },
-    { entity: hostage.id, kind: 'hostage', source: 'player' },
+    { entity: enemy.id, kind: 'enemy', position },
+    { entity: civilian.id, kind: 'civilian', position, source: 'player' },
+    { entity: hostage.id, kind: 'hostage', position, source: 'player' },
     { entity: 'player', kind: 'player' },
   ]);
 });

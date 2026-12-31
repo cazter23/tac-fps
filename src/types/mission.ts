@@ -1,4 +1,5 @@
 import type { Vec3 } from './common.ts';
+import type { EventName } from './events.ts';
 
 export type AlertLevel = 'unaware' | 'suspicious' | 'alarm';
 
@@ -20,7 +21,7 @@ export type ObjectiveType = 'rescue' | 'hvt' | 'intel' | 'sabotage' | 'extract';
 export type ObjectiveState = 'pending' | 'active' | 'complete' | 'failed';
 
 export interface ObjectiveCondition {
-  event: string;
+  event: EventName;
   [field: string]: unknown;
 }
 

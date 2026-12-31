@@ -74,7 +74,10 @@ export function createCivilianManager({
     damage(c: CivilianRecord, amount: number, point?: Vec3, from?: Vec3, source?: string): void {
       if (!c.takeDamage(amount, from)) return;
       events.emit('entity-died', {
-        entity: c.id, kind: c.role === 'hostage' ? 'hostage' : 'civilian', ...(source !== undefined && { source }),
+        entity: c.id,
+        kind: c.role === 'hostage' ? 'hostage' : 'civilian',
+        position: { ...c.position },
+        ...(source !== undefined && { source }),
       });
       events.emit('civilian-died', { civilian: c, point });
     },
@@ -100,8 +103,8 @@ export function createCivilianManager({
   // Loud, frightening noises (shots from anyone, a kicked door) within earshot make them cower.
   events.on('sound', (sound) => {
     const listeners = list.filter((c) => c.alive && c.state === 'calm' && c.def.scaredBy.includes(sound.type));
-    for (const { enemyId, position } of hearersOf(sound, listeners)) {
-      const c = list.find((x) => x.id === enemyId);
+    for (const { listenerId, position } of hearersOf(sound, listeners)) {
+      const c = list.find((x) => x.id === listenerId);
       if (c && c.scare(position)) events.emit('civilian-scared', { civilian: c, cause: sound.type });
     }
   });

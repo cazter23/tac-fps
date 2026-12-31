@@ -2,6 +2,7 @@
 // when cowering, toppled when dead). Reads game state and listens to g.events; never changes the game.
 import * as THREE from 'three';
 import type { CivilianManager, CivilianRecord, CivilianState, EventBus } from '../types/index.ts';
+import { createScope } from '../game/events.ts';
 
 type Triple = [number, number, number];
 
@@ -89,12 +90,14 @@ export function createCivilianView(scene: THREE.Scene, game: CivilianViewGame): 
     views.delete(civilian.id);
   }
 
+  const scope = createScope();
   for (const c of game.civilians.list) add(c);
-  events.on('civilian-spawned', ({ civilian }) => add(civilian));
-  events.on('civilian-removed', ({ civilian }) => remove(civilian));
+  scope.on(events, 'civilian-spawned', ({ civilian }) => add(civilian));
+  scope.on(events, 'civilian-removed', ({ civilian }) => remove(civilian));
 
   return {
     dispose(): void {
+      scope.dispose();
       for (const { civilian } of views.values()) remove(civilian);
       for (const resource of [bodyGeo, headGeo, headMat, sleeveGeo, handGeo]) resource.dispose();
     },

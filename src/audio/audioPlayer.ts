@@ -144,15 +144,15 @@ export function createAudio(
     return true;
   }
 
-  const subscriptions = playbackEvents.map(name => bus.on(name, (payload: unknown) => {
+  const unsubscribe = bus.onAny(playbackEvents, (name, payload) => {
     const cue = cueForEvent(name, payload);
     if (cue) play(cue.id, cue);
-  }));
+  });
 
   function dispose(): Promise<void> | undefined {
     if (disposed) return undefined;
     disposed = true;
-    for (const unsubscribe of subscriptions) unsubscribe();
+    unsubscribe();
     for (const stop of voices) stop();
     ambient?.dispose();
     return context?.close();

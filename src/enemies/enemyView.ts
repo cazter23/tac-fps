@@ -4,6 +4,7 @@
 // white-hot while it is spotting you, red engaged. Corpses lie down and stay.
 import * as THREE from 'three';
 import type { EnemyManager, EnemyRecord, EnemyState, EventBus } from '../types/index.ts';
+import { createScope } from '../game/events.ts';
 
 type Triple = [number, number, number];
 
@@ -100,11 +101,12 @@ export function createEnemyView(scene: THREE.Scene, game: EnemyViewGame): { disp
     views.delete(enemy.id);
   }
 
+  const scope = createScope();
   for (const e of game.enemies.list) add(e);
-  events.on('enemy-spawned', ({ enemy }) => add(enemy));
-  events.on('enemy-removed', ({ enemy }) => remove(enemy));
+  scope.on(events, 'enemy-spawned', ({ enemy }) => add(enemy));
+  scope.on(events, 'enemy-removed', ({ enemy }) => remove(enemy));
 
-  events.on('enemy-shot', ({ enemyId, origin, end }) => {
+  scope.on(events, 'enemy-shot', ({ enemyId, origin, end }) => {
     const v = views.get(enemyId);
     if (v) { v.flash.intensity = 6; v.flashLeft = FLASH_SECONDS; }
     const geo = new THREE.BufferGeometry().setFromPoints([
@@ -122,12 +124,13 @@ export function createEnemyView(scene: THREE.Scene, game: EnemyViewGame): { disp
     line.geometry.dispose();
     tracers.splice(index, 1);
   }
-  events.on('player-respawned', () => {
+  scope.on(events, 'player-respawned', () => {
     while (tracers.length) removeTracer(tracers.length - 1);
   });
 
   return {
     dispose(): void {
+      scope.dispose();
       for (const { enemy } of views.values()) remove(enemy);
       while (tracers.length) removeTracer(tracers.length - 1);
       for (const resource of [bodyGeo, headGeo, ...rifleGeos, gunMat, headMat, tracerMat]) resource.dispose();

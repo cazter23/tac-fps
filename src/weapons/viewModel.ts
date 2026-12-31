@@ -8,6 +8,7 @@ import type { Vec3 } from '../types/common.ts';
 import type { EventBus } from '../types/events.ts';
 import { damp } from '../core/math.ts';
 import { loadModel } from '../assets/models.ts';
+import { createScope } from '../game/events.ts';
 import { addHands, type HandPose, type ViewModelHandsConfig } from './viewModelHands.ts';
 import type { WeaponState } from './weaponState.ts';
 
@@ -59,10 +60,12 @@ export interface ViewModelGame {
 
 export interface ViewModel {
   update(dt: number): void;
+  dispose(): void;
 }
 
 interface SingleWeaponView {
   update(dt: number, visible: boolean, dip: number): void;
+  dispose(): void;
 }
 
 export function createViewModel(
@@ -100,6 +103,9 @@ export function createViewModel(
       lowered = Math.max(switchLower, reloadLower);
       const dip = cfg.lowerDistance * THREE.MathUtils.smoothstep(lowered, 0, 1);
       for (const [weapon, view] of views) view.update(dt, weapon === shown, dip);
+    },
+    dispose(): void {
+      for (const view of views.values()) view.dispose();
     },
   };
 }
@@ -157,7 +163,8 @@ function createWeaponView(
 
   let kick = 0;
   let flashLeft = 0;
-  game.events.on('shot-fired', ({ weaponId: fired }) => {
+  const scope = createScope();
+  scope.on(game.events, 'shot-fired', ({ weaponId: fired }) => {
     if (fired !== weaponId || game.weapon !== weapon) return;
     kick = cfg.kickBack;
     flashLeft = flashCfg.seconds;
@@ -170,6 +177,10 @@ function createWeaponView(
       group.position.set(cfg.offset.x, cfg.offset.y - dip, cfg.offset.z + kick);
       flash.intensity = visible && game.weapon === weapon && flashLeft > 0 ? flashCfg.intensity : 0;
       flashLeft -= dt;
+    },
+    dispose(): void {
+      scope.dispose();
+      camera.remove(group);
     },
   };
 }

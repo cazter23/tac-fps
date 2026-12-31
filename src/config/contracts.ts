@@ -26,7 +26,7 @@ export const operationsSeeds = { boardSeed: 12, intelSeed: 37 };
 
 export const grayboxOffer = {
   id: 'graybox-rescue', missionId: 'graybox-dev', client: 'Office of Overseas Relief',
-  faction: 'government', pay: { base: 500 },
+  faction: 'government', pay: { base: 500 }, pinned: true,
 } satisfies ContractOfferSeed;
 
 export const contractPool = [

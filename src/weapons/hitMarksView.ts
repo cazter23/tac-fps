@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { EventBus } from '../types/events.ts';
 import { createRng } from '../core/math.ts';
+import { createScope } from '../game/events.ts';
 
 export interface HitMarksConfig {
   seed: number;
@@ -13,6 +14,7 @@ export interface HitMarksConfig {
 
 export interface HitMarksView {
   mesh: THREE.InstancedMesh;
+  dispose(): void;
 }
 
 export function createHitMarksView(scene: THREE.Scene, events: EventBus, cfg: HitMarksConfig): HitMarksView {
@@ -38,7 +40,8 @@ export function createHitMarksView(scene: THREE.Scene, events: EventBus, cfg: Hi
   const normal = new THREE.Vector3();
   const zAxis = new THREE.Vector3(0, 0, 1);
 
-  events.on('shot-hit', (hit) => {
+  const scope = createScope();
+  scope.on(events, 'shot-hit', (hit) => {
     normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
     q.setFromUnitVectors(zAxis, normal);
     spin.setFromAxisAngle(zAxis, rng() * Math.PI * 2);
@@ -52,11 +55,19 @@ export function createHitMarksView(scene: THREE.Scene, events: EventBus, cfg: Hi
     mesh.count = Math.min(mesh.count + 1, cfg.max);
     mesh.instanceMatrix.needsUpdate = true;
   });
-  events.on('player-respawned', () => {
+  scope.on(events, 'player-respawned', () => {
     next = 0;
     mesh.count = 0;
     rng = createRng(cfg.seed);
   });
 
-  return { mesh };
+  return {
+    mesh,
+    dispose(): void {
+      scope.dispose();
+      scene.remove(mesh);
+      geometry.dispose();
+      material.dispose();
+    },
+  };
 }

@@ -15,8 +15,8 @@ test('hearing uses three-dimensional distance and includes the edge of the radiu
   ];
   const heard = hearersOf(sound, enemies);
   assert.deepEqual(heard, [
-    { enemyId: 'edge', position },
-    { enemyId: 'near', position },
+    { listenerId: 'edge', position },
+    { listenerId: 'near', position },
   ]);
   assert.notStrictEqual(heard[0].position, position);
   assert.notStrictEqual(heard[0].position, heard[1].position);

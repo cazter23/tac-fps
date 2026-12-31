@@ -1,10 +1,9 @@
 // Owns the event subscriptions and terminal state of one fixed-step attempt.
 import type { Vec3 } from '../types/common.ts';
 import type { CivilianRecord, EnemyRecord } from '../types/enemies.ts';
-import type { EventBus, PlayerDamageCause } from '../types/events.ts';
+import type { EventBus, EventName, PlayerDamageCause } from '../types/events.ts';
 import type {
   AlertLevel,
-  ConsequenceKind,
   DeathReason,
   MissionData,
   MissionOutcome,
@@ -12,6 +11,7 @@ import type {
   ObjectiveDef,
 } from '../types/mission.ts';
 import type { RunStatsSnapshot } from '../types/progression.ts';
+import { createScope } from './events.ts';
 import { createObjectives } from '../mission/objectives.ts';
 import { createPhases } from '../mission/phases.ts';
 import { createRunStats } from '../mission/runStats.ts';
@@ -96,18 +96,19 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
   let death: DeathPayload | undefined;
   let outcome: MissionOutcome | undefined;
 
-  const objectiveEvents = new Set<string>(['entity-died']);
+  const objectiveEvents = new Set<EventName>(['entity-died']);
   for (const { completeOn, failOn } of mission.objectives) {
     objectiveEvents.add(completeOn.event);
     if (failOn) objectiveEvents.add(failOn.event);
   }
-  const subscriptions: Array<() => void> = [...objectiveEvents].map(name => events.on(name, (payload: unknown) => {
+  const scope = createScope();
+  scope.onAny(events, [...objectiveEvents], (name, payload) => {
     const data = (payload ?? {}) as Record<string, unknown>;
     objectives.handleEvent(name, data);
     if (name === 'entity-died' && (data.kind === 'player' || data.kind === 'hostage')) {
       death ??= { kind: data.kind };
     }
-  }));
+  });
   // Handler radio: one-way lines from mission data telling the player what the compound is
   // doing (Suspicious, Alarm, and reinforcements a few seconds before they arrive).
   function say(line: string | undefined): void {
@@ -116,21 +117,19 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
     events.emit('handler-radio', { line });
   }
   const lines = mission.handlerRadio ?? {};
-  subscriptions.push(
-    events.on('alert-changed', ({ level }) => {
-      if (level === 'suspicious' || level === 'alarm') say(lines[level]);
-    }),
-    events.on('consequence-warning', ({ kind, target }: { kind: ConsequenceKind; target?: string }) => {
-      if (kind !== 'reinforcements') return;
-      const site = target ?? reinforcementSites[0];
-      if (!site) return;
-      const line = lines.reinforcements?.[site];
-      if (line) warned.set(site, line);
-      say(line);
-    }),
-    // What killed the player, for the result screen: no death from a source never mentioned.
-    events.on('player-died', ({ cause }) => { deathRecap = recap(cause); }),
-  );
+  scope.on(events, 'alert-changed', ({ level }) => {
+    if (level === 'suspicious' || level === 'alarm') say(lines[level]);
+  });
+  scope.on(events, 'consequence-warning', ({ kind, target }) => {
+    if (kind !== 'reinforcements') return;
+    const site = target ?? reinforcementSites[0];
+    if (!site) return;
+    const line = lines.reinforcements?.[site];
+    if (line) warned.set(site, line);
+    say(line);
+  });
+  // What killed the player, for the result screen: no death from a source never mentioned.
+  scope.on(events, 'player-died', ({ cause }) => { deathRecap = recap(cause); });
 
   function recap(cause: PlayerDamageCause): DeathRecap {
     if (cause === 'out-of-bounds') return { by: 'out-of-bounds', text: 'You fell out of the area.' };
@@ -145,7 +144,7 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
       text: 'Killed by a reinforcement.' + (warning ? ` The handler warned you: "${warning}"` : ''),
     };
   }
-  subscriptions.push(events.on('consequence-triggered', ({ kind, target }: { kind: ConsequenceKind; target?: string }) => {
+  scope.on(events, 'consequence-triggered', ({ kind, target }) => {
     switch (kind) {
       case 'reinforcements': {
         const locations = mission.reinforcementSpawns ?? {};
@@ -165,7 +164,7 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
         // TODO: Implement intel-wiped, target-flees and extraction-hot when those missions are playable.
         console.info('Mission consequence pending implementation', kind, target);
     }
-  }));
+  });
 
   objectives.activate();
   const alert = createAlertSystem(events, mission.alertRules, g.config.stealth);
@@ -184,7 +183,7 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
   }
 
   function dispose(): void {
-    for (const unsubscribe of subscriptions) unsubscribe();
+    scope.dispose();
     stats.dispose();
     alert.dispose();
   }

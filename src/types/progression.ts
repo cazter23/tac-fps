@@ -50,6 +50,7 @@ export interface ContractOffer {
   };
   intelQuality: IntelQuality;
   support: ContractSupport[];
+  pinned?: boolean;
 }
 
 export interface ContractOfferSeed extends Omit<ContractOffer, 'terms' | 'intelQuality' | 'support'> {

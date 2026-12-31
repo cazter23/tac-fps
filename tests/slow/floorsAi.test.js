@@ -88,11 +88,11 @@ test('hearing is plain 3D distance: a floor neither blocks nor shortens it', () 
     { id: 'yard', position: { x: 2, y: 0, z: 5.6 } },
   ];
   const sound = loudness => ({ position: { x: 2, y: -3.2, z: -12 }, loudness });
-  assert.deepEqual(hearersOf(sound(3.3), listeners).map(entry => entry.enemyId), ['above']);
+  assert.deepEqual(hearersOf(sound(3.3), listeners).map(entry => entry.listenerId), ['above']);
   assert.deepEqual(hearersOf(sound(3.1), listeners), []);
   // 17.6 m away on the plan is inside an 17.8 m radius; 3.2 m of height puts it outside.
-  assert.deepEqual(hearersOf(sound(17.8), listeners).map(entry => entry.enemyId), ['above']);
-  assert.deepEqual(hearersOf(sound(18), listeners).map(entry => entry.enemyId), ['above', 'yard']);
+  assert.deepEqual(hearersOf(sound(17.8), listeners).map(entry => entry.listenerId), ['above']);
+  assert.deepEqual(hearersOf(sound(18), listeners).map(entry => entry.listenerId), ['above', 'yard']);
 
   // In the game: the unsuppressed shot from the basement reaches the hall guard and the yard post,
   // and (task 006: gunshots carry beyond sight, about 60 m) the gate post as well.

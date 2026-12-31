@@ -43,18 +43,21 @@ export function generateContractBoard(
       && trust[offer.faction] >= (offer.minimumTrust ?? factionTrust.min);
   });
 
+  const pinned = eligible.filter(offer => offer.pinned);
+  const rotating = eligible.filter(offer => !offer.pinned);
+
   const selected: ContractOfferSeed[] = [];
   const priority = factionTrust.factions.filter(faction => trust[faction] >= factionTrust.high)
     .sort((a, b) => trust[b] - trust[a]);
   for (const faction of priority) {
-    const candidates = eligible.filter(offer => offer.faction === faction);
+    const candidates = rotating.filter(offer => offer.faction === faction);
     if (candidates.length === 0 || selected.length >= rules.boardSize) continue;
     const offer = takeRandom(candidates, rng);
     selected.push(offer);
-    eligible.splice(eligible.indexOf(offer), 1);
+    rotating.splice(rotating.indexOf(offer), 1);
   }
-  while (eligible.length && selected.length < rules.boardSize) {
-    selected.push(takeRandom(eligible, rng));
+  while (rotating.length && selected.length < rules.boardSize) {
+    selected.push(takeRandom(rotating, rng));
   }
-  return selected.map(offer => resolveOffer(offer, trust[offer.faction], rng));
+  return [...pinned, ...selected].map(offer => resolveOffer(offer, trust[offer.faction], rng));
 }

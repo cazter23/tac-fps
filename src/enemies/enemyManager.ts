@@ -370,12 +370,12 @@ export function createEnemyManager({
       if (hearers.length && sound.source === 'player') recordSighting(sound.position);
       return;
     }
-    for (const { enemyId, position } of hearers) {
-      const e = list.find(guard => guard.id === enemyId);
+    for (const { listenerId, position } of hearers) {
+      const e = list.find(guard => guard.id === listenerId);
       if (!e) continue;
       if (byAlly && sound.type !== 'gunshot') continue;   // an ally's door or footsteps: nothing to see
       if (hearSound(e, position) && sound.type === 'gunshot' && !e.callin) {
-        events.emit('unsuppressed-shot-reacted', { entity: enemyId, position });
+        events.emit('unsuppressed-shot-reacted', { entity: listenerId, position });
         startCallin(e, position);
       }
     }
@@ -403,7 +403,7 @@ export function createEnemyManager({
     if (e && e.takeDamage(damage)) {
       interruptCallin(e);
       ordersDirty = true;
-      events.emit('entity-died', { entity: e.id, kind: 'enemy' });
+      events.emit('entity-died', { entity: e.id, kind: 'enemy', position: { ...e.position } });
       events.emit('enemy-died', { enemy: e });
     }
   });

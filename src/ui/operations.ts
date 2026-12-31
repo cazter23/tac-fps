@@ -51,10 +51,7 @@ export function mountOperations(root: HTMLElement): void {
     missions, profile, initialLoadout: starterLoadout,
     generateBoard(state) {
       const rng = createRng(operationsSeeds.boardSeed + state.career.runs);
-      return [
-        ...generateContractBoard([grayboxOffer], missions, state, rng),
-        ...generateContractBoard(contractPool, missions, state, rng),
-      ];
+      return generateContractBoard(pool, missions, state, rng);
     },
     intelRng(contract, state, kind) {
       const slot = state.career.runs * pool.length + pool.findIndex(offer => offer.id === contract.id);

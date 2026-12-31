@@ -7,24 +7,24 @@ export interface SoundListener {
 }
 
 export interface SoundHearer {
-  enemyId: string;
+  listenerId: string;
   position: Vec3;
 }
 
 // Pure logic. The radius in the event already includes any emitter-side modifiers.
-export function hearersOf(soundEvent: Pick<SoundEvent, 'position' | 'loudness'>, enemies: SoundListener[]): SoundHearer[] {
+export function hearersOf(soundEvent: Pick<SoundEvent, 'position' | 'loudness'>, listeners: SoundListener[]): SoundHearer[] {
   const { position, loudness } = soundEvent;
   if (loudness <= 0) return [];
 
   const hearers: SoundHearer[] = [];
-  for (const enemy of enemies) {
+  for (const listener of listeners) {
     const distance = Math.hypot(
-      enemy.position.x - position.x,
-      enemy.position.y - position.y,
-      enemy.position.z - position.z,
+      listener.position.x - position.x,
+      listener.position.y - position.y,
+      listener.position.z - position.z,
     );
     if (distance <= loudness) {
-      hearers.push({ enemyId: enemy.id, position: { ...position } });
+      hearers.push({ listenerId: listener.id, position: { ...position } });
     }
   }
   return hearers;

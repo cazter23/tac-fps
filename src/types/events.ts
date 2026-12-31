@@ -46,7 +46,7 @@ export type PlayerDamageCause = 'out-of-bounds' | { enemyId?: string } | string;
 
 export interface EventMap {
   sound: SoundEvent;
-  'entity-died': { entity: string; kind: EntityKind; source?: string };
+  'entity-died': { entity: string; kind: EntityKind; source?: string; position?: Vec3 };
   'entity-reached': { entity: string; zone: string };
   'entity-captured': { entity: string }; // Planned
   'intel-extracted': { entity: string; zone: string }; // Planned
@@ -99,9 +99,14 @@ export type EventListener<K extends EventName = EventName> = (payload: EventMap[
 export interface EventBus {
   clear(): void;
   on<K extends EventName>(name: K, fn: EventListener<K>): () => void;
-  on(name: string, fn: (payload: unknown) => void): () => void;
+  onAny(names: readonly EventName[], fn: (name: EventName, payload: unknown) => void): () => void;
   off<K extends EventName>(name: K, fn: EventListener<K>): void;
-  off(name: string, fn: (payload: unknown) => void): void;
   emit<K extends EventName>(name: K, payload: EventMap[K]): void;
-  emit(name: string, payload?: unknown): void;
+}
+
+export interface EventScope {
+  add(unsubscribe: () => void): void;
+  on<K extends EventName>(bus: EventBus, name: K, fn: EventListener<K>): void;
+  onAny(bus: EventBus, names: readonly EventName[], fn: (name: EventName, payload: unknown) => void): void;
+  dispose(): void;
 }

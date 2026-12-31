@@ -11,13 +11,6 @@ export interface PlayerStats {
     nearReach: number;
     facingDegrees: number;
   };
-  doors: {
-    openSeconds: number;
-    kickSeconds: number;
-    maxAngleDegrees: number;
-    passableAngleDegrees: number;
-    segments: number;
-  };
   look: {
     sensitivity: number;
     pitchLimit: number;
