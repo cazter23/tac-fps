@@ -6,15 +6,6 @@ import type { WorldData } from '../types/world.ts';
 
 type CollisionWorld = Pick<WorldData, 'boxes'> & Partial<Pick<WorldData, 'staticBoxes' | 'dynamicBoxes'>>;
 
-function* collisionBoxes(world: CollisionWorld): IterableIterator<Box> {
-  if (world.staticBoxes && world.dynamicBoxes) {
-    yield* world.staticBoxes;
-    yield* world.dynamicBoxes;
-  } else {
-    yield* world.boxes;
-  }
-}
-
 const EPS = 1e-4;
 
 export interface BoxRayHit {
@@ -60,9 +51,14 @@ export function rayVsBox(o: Vec3, d: Vec3, b: Box, maxT = Infinity): BoxRayHit |
 // Nearest box hit along a ray. `dir` must be normalised.
 export function raycast(world: CollisionWorld, origin: Vec3, dir: Vec3, maxDist = Infinity): RayHit | null {
   let best: (BoxRayHit & { box: Box }) | null = null;
-  for (const b of collisionBoxes(world)) {
-    const hit = rayVsBox(origin, dir, b, best ? best.t : maxDist);
-    if (hit && (!best || hit.t < best.t)) best = { ...hit, box: b };
+  const split = world.staticBoxes !== undefined && world.dynamicBoxes !== undefined;
+  for (let group = 0; group < (split ? 2 : 1); group++) {
+    const list = split ? (group === 0 ? world.staticBoxes! : world.dynamicBoxes!) : world.boxes;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      const hit = rayVsBox(origin, dir, b, best ? best.t : maxDist);
+      if (hit && (!best || hit.t < best.t)) best = { ...hit, box: b };
+    }
   }
   if (!best) return null;
   return {
@@ -83,8 +79,13 @@ export function circleOverlapsBox(x: number, z: number, r: number, b: Box): bool
 // Highest box top under the circle that is at or below maxY (what you'd stand on).
 export function supportHeight(world: CollisionWorld, x: number, z: number, r: number, maxY: number): number {
   let best = -Infinity;
-  for (const b of collisionBoxes(world)) {
-    if (b.max.y <= maxY + EPS && b.max.y > best && circleOverlapsBox(x, z, r, b)) best = b.max.y;
+  const split = world.staticBoxes !== undefined && world.dynamicBoxes !== undefined;
+  for (let group = 0; group < (split ? 2 : 1); group++) {
+    const list = split ? (group === 0 ? world.staticBoxes! : world.dynamicBoxes!) : world.boxes;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      if (b.max.y <= maxY + EPS && b.max.y > best && circleOverlapsBox(x, z, r, b)) best = b.max.y;
+    }
   }
   return best;
 }
@@ -101,8 +102,13 @@ export function groundFollow(world: CollisionWorld, pos: Vec3, r: number, stepHe
 
 // Would a cylinder standing at (x, y, z) with this radius and height be free of boxes?
 export function fitsAt(world: CollisionWorld, x: number, y: number, z: number, r: number, height: number): boolean {
-  for (const b of collisionBoxes(world)) {
-    if (b.min.y < y + height - EPS && b.max.y > y + EPS && circleOverlapsBox(x, z, r, b)) return false;
+  const split = world.staticBoxes !== undefined && world.dynamicBoxes !== undefined;
+  for (let group = 0; group < (split ? 2 : 1); group++) {
+    const list = split ? (group === 0 ? world.staticBoxes! : world.dynamicBoxes!) : world.boxes;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      if (b.min.y < y + height - EPS && b.max.y > y + EPS && circleOverlapsBox(x, z, r, b)) return false;
+    }
   }
   return true;
 }
@@ -118,30 +124,35 @@ export function pushOut(
   passes = 3,
 ): boolean {
   let any = false;
+  const split = world.staticBoxes !== undefined && world.dynamicBoxes !== undefined;
   for (let pass = 0; pass < passes; pass++) {
     let moved = false;
-    for (const b of collisionBoxes(world)) {
-      if (b.max.y <= yMin + EPS || b.min.y >= yMax - EPS) continue;
-      const cx = Math.min(Math.max(pos.x, b.min.x), b.max.x);
-      const cz = Math.min(Math.max(pos.z, b.min.z), b.max.z);
-      const dx = pos.x - cx;
-      const dz = pos.z - cz;
-      const d2 = dx * dx + dz * dz;
-      if (d2 >= r * r) continue;
-      if (d2 > 1e-12) {
-        const d = Math.sqrt(d2);
-        pos.x += (dx / d) * (r - d);
-        pos.z += (dz / d) * (r - d);
-      } else {
-        // Centre is inside the footprint: leave by the nearest side.
-        const exits: [number, 'x' | 'z'][] = [
-          [b.min.x - r - pos.x, 'x'], [b.max.x + r - pos.x, 'x'],
-          [b.min.z - r - pos.z, 'z'], [b.max.z + r - pos.z, 'z'],
-        ];
-        exits.sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]));
-        pos[exits[0][1]] += exits[0][0];
+    for (let group = 0; group < (split ? 2 : 1); group++) {
+      const list = split ? (group === 0 ? world.staticBoxes! : world.dynamicBoxes!) : world.boxes;
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        if (b.max.y <= yMin + EPS || b.min.y >= yMax - EPS) continue;
+        const cx = Math.min(Math.max(pos.x, b.min.x), b.max.x);
+        const cz = Math.min(Math.max(pos.z, b.min.z), b.max.z);
+        const dx = pos.x - cx;
+        const dz = pos.z - cz;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= r * r) continue;
+        if (d2 > 1e-12) {
+          const d = Math.sqrt(d2);
+          pos.x += (dx / d) * (r - d);
+          pos.z += (dz / d) * (r - d);
+        } else {
+          // Centre is inside the footprint: leave by the nearest side.
+          const exits: [number, 'x' | 'z'][] = [
+            [b.min.x - r - pos.x, 'x'], [b.max.x + r - pos.x, 'x'],
+            [b.min.z - r - pos.z, 'z'], [b.max.z + r - pos.z, 'z'],
+          ];
+          exits.sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]));
+          pos[exits[0][1]] += exits[0][0];
+        }
+        moved = true;
       }
-      moved = true;
     }
     any ||= moved;
     if (!moved) break;

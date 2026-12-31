@@ -71,8 +71,8 @@ export function mountHudBridge({
     resultRecap.textContent = success ? '' : game.missionRunner?.deathRecap?.text ?? '';
     resultScreen.classList.toggle('success', success);
     resultScreen.style.display = 'flex';
-    if (persistResult) {
-      result = { ...scoreRun(game.missionRunner!.stats), consumablesUsed: { ...game.consumablesUsed } };
+    if (persistResult && game.missionRunner) {
+      result = { ...scoreRun(game.missionRunner.stats), consumablesUsed: { ...game.consumablesUsed } };
       saveResult();
       onDeploymentEnded();
       debriefButton.focus();

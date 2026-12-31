@@ -36,7 +36,7 @@ const EPS = 1e-4;
 const SQRT2 = Math.SQRT2;
 
 export interface CreateNavGridOptions {
-  world: Pick<WorldData, 'boxes' | 'size' | 'floors' | 'stairs'>;
+  world: Pick<WorldData, 'boxes' | 'size' | 'floors' | 'stairs'> & Partial<Pick<WorldData, 'staticBoxes' | 'dynamicBoxes'>>;
   doors?: DoorRecord[];
   radius: number;
   cell?: number;
@@ -123,15 +123,16 @@ export function createNavGrid({
     blocked = new Uint8Array(layers * N).fill(1);
     doorAt = new Int16Array(layers * N).fill(-1);
     leaf = new Uint8Array(layers * N);
+    const staticBoxes = world.staticBoxes ?? world.boxes;
     floors.forEach(({ y }, k) => {
       const base = k * N;
       const inBand = (b: Box): boolean => b.max.y > y + yMin + EPS && b.min.y < y + yMax - EPS;
       // Floor: any box whose top is within a step of this level.
-      for (const b of world.boxes) {
+      for (const b of staticBoxes) {
         if (b.kind !== 'door' && Math.abs(b.max.y - y) <= yMin + EPS) eachCellOver(b, (i) => { blocked![base + i] = 0; });
       }
       // Walls and props in the body band (underfoot and overhead boxes don't count).
-      for (const b of world.boxes) {
+      for (const b of staticBoxes) {
         if (b.kind !== 'door' && inBand(b)) eachCellNear(b, radius, (i) => { blocked![base + i] = 1; });
       }
       doors.forEach((d, j) => {
