@@ -5,10 +5,11 @@ import { createProfile } from '../src/progression/profile.ts';
 import { createNavGrid } from '../src/world/navGrid.ts';
 import { makeHeadlessGame, testMap } from './helpers/headlessGame.js';
 
-test('enemyManager.spawn rejects non-archetype keys on defs (prototype or compoundResponse)', () => {
+test('enemyManager.spawn and civilianManager.spawn reject unknown or prototype archetype keys', () => {
   const g = makeHeadlessGame({ map: testMap() });
   assert.throws(() => g.enemies.spawn({ archetype: 'compoundResponse', position: { x: 0, y: 0, z: -4 } }), /unknown enemy archetype/);
   assert.throws(() => g.enemies.spawn({ archetype: 'toString', position: { x: 0, y: 0, z: -4 } }), /unknown enemy archetype/);
+  assert.throws(() => g.civilians.spawn({ archetype: 'toString', position: { x: 0, y: 0, z: -4 } }), /unknown civilian archetype/);
   assert.equal(g.debug.spawnEnemy({ archetype: 'compoundResponse' }), null);
 });
 

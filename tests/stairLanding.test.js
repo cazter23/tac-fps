@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { feel } from '../src/config/feel.ts';
 import { mapGraph } from '../src/config/mapGraph.ts';
-import { nightingale } from '../src/config/nightingale.ts';
+import { nightingale } from '../src/config/maps/nightingale.ts';
 import { validateMap } from '../src/mapgraph/validateMap.ts';
 import { stairGeometry } from '../src/mapgraph/geometry.ts';
 import { stairwellMap } from './helpers/mapGraph.js';

@@ -117,8 +117,8 @@ test('the escort approaches a shut door, waits clear of its leaf, and crosses af
 test('a lagging escort hurries at the capped pace and emits louder footsteps', () => {
   for (const slow of [false, true]) {
     const { g, input, hostage } = setup();
-    const { audio, feel, enemies } = g.config;
-    const tuning = enemies.hostageEscort;
+    const { audio, feel, ai } = g.config;
+    const tuning = ai.hostageEscort;
     input.tap('interact');
     step(g);
     g.player.pos.z = 12;

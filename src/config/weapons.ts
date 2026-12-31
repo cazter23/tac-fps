@@ -20,6 +20,7 @@ export const weapons = {
     range: 200,              // metres
     suppressed: false,
     noise: 'gunshot',
+    audioCueId: 'rifle-shot',
     recoil: {
       pitch: 0.010,          // radians up for the first shot of a string
       ramp: 0.35,            // each further shot in the string kicks this much harder (×)
@@ -44,6 +45,7 @@ export const weapons = {
     range: 100,
     suppressed: false,
     noise: 'gunshot',
+    audioCueId: 'pistol-shot',
     recoil: {
       pitch: 0.02,
       ramp: 0.2,

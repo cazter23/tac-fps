@@ -1,9 +1,8 @@
 import { audio } from '../config/audio.ts';
 import { audioBank, audioPlayback } from '../config/audioBank.ts';
 import { settingsConfig } from '../config/settings.ts';
-import { weapons } from '../config/weapons.ts';
 import { clamp, dirFromYawPitch, lerp, rightFromYaw } from '../core/math.ts';
-import type { AudioCue, CueVariation, EventMap, EventName, Rng, Settings, SoundEvent, Vec3, WeaponDef } from '../types/index.ts';
+import type { AudioCue, CueVariation, EventMap, EventName, Rng, Settings, SoundEvent, Vec3 } from '../types/index.ts';
 
 export type { AudioCue };
 
@@ -103,10 +102,8 @@ type EventCueMap = {
 };
 
 const eventCues: EventCueMap = {
-  'shot-fired': ({ weaponId, origin }) => {
-    const weapon = Object.hasOwn(weapons, weaponId) ? (weapons as Record<string, WeaponDef>)[weaponId] : undefined;
-    const suppressed = weapon?.suppressed || weapon?.noise === 'suppressed-shot';
-    const id = suppressed ? 'suppressed-shot' : weaponId === 'pistol-basic' ? 'pistol-shot' : 'rifle-shot';
+  'shot-fired': ({ origin, noise, audioCueId }) => {
+    const id = audioCueId ?? (noise === 'suppressed-shot' ? 'suppressed-shot' : 'rifle-shot');
     return { id, position: origin };
   },
   sound: (payload) => soundCue(payload),

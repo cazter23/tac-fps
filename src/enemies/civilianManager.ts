@@ -21,15 +21,13 @@ import { createCivilian, stepCivilian } from './civilian.ts';
 import { createHostageEscort } from './hostageEscort.ts';
 import type { HostageEscortAudioConfig } from './hostageEscort.ts';
 
-export interface CivilianDefs {
-  hostageEscort: HostageEscortTuning;
-  [archetype: string]: CivilianArchetypeDef | HostageEscortTuning | unknown;
-}
+export type CivilianDefs = Record<string, CivilianArchetypeDef>;
 
 export interface CivilianManagerOptions {
   world: Pick<WorldData, 'boxes'>;
   events: EventBus;
   defs: CivilianDefs;
+  escortTuning: HostageEscortTuning;
   player: CivilianPlayerAdapter;
   allocateActorId: (archetype: string, id?: string) => string;
   nav: NavGrid;
@@ -42,6 +40,7 @@ export function createCivilianManager({
   world,
   events,
   defs,
+  escortTuning,
   player,
   allocateActorId,
   nav,
@@ -49,14 +48,14 @@ export function createCivilianManager({
   audio,
 }: CivilianManagerOptions): CivilianManager {
   const list: CivilianRecord[] = [];
-  const escort = createHostageEscort({ world, nav, doors, events, audio, tuning: defs.hostageEscort });
+  const escort = createHostageEscort({ world, nav, doors, events, audio, tuning: escortTuning });
   const raycast = (origin: Vec3, dir: Vec3, maxDist: number) => raycastWorld(world, origin, dir, maxDist);
 
   const manager: CivilianManager = {
     list,
 
     spawn({ archetype = 'civilian', position, yaw = 0, id, behavior, role }: CivilianSpawnParams): CivilianRecord {
-      const def = defs[archetype] as CivilianArchetypeDef | undefined;
+      const def = Object.hasOwn(defs, archetype) ? defs[archetype] : undefined;
       if (!def) throw new Error(`unknown civilian archetype: ${archetype}`);
       const c = createCivilian({ id: allocateActorId(archetype, id), def, position, yaw, behavior, role });
       list.push(c);

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { config } from '../src/config/index.ts';
-import { nightingale } from '../src/config/nightingale.ts';
+import { nightingale } from '../src/config/maps/nightingale.ts';
 import { deriveWalkableOutline } from '../src/mapgraph/derive.ts';
 import { fitsAt, groundFollow, pushOut } from '../src/world/collision.ts';
 import { makeHeadlessGame, testMap } from './helpers/headlessGame.js';

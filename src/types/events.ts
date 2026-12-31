@@ -38,6 +38,23 @@ export interface SoundEvent {
 export type EntityKind = 'enemy' | 'civilian' | 'hostage' | 'player';
 export type BarkIntensity = 'mutter' | 'question' | 'shout';
 
+export interface ShotFiredPayload {
+  weaponId: string;
+  origin: Vec3;
+  dir: Vec3;
+  ammo: number;
+  noise?: 'gunshot' | 'suppressed-shot';
+  audioCueId?: string;
+}
+
+export interface ShotResolvedPayload {
+  weaponId: string;
+  origin: Vec3;
+  dir: Vec3;
+  hit: ShotCastHit | null;
+  noise?: 'gunshot' | 'suppressed-shot';
+}
+
 export type ShotHitPayload =
   | { weaponId: string; point: Vec3; normal: Vec3; distance: number; kind: BoxKind }
   | { enemyId: string; point: Vec3; normal: Vec3; distance: number; kind: BoxKind };
@@ -50,8 +67,8 @@ export interface EventMap {
   'entity-reached': { entity: string; zone: string };
   'entity-captured': { entity: string }; // Planned
   'intel-extracted': { entity: string; zone: string }; // Planned
-  'shot-fired': { weaponId: string; origin: Vec3; dir: Vec3; ammo: number };
-  'shot-resolved': { weaponId: string; origin: Vec3; dir: Vec3; hit: ShotCastHit | null };
+  'shot-fired': ShotFiredPayload;
+  'shot-resolved': ShotResolvedPayload;
   'shot-hit': ShotHitPayload;
   'dry-fire': { weaponId: string };
   'reload-start': { weaponId: string; seconds: number };

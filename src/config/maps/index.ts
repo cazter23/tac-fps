@@ -1,6 +1,6 @@
 import type { MapData, MapGraph, MissionData } from '../../types/index.ts';
 import { graybox } from './graybox.ts';
-import { nightingale } from '../nightingale.ts';
+import { nightingale } from './nightingale.ts';
 
 // Map registry: id -> MapData | MapGraph (src/types/world.ts). A Mission names its map by mapId.
 // Two shapes live here: the legacy Map (graybox) and MapGraph (room graphs). world/blocks.js

@@ -168,16 +168,33 @@ export function createGame({
   // One guard-sized grid for guards and the escorted hostage.
   const nav = createNavGrid({ world, doors: doors.list, radius: config.enemies.guard.body.radius + config.nav.clearance, cell: config.nav.cell, doorPenalty: config.nav.doorPenalty });
   const civilians = createCivilianManager({
-    world, events, defs: config.enemies, player: playerTarget, allocateActorId, nav, doors, audio: config.audio,
+    world,
+    events,
+    defs: config.civilians,
+    escortTuning: config.ai.hostageEscort,
+    player: playerTarget,
+    allocateActorId,
+    nav,
+    doors,
+    audio: config.audio,
   });
   const enemies = createEnemyManager({
-    world, events, rng, defs: config.enemies, player: playerTarget, civilians, allocateActorId, mission, nav, doors,
+    world,
+    events,
+    rng,
+    defs: config.enemies,
+    response: config.ai.compoundResponse,
+    player: playerTarget,
+    civilians,
+    allocateActorId,
+    mission,
+    nav,
+    doors,
   });
   const nextActorIds = new Map<string, number>();
   createWeaponNoise({
     events,
     audio: config.audio,
-    weapons: config.weapons,
     listener: () => ({ x: player.pos.x, y: player.pos.y + 1, z: player.pos.z }),
   });
   const footsteps = createFootsteps({ events, audio: config.audio });
@@ -279,10 +296,8 @@ export function createGame({
       // An enemy on the ground ahead of you, in plain view (nearer if something is in the way).
       // facing 'away' = back turned, unaware; 'player' = looking right at you.
       spawnEnemy({ archetype = 'guard', distance = 8, facing = 'away' }: SpawnEnemyOptions = {}): EnemyRecord | null {
-        const entry = Object.hasOwn(config.enemies, archetype)
-          ? (config.enemies as Record<string, { body?: { radius: number; height: number; eye: number } }>)[archetype]
-          : undefined;
-        const body = entry?.body;
+        const enemyDefs: Record<string, typeof config.enemies[keyof typeof config.enemies]> = config.enemies;
+        const body = Object.hasOwn(enemyDefs, archetype) ? enemyDefs[archetype].body : undefined;
         if (!body) return null;
         const f = forwardFromYaw(player.yaw);
         for (let d = distance; d >= 2; d -= 0.5) {

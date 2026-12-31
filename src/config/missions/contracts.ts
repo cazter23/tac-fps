@@ -9,7 +9,7 @@ import type {
 import rescue from './rescue-01.ts';
 import intel from './intel-01.ts';
 import hvt from './hvt-01.ts';
-import { nightingale } from '../nightingale.ts';
+import { nightingale } from '../maps/nightingale.ts';
 
 type PreviewOptions = Omit<Partial<MissionData>, 'briefingText' | 'intel'> & {
   guards: number;

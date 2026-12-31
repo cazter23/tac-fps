@@ -37,16 +37,14 @@ import { hearSound, setCompoundOrder, stepEnemy } from './ai/stateMachine.ts';
 import type { EnemyActions } from './ai/stateMachine.ts';
 import { applyAimError, dirBetween } from './ai/aim.ts';
 
-export interface EnemyDefs {
-  compoundResponse: CompoundResponseTuning;
-  [archetype: string]: GuardArchetypeDef | CompoundResponseTuning | unknown;
-}
+export type EnemyDefs = Record<string, GuardArchetypeDef>;
 
 export interface EnemyManagerOptions {
   world: Pick<WorldData, 'boxes'>;
   events: EventBus;
   rng: Rng;
   defs: EnemyDefs;
+  response: CompoundResponseTuning;
   player: EnemyPlayerAdapter;
   civilians: Pick<CivilianManager, 'list' | 'damage'>;
   allocateActorId: (archetype: string, id?: string) => string;
@@ -65,6 +63,7 @@ export function createEnemyManager({
   events,
   rng,
   defs,
+  response,
   player,
   civilians,
   allocateActorId,
@@ -73,7 +72,7 @@ export function createEnemyManager({
   doors = null,
 }: EnemyManagerOptions): EnemyManager {
   const list: EnemyRecord[] = [];
-  const tuning = defs.compoundResponse;
+  const tuning = response;
   let alertLevel: AlertLevel = 'unaware';
   let elapsed = 0;
   let lastKnownPlayer: LastKnownPlayer | undefined;        // { position, expires } shared by the compound at Alarm
@@ -289,9 +288,7 @@ export function createEnemyManager({
 
     // `reinforcement`: brought in by an Alarm consequence (they hunt; the recap names them).
     spawn({ archetype = 'guard', position, yaw = 0, id, patrolRoute = null }: EnemySpawnParams, { reinforcement = false }: EnemySpawnOptions = {}): EnemyRecord {
-      const candidate = Object.hasOwn(defs, archetype) ? defs[archetype] : undefined;
-      const def = candidate && typeof candidate === 'object' && 'body' in candidate
-        ? (candidate as GuardArchetypeDef) : undefined;
+      const def = Object.hasOwn(defs, archetype) ? defs[archetype] : undefined;
       if (!def) throw new Error(`unknown enemy archetype: ${archetype}`);
       const e = createEnemy({ id: allocateActorId(archetype, id), def, position, yaw, patrolRoute });
       e.reinforcement = reinforcement;

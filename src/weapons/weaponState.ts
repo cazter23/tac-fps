@@ -139,16 +139,18 @@ export function createWeapon({
     w.shotsFired += 1;
     w.cooldown += interval;
     const { origin, dir } = aim();
-    events.emit('shot-fired', { weaponId: def.id, origin, dir, ammo: w.ammo });
+    const noise: 'gunshot' | 'suppressed-shot' = def.suppressed ? 'suppressed-shot' : def.noise;
+    const audioCueId = noise === 'suppressed-shot' ? 'suppressed-shot' : def.audioCueId;
+    events.emit('shot-fired', { weaponId: def.id, origin, dir, ammo: w.ammo, noise, audioCueId });
     const hit = castShot(world, origin, dir, def.range, targets());
     if (hit && isActorHit(hit)) {
       events.emit('actor-hit', { weaponId: def.id, actorId: hit.actorId, damage: def.damage, point: hit.point, distance: hit.distance });
     } else if (hit) {
       events.emit('shot-hit', { weaponId: def.id, ...hit });
     }
-    // After the damage: the noise (weapons/noise.js) and the guards' reactions come from this, so
+    // After the damage: the noise (weapons/noise.ts) and the guards' reactions come from this, so
     // a guard the shot just killed can't hear it.
-    events.emit('shot-resolved', { weaponId: def.id, origin, dir, hit });
+    events.emit('shot-resolved', { weaponId: def.id, origin, dir, hit, noise });
     const climb = recoil.kick(def.recoil);
     applyAim(climb.pitch, climb.yaw);
   }

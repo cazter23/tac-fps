@@ -113,6 +113,7 @@ export interface WeaponDef {
   range: number;
   suppressed: boolean;
   noise: 'gunshot' | 'suppressed-shot';
+  audioCueId: string;
   recoil: RecoilDef;
 }
 

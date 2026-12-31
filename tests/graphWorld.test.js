@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { config } from '../src/config/index.ts';
 import { graybox } from '../src/config/maps/graybox.ts';
-import { nightingale } from '../src/config/nightingale.ts';
+import { nightingale } from '../src/config/maps/nightingale.ts';
 import { deriveWalkableOutline, deriveWalls } from '../src/mapgraph/derive.ts';
 import { loadMission } from '../src/mission/loadMission.ts';
 import { buildWorld } from '../src/world/blocks.ts';

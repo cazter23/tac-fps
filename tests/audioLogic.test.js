@@ -72,10 +72,11 @@ test('the creak gets higher and shorter as opening speed increases', () => {
 });
 
 test('player shots play once, and enemy shots and reloads use their hearing event', () => {
-  assert.deepEqual(cueForEvent('shot-fired', { weaponId: 'pistol-basic', origin: position }), {
+  assert.deepEqual(cueForEvent('shot-fired', { weaponId: 'pistol-basic', origin: position, audioCueId: 'pistol-shot', noise: 'gunshot' }), {
     id: 'pistol-shot', position,
   });
-  assert.equal(cueForEvent('shot-fired', { weaponId: 'rifle-basic', origin: position }).id, 'rifle-shot');
+  assert.equal(cueForEvent('shot-fired', { weaponId: 'rifle-basic', origin: position, audioCueId: 'rifle-shot', noise: 'gunshot' }).id, 'rifle-shot');
+  assert.equal(cueForEvent('shot-fired', { weaponId: 'custom-smg', origin: position, noise: 'suppressed-shot' }).id, 'suppressed-shot');
   for (const type of ['gunshot', 'suppressed-shot']) {
     assert.equal(cueForEvent('sound', { type, source: 'player', position }), undefined);
   }

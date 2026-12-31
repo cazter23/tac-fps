@@ -11,7 +11,7 @@ import { grayboxOffer } from '../../src/config/contracts.ts';
 import { starterLoadout } from '../../src/config/loadout.ts';
 import { createScriptedInput, makeHeadlessGame, step } from '../helpers/headlessGame.js';
 
-const response = config.enemies.compoundResponse;
+const response = config.ai.compoundResponse;
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
 // The furthest a spread-out spot can be from its centre (outermost ring, a crowd of `count`).
 const spreadReach = (count) => Math.max(response.searchSpacing, count * response.searchSpacing / (2 * Math.PI))

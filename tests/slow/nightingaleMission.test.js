@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { config } from '../../src/config/index.ts';
 import { deploymentBlock, maps } from '../../src/config/maps/index.ts';
-import { nightingale } from '../../src/config/nightingale.ts';
+import { nightingale } from '../../src/config/maps/nightingale.ts';
 import { selectAmbience } from '../../src/audio/ambience.ts';
 import { missionPlan } from '../../src/mapgraph/missionPlan.ts';
 import { planColors } from '../../src/mapgraph/renderPlanSvg.ts';
@@ -189,7 +189,7 @@ test('the briefing gets a floor plan per floor for a room-graph map, and none fo
 });
 
 // Task 006 on 004's multi-floor map: the Alarm response must work across floors.
-const response = config.enemies.compoundResponse;
+const response = config.ai.compoundResponse;
 const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 function raiseAlarm(g, position) {
   g.events.emit('callin-started', { entity: 'gate-guard' });

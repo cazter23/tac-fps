@@ -5,7 +5,7 @@ import type {
   MapGraphAnchor,
   MapGraphConnection,
   MapGraphRoom,
-} from '../types/index.ts';
+} from '../../types/index.ts';
 
 type Bounds = [number, number, number, number];
 type RoomOptions = { floor?: number; tags?: string[]; ceilingHeight?: number };

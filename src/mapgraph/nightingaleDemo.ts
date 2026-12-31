@@ -1,4 +1,4 @@
-import { nightingale } from '../config/nightingale.ts';
+import { nightingale } from '../config/maps/nightingale.ts';
 import { derivePlan } from './derive.ts';
 import { planColors, renderPlanSvg } from './renderPlanSvg.ts';
 import { validateMap } from './validateMap.ts';

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { config } from '../../src/config/index.ts';
-import { nightingale } from '../../src/config/nightingale.ts';
+import { nightingale } from '../../src/config/maps/nightingale.ts';
 import { loadMission } from '../../src/mission/loadMission.ts';
 import { hearersOf } from '../../src/sound/soundModel.ts';
 import { createScriptedInput, makeHeadlessGame, run, step } from '../helpers/headlessGame.js';
@@ -265,7 +265,7 @@ for (const [name, route] of Object.entries(routes)) {
     assert.equal(hostage.alive, true);
     assert.equal(hostage.position.y, 0, 'the hostage made it up');
     const gap = Math.hypot(hostage.position.x - g.player.pos.x, hostage.position.z - g.player.pos.z);
-    assert.ok(gap <= config.enemies.hostageEscort.followDistance + 0.3, `ended ${gap.toFixed(2)} m behind`);
+    assert.ok(gap <= config.ai.hostageEscort.followDistance + 0.3, `ended ${gap.toFixed(2)} m behind`);
     const yard = nightingale.rooms.find(room => room.id === route.yard).footprint;
     assert.ok(hostage.position.x >= yard.minX && hostage.position.x <= yard.maxX
       && hostage.position.z >= yard.minZ && hostage.position.z <= yard.maxZ, 'the hostage is out in the yard');

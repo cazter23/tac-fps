@@ -272,7 +272,7 @@ const blind = () => {
   cfg.enemies.guard.vision.range = 0;   // hearing only
   return cfg;
 };
-const response = config.enemies.compoundResponse;
+const response = config.ai.compoundResponse;
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
 
 test('nobody goes deaf: a guard on a Suspicious search order still hears, checks it, then takes the order up again', () => {

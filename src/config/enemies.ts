@@ -1,135 +1,11 @@
-import type { SoundType } from '../types/index.ts';
+import type { CivilianArchetypeDef, GuardArchetypeDef } from '../types/index.ts';
 
-interface CompoundResponse {
-  suspiciousRadius: number;
-  alarmResponders: number;
-  lastKnownSeconds: number;
-  searchSpacing: number;
-  spreadSamples: number;
-  spreadRings: number;
-  retargetDistance: number;
-  reassignSeconds: number;
-}
-
-interface GuardNav {
-  investigateSnap: number;
-  patrolSnap: number;
-  waypointRadius: number;
-  goalShift: number;
-  levelTolerance: number;
-  minProgressFraction: number;
-  stuckSeconds: number;
-  maxRepaths: number;
-  doorPauseSeconds: number;
-  doorLookahead: number;
-  doorProbeRadius: number;
-  doorNearRadius: number;
-}
-
-interface GuardDef {
-  id: string;
-  health: number;
-  body: {
-    radius: number;
-    height: number;
-    eye: number;
-    stepHeight: number;
-  };
-  vision: {
-    fovDegrees: number;
-    range: number;
-  };
-  reactionSeconds: number;
-  forgetSeconds: number;
-  loseSightSeconds: number;
-  turnRate: number;
-  compoundAlert: {
-    suspiciousSpeedScale: number;
-    alarmSpeedScale: number;
-  };
-  moveSpeed: number;
-  fire: {
-    rpm: number;
-    damage: number;
-    aimError: number;
-    range: number;
-    facingTolerance: number;
-  };
-  nav: GuardNav;
-  patrol: {
-    speed: number;
-    waitSeconds: number;
-    arriveRadius: number;
-    turnFirstRadians: number;
-    stuckSeconds: number;
-  };
-  hearing: {
-    impactReactionRadius: number;
-    callinSeconds: number;
-    alertFacingTolerance: number;
-    alertSeconds: number;
-    arriveRadius: number;
-    investigateTimeoutSeconds: number;
-    lookSeconds: number;
-    lookSweeps: number;
-    lookSweep: number;
-  };
-}
-
-interface HostageEscortDef {
-  paceSampleMinFraction: number;
-  catchUpMargin: number;
-  catchUpPaceScale: number;
-  catchUpWalkCap: number;
-  followDistance: number;
-  stepHeight: number;
-  doorwayClearance: number;
-  doorwayFollowDistance: number;
-  doorApproachFraction: number;
-  repathSeconds: number;
-  navSnap: number;
-  waypointRadius: number;
-}
-
-interface CivilianDef {
-  id: string;
-  health: number;
-  body: {
-    radius: number;
-    height: number;
-    eye: number;
-  };
-  cowerHeight: number;
-  vision: {
-    fovDegrees: number;
-    range: number;
-  };
-  scaredBy: SoundType[];
-}
-
-interface EnemiesConfig {
-  compoundResponse: CompoundResponse;
-  guard: GuardDef;
-  hostageEscort: HostageEscortDef;
-  civilian: CivilianDef;
-}
-
-// Enemy archetypes, keyed by id: body, vision cone, reaction time, accuracy, movement,
+// Guard archetypes, keyed by id: body, vision cone, reaction time, accuracy, movement,
 // hearing response. Units: metres, seconds, radians (degrees only where the name says so).
-// Mutual lethality: `fire.damage` against the player's health (config/feel.js → health),
+// Mutual lethality: `fire.damage` against the player's health (config/feel.ts → health),
 // and weapon damage against `health` here, decide how many hits each side survives.
+// Shared compound response and hostage escort tuning live in config/ai.ts.
 export const enemies = {
-  // How the compound responds to Suspicious and Alarm (enemies/enemyManager.js).
-  compoundResponse: {
-    suspiciousRadius: 15,   // metres (3D) from the cause: guards this close search there, the rest stay put
-    alarmResponders: 2,     // at Alarm, this many guards nearest the last-known position hunt; the rest hold the objective
-    lastKnownSeconds: 12,   // the shared last-known position goes cold this long after the last sighting or heard shot
-    searchSpacing: 1.8,     // metres between guards sent to the same point
-    spreadSamples: 12,      // spots tried per ring around that point
-    spreadRings: 2,         // rings tried, `searchSpacing` further out each
-    retargetDistance: 0.75, // a new spot this close to the current one keeps the current order
-    reassignSeconds: 0.5,   // Alarm roles are re-evaluated at most this often
-  },
   guard: {
     id: 'guard',
     health: 100,               // rifle (100) kills in one hit, pistol (60) in two
@@ -180,7 +56,7 @@ export const enemies = {
     },
     hearing: {
       impactReactionRadius: 3, // a player round landing this close to a guard's eye turns him toward the shooter
-      callinSeconds: 1.5,     // a guard who hears an unsuppressed shot reports it after this long (Alarm) unless dropped first
+      callinSeconds: 1.5,      // a guard who hears an unsuppressed shot reports it after this long (Alarm) unless dropped first
       alertFacingTolerance: 0.15, // radians from the sound before investigating
       alertSeconds: 0.4,       // pause facing the sound before moving off to investigate
       arriveRadius: 0.8,       // close enough to the sound's origin
@@ -190,23 +66,10 @@ export const enemies = {
       lookSweep: 0.9,          // radians each side of the arrival facing
     },
   },
+} satisfies Record<string, GuardArchetypeDef>;
 
-  hostageEscort: {
-    paceSampleMinFraction: 0.8, // a player step slower than this share of his stance's speed (clipped on a wall) isn't remembered as his pace
-    catchUpMargin: 1.5,
-    catchUpPaceScale: 1.75,
-    catchUpWalkCap: 1.35,
-    followDistance: 1.4,        // standoff on open ground
-    stepHeight: 0.3,            // steps this high are walked up and down (stairs); matches the guard and the player
-    doorwayClearance: 0.55,     // move closer while clearing a door's swing area
-    doorwayFollowDistance: 0.75,
-    doorApproachFraction: 0.25, // a shut door only holds the escort back when this share of its step is toward the door
-    repathSeconds: 0.25,
-    navSnap: 0.35,
-    waypointRadius: 0.1,
-  },
-
-  // Civilians (enemies/civilian.js): unarmed, cower when it gets loud or they see you close up.
+// Civilian archetypes (enemies/civilian.ts): unarmed, cower when it gets loud or they see you close up.
+export const civilians = {
   civilian: {
     id: 'civilian',
     health: 30,                // any bullet kills (pistol 60, rifle 100)
@@ -222,4 +85,4 @@ export const enemies = {
     },
     scaredBy: ['gunshot', 'suppressed-shot', 'door-kick'],   // SoundEvent types that send it to the floor (within their radius)
   },
-} satisfies EnemiesConfig;
+} satisfies Record<string, CivilianArchetypeDef>;

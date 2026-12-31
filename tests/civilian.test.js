@@ -26,7 +26,7 @@ test('a civilian starts calm and standing, and is a hittable actor', () => {
   const { g, cfg } = setup();
   const c = spawn(g, 0, -10);
   assert.equal(c.state, 'calm');
-  assert.equal(c.height, cfg.enemies.civilian.body.height);
+  assert.equal(c.height, cfg.civilians.civilian.body.height);
   assert.ok(g.civilians.hitTargets().includes(c));
   run(g, 3);
   assert.equal(c.state, 'calm', 'nothing happening: stays calm');
@@ -47,7 +47,7 @@ test('a gunshot or a kicked door within earshot sends it down, facing away; quie
   assert.equal(far.state, 'calm');
   assert.equal(log.scared[0].cause, 'gunshot');
   assert.ok(Math.abs(angleDiff(a.yaw, yawTo({ x: 0, z: 0 }, a.position))) < 1e-9, 'back turned to the shot');
-  assert.equal(a.height, cfg.enemies.civilian.cowerHeight);
+  assert.equal(a.height, cfg.civilians.civilian.cowerHeight);
 
   const k = setup();
   const c = spawn(k.g, 0, -20);
@@ -107,7 +107,7 @@ test('cowering shortens the hit cylinder: a shot at standing height sails over, 
   assert.ok(c.height < 1.4);
   assert.equal(shoot(1.4)?.kind === 'actor', false, 'cowering: 1.4 m is over its head');
   assert.equal(shoot(0.6)?.kind, 'actor', 'still hit lower down');
-  assert.equal(c.height, cfg.enemies.civilian.cowerHeight);
+  assert.equal(c.height, cfg.civilians.civilian.cowerHeight);
 });
 
 test('a player bullet kills it, announces it, and the corpse is no longer a target', () => {
@@ -127,7 +127,7 @@ test('a player bullet kills it, announces it, and the corpse is no longer a targ
 });
 
 test('a hit that does not kill (tweaked health) still frightens it', () => {
-  const { g, input, log } = setup({ tweak: (c) => { c.enemies.civilian.health = 1000; } });
+  const { g, input, log } = setup({ tweak: (c) => { c.civilians.civilian.health = 1000; } });
   const c = spawn(g, 0, -8);
   g.player.pitch = Math.atan2(1.0 - 1.65, 8);
   input.tap('fire');
@@ -145,7 +145,7 @@ test('guards never shoot it: their bullets only ever go for the player', () => {
   g.enemies.spawn({ archetype: 'guard', position: { x: 0, z: -12 }, yaw: Math.PI });
   run(g, 3);
   assert.equal(c.alive, true);
-  assert.equal(c.health, config.enemies.civilian.health);
+  assert.equal(c.health, config.civilians.civilian.health);
   assert.equal(c.state, 'cower', 'but the gunfire did frighten it');
 });
 
