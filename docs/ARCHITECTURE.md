@@ -20,8 +20,8 @@ shapes that cross module boundaries.
 
 `src/game/createGame.ts` wires and ticks the simulation. Logic lives in the systems it
 assembles, including the player controller, weapons, AI, collision, sound and objectives.
-Those systems run in Node without Three.js or the DOM. `src/main.ts` is the browser entry
-point and wires the renderer, input, HUD and loop. View, audio and UI modules handle
+Those systems run in Node without Three.js or the DOM. `src/main.ts` is the thin browser entry point that boots `src/browser/missionSession.ts`,
+which wires the renderer, input, HUD, pause menu and loop. View, audio and UI modules handle
 their own browser-facing work.
 
 This split is what makes the project testable **and** what lets two agents work in
@@ -54,17 +54,21 @@ hard way; here it's the starting point.)
 ```
 index.html, package.json, tsconfig.json, vite.config.js, .gitignore, .claude/launch.json (dev preview)
 src/
-  main.ts        BROWSER SIDE ONLY: renderer, scene, camera, input, HUD, audio,
-                 pointer lock, the loop, a window.__game test hook. No gameplay logic.
+  main.ts        thin browser entry point: resolves mission/deployment and mounts missionSession
+  browser/       BROWSER SIDE ONLY: sceneRuntime.ts (renderer/scene/views/disposal),
+                 missionSession.ts (loop, input, audio, debug keys, window.__game),
+                 hudBridge.ts (live HUD/result/debug readout), pauseMenu.ts (pointer lock,
+                 overlay, pause settings), missionShell.css. No gameplay logic.
   types/         canonical shared TypeScript interfaces and event map (index.ts re-exports all)
   game/          simulation wiring and update order, DOM-free and headless-testable:
                    createGame.ts    — builds + ticks every system, in order (g.systems)
-                   events.ts        — the event bus (EVENTS lists every event)
+                   events.ts        — typed event bus (`EVENTS`, `createScope()`)
                    missionRunner.ts — wires objectives, alert, run stats, extraction and terminal outcome
   config/        EVERY tunable number. index.ts re-exports all as `config`:
                    game.ts (tick rate, start map, seed), render.ts (fov, lights, colours,
-                   view model, hit marks), feel.ts (look/move/body/lean/vault), controls.ts,
-                   weapons.ts, enemies.ts, audio.ts (loudness), progression.ts, missions/,
+                   view model, hit marks), feel.ts (look/move/body/lean/vault/doors), controls.ts,
+                   weapons.ts, ai.ts (compoundResponse, hostageEscort), enemies.ts (guard and
+                   civilian archetypes), audio.ts (loudness), progression.ts, missions/,
                    maps/ (Map data, e.g. graybox.ts, and MapGraphs such as nightingale.ts),
                    worldBuild.ts (MapGraph → boxes tuning), assets.ts (which model/sound
                    file each thing uses + how it's fitted; see docs/ASSETS.md)
@@ -73,14 +77,15 @@ src/
   player/        controller.ts (movement/lean/crouch/vault/stances + camera pose), stats.ts, health.ts, footsteps.ts
   weapons/       weaponState.ts (ammo/cadence/reload, fires), hitscan.ts, recoil.ts, noise.ts,
                  hitMarksView.ts + viewModel.ts + viewModelHands.ts (browser side)
-  enemies/       enemy.ts, enemyManager.ts, civilian.ts, civilianManager.ts (+ *View.ts), ai/perception.ts, ai/stateMachine.ts
-                   hostageEscort.ts handles recruitment, following across floors and stairs, and escort footsteps
+  enemies/       enemy.ts, enemyManager.ts, civilian.ts, civilianManager.ts (+ *View.ts),
+                 ai/perception.ts, ai/stateMachine.ts, ai/compoundDirector.ts, ai/locomotion.ts,
+                 hostageEscort.ts (recruitment, following across floors and stairs, escort footsteps)
   world/         blocks.ts (Map data → boxes; picks the builder by shape), graphWorld.ts (MapGraph →
-                 boxes: slabs, stairs, railings, walls, roofs, doors), collision.ts (rays, cylinder
-                 vs boxes), door.ts, navGrid.ts, worldView.ts + doorView.ts (browser side)
+                 staticBoxes + topology + doors), collision.ts (rays, cylinder vs boxes),
+                 door.ts (updates dynamicBoxes), navGrid.ts, worldView.ts + doorView.ts (browser side)
   recon/         tagging.ts (mission-scoped spotted and identified tags)
   mapgraph/      validateMap.ts, geometry.ts, derive.ts, corridors.ts, floor-plan renderer and preview
-  sound/         soundModel.ts — PURE LOGIC: hearersOf(soundEvent, enemies) (no audio)
+  sound/         soundModel.ts — PURE LOGIC: hearersOf(soundEvent, listeners) (no audio)
   audio/         audioPlayer.ts, synthesized effects, positional and operations-room ambience
   mission/       loadMission.ts, validateMission.ts, deployment.ts, objectives.ts, phases.ts, runStats.ts
   stealth/       alert.ts — compound alert state and timed mission consequences

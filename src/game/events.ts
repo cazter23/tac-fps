@@ -83,11 +83,11 @@ export function createEventBus(beforeNotify: EventHandlers = {}): EventBus {
       listeners.get(name)?.delete(fn as (payload: unknown) => void);
     },
     emit<K extends EventName>(name: K, payload: EventMap[K]): void {
-      const set = listeners.get(name);
-      const snapshot = set && [...set];
       // Game-owned state changes settle before any observers see the event.
       beforeNotify[name]?.(payload);
-      if (snapshot) for (const fn of snapshot) fn(payload);
+      const set = listeners.get(name);
+      if (!set) return;
+      for (const fn of [...set]) fn(payload);
     },
   };
 }

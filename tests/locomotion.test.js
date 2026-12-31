@@ -69,3 +69,15 @@ test('a door swing blocks a step toward it and allows a parallel step or one on 
   body.position.y = 3;
   assert.equal(doorBlocksStep(doors, body, point(-0.375, 3), 0.125, fraction), false);
 });
+
+test('walkTo does not produce NaN when a waypoint is directly above on another level', () => {
+  const guard = createEnemy({ id: 'guard', def: config.enemies.guard, position: point(0, 0, 0), yaw: 0 });
+  const actions = {
+    path: () => [point(0, 3, 0)],
+    sameLevel: (_e, p) => p.y === 0,
+    openDoor: () => {},
+    move: () => { throw new Error('should not move when horizontal distance is zero'); },
+  };
+  assert.equal(walkTo(guard, point(0, 3, 0), { speed: 2, snap: 0, arrive: 0.1 }, actions, 0.1), 'moving');
+  assert.ok(Number.isFinite(guard.position.x) && Number.isFinite(guard.position.z));
+});

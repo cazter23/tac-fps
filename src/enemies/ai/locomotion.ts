@@ -1,6 +1,6 @@
 // Ground movement and door-aware route following for guards and escorted civilians.
-import type { DoorRecord, DoorSystem, EnemyRecord, NavGrid, NavWaypoint, Vec3, WorldData, XZ } from '../../types/index.ts';
-import { circleOverlapsBox, groundFollow, pushOut } from '../../world/collision.ts';
+import type { DoorRecord, DoorSystem, EnemyRecord, NavGrid, NavWaypoint, Vec3, XZ } from '../../types/index.ts';
+import { circleOverlapsBox, groundFollow, pushOut, type CollisionWorld } from '../../world/collision.ts';
 import { angleDiff, yawTo } from './perception.ts';
 
 interface GroundBody {
@@ -57,7 +57,7 @@ export function doorBlocksStep(
 }
 
 export function moveOnGround(
-  world: Pick<WorldData, 'boxes'>, body: GroundBody, dx: number, dz: number, stepHeight: number,
+  world: CollisionWorld, body: GroundBody, dx: number, dz: number, stepHeight: number,
 ): number {
   const { position, radius, height } = body;
   const { x, z } = position;
@@ -77,7 +77,7 @@ export interface GuardLocomotion {
 }
 
 export function createGuardLocomotion(
-  world: Pick<WorldData, 'boxes'>, nav: NavGrid | null, doors: DoorSystem | null,
+  world: CollisionWorld, nav: NavGrid | null, doors: DoorSystem | null,
 ): GuardLocomotion {
   return {
     // A route (waypoints) from where the enemy stands to `goal`, or null if there is none.
@@ -146,6 +146,7 @@ export function walkTo(
   const dx = wp.x - e.position.x;
   const dz = wp.z - e.position.z;
   const dist = Math.hypot(dx, dz);
+  if (dist <= 1e-6) return 'moving';
   // A shut door in the way: stop, wait a beat, open it, and go on once it has swung clear.
   const door = actions.doorAhead?.(e, dx / dist, dz / dist, wp);
   if (door) {

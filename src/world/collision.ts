@@ -4,7 +4,7 @@
 import type { Box, RayHit, Vec3 } from '../types/common.ts';
 import type { WorldData } from '../types/world.ts';
 
-type CollisionWorld = Pick<WorldData, 'boxes'> & Partial<Pick<WorldData, 'staticBoxes' | 'dynamicBoxes'>>;
+export type CollisionWorld = Pick<WorldData, 'boxes'> & Partial<Pick<WorldData, 'staticBoxes' | 'dynamicBoxes'>>;
 
 const EPS = 1e-4;
 
