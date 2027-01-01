@@ -3,7 +3,8 @@
 // Body colour shows the AI state while we tune: grey idle/patrol, amber alert/investigating,
 // white-hot while it is spotting you, red engaged. Corpses lie down and stay.
 import * as THREE from 'three';
-import type { EnemyManager, EnemyRecord, EnemyState, EventBus } from '../types/index.ts';
+import type { EnemyFigureRenderConfig } from '../config/render.ts';
+import type { EnemyManager, EnemyRecord, EventBus } from '../types/index.ts';
 import { createScope } from '../game/events.ts';
 
 type Triple = [number, number, number];
@@ -24,6 +25,7 @@ export interface EnemyViewGame {
   config: {
     render: {
       guardRifle: GuardRifleRenderConfig;
+      enemyFigure: EnemyFigureRenderConfig;
     };
   };
 }
@@ -43,40 +45,27 @@ interface TracerEntry {
   left: number;
 }
 
-const STATE_COLOURS: Record<EnemyState, number> = {
-  idle: 0x58606a,
-  patrol: 0x66707a,
-  alert: 0xd6a02a,
-  investigate: 0xd6a02a,
-  search: 0xb08a3a,
-  return: 0x66707a,
-  engage: 0xc8372d,
-  dead: 0x2c2f33,
-};
-const SPOTTING = 0xe8e2c8;
-const TRACER_SECONDS = 0.07;
-const FLASH_SECONDS = 0.05;
-
 export function createEnemyView(scene: THREE.Scene, game: EnemyViewGame): { dispose(): void; update(frameSeconds: number): void } {
   const views = new Map<string, EnemyViewEntry>();   // enemy.id -> { enemy, group, body, flash, fall }
   const tracers: TracerEntry[] = [];        // { line, left }
   const events = game.events;
 
-  const bodyGeo = new THREE.CapsuleGeometry(0.3, 1.2, 4, 10);   // 1.8 m in total
-  const headGeo = new THREE.SphereGeometry(0.17, 10, 8);
+  const fig = game.config.render.enemyFigure;
+  const bodyGeo = new THREE.CapsuleGeometry(fig.radius, fig.bodyLength, 4, 10);
+  const headGeo = new THREE.SphereGeometry(fig.headRadius, 10, 8);
   const rifle = game.config.render.guardRifle;
   const rifleGeos = rifle.parts.map(({ size }) => new THREE.BoxGeometry(...size));
   const gunMat = new THREE.MeshLambertMaterial({ color: rifle.color, emissive: rifle.emissive });
-  const headMat = new THREE.MeshLambertMaterial({ color: 0x8a7a66 });
-  const tracerMat = new THREE.LineBasicMaterial({ color: 0xffd27a });
+  const headMat = new THREE.MeshLambertMaterial({ color: fig.headColor });
+  const tracerMat = new THREE.LineBasicMaterial({ color: fig.tracerColor });
 
   function add(enemy: EnemyRecord): void {
     if (views.has(enemy.id)) return;
     const group = new THREE.Group();
-    const body = new THREE.Mesh(bodyGeo, new THREE.MeshLambertMaterial({ color: STATE_COLOURS.idle }));
-    body.position.y = 0.9;
+    const body = new THREE.Mesh(bodyGeo, new THREE.MeshLambertMaterial({ color: fig.stateColors.idle }));
+    body.position.y = fig.bodyY;
     const head = new THREE.Mesh(headGeo, headMat);
-    head.position.y = 1.62;
+    head.position.y = fig.headY;
     const gun = new THREE.Group();
     gun.rotation.order = 'YXZ';   // turn, then tip the muzzle down
     gun.position.set(...rifle.offset);
@@ -85,7 +74,7 @@ export function createEnemyView(scene: THREE.Scene, game: EnemyViewGame): { disp
       part.position.set(...offset);
       gun.add(part);
     });
-    const flash = new THREE.PointLight(0xffc870, 0, 6);
+    const flash = new THREE.PointLight(fig.flashColor, 0, fig.flashDistance);
     flash.position.z = rifle.muzzleZ;
     gun.add(flash);
     group.add(body, head, gun);
@@ -108,15 +97,15 @@ export function createEnemyView(scene: THREE.Scene, game: EnemyViewGame): { disp
 
   scope.on(events, 'enemy-shot', ({ enemyId, origin, end }) => {
     const v = views.get(enemyId);
-    if (v) { v.flash.intensity = 6; v.flashLeft = FLASH_SECONDS; }
+    if (v) { v.flash.intensity = fig.flashIntensity; v.flashLeft = fig.flashSeconds; }
     const geo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(origin.x, origin.y - 0.2, origin.z),
+      new THREE.Vector3(origin.x, origin.y - fig.tracerOriginDrop, origin.z),
       new THREE.Vector3(end.x, end.y, end.z),
     ]);
     const line = new THREE.Line(geo, tracerMat);
     line.frustumCulled = false;
     scene.add(line);
-    tracers.push({ line, left: TRACER_SECONDS });
+    tracers.push({ line, left: fig.tracerSeconds });
   });
   function removeTracer(index: number): void {
     const { line } = tracers[index];
@@ -144,11 +133,11 @@ export function createEnemyView(scene: THREE.Scene, game: EnemyViewGame): { disp
         v.gun.rotation.y = levelled ? 0 : rifle.readyYaw;
         v.gun.rotation.x = levelled ? 0 : rifle.readyPitch;
         const spotting = e.alive && e.state !== 'engage' && e.reaction.started();
-        v.body.material.color.setHex(spotting ? SPOTTING : (STATE_COLOURS[e.state] ?? STATE_COLOURS.idle));
+        v.body.material.color.setHex(spotting ? fig.spottingColor : (fig.stateColors[e.state] ?? fig.stateColors.idle));
         if (!e.alive) {
-          v.fall = Math.min(1, v.fall + frameSeconds * 3);
+          v.fall = Math.min(1, v.fall + frameSeconds * fig.fallSpeed);
           v.group.rotation.x = -v.fall * (Math.PI / 2);          // topple backwards
-          v.group.position.y = e.position.y + 0.3 * v.fall;
+          v.group.position.y = e.position.y + fig.fallLift * v.fall;
         }
         if (v.flashLeft > 0) {
           v.flashLeft -= frameSeconds;
