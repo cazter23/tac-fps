@@ -3,7 +3,7 @@ import type { CivilianRecord, EnemyRecord } from './enemies.ts';
 import type {
   AlertLevel,
   ConsequenceKind,
-  DeathReason,
+  FailureReason,
   MissionOutcome,
   MissionPhase,
   ObjectiveState,
@@ -73,6 +73,8 @@ export interface EventMap {
   'dry-fire': { weaponId: string };
   'reload-start': { weaponId: string; seconds: number };
   'reload-done': { weaponId: string };
+  'reload-cancelled': { weaponId: string }; // Planned
+  'weapon-switched': { from: string; to: string }; // Planned
   'fire-mode': { weaponId: string; mode: FireMode };
   'player-vault': { from: Vec3; to: Vec3 };
   'actor-hit': { weaponId?: string; actorId: string; damage: number; point: Vec3; distance?: number };
@@ -91,11 +93,11 @@ export interface EventMap {
   'civilian-died': { civilian: CivilianRecord; point?: Vec3 };
   'objective-changed': { id: string; state: ObjectiveState };
   'tag-placed': TagState;
-  'phase-changed': { from: MissionPhase; to: MissionPhase; outcome?: MissionOutcome; reason?: DeathReason };
+  'phase-changed': { from: MissionPhase; to: MissionPhase; outcome?: MissionOutcome; reason?: FailureReason };
   'mission-ended': { outcome: MissionOutcome };
   'guard-bark': { position: Vec3; intensity: BarkIntensity }; // Planned
-  'body-found': { entity: string; foundBy: string }; // Planned
-  'checkin-missed': { entity: string }; // Planned
+  'body-found': { entity: string; foundBy: string; position?: Vec3 }; // Planned
+  'checkin-missed': { entity: string; position?: Vec3 }; // Planned
   'investigation-ended': { entity: string; foundCause: boolean; position?: Vec3 };
   'player-sight-lost': { entity: string; position?: Vec3 };
   'unsuppressed-shot-reacted': { entity: string; position?: Vec3 };

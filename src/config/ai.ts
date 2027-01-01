@@ -33,5 +33,6 @@ export const ai = {
     repathSeconds: 0.25,
     navSnap: 0.35,
     waypointRadius: 0.1,
+    levelTolerance: 1.5,        // a waypoint counts as on the escort's floor when within this vertical distance
   },
 } satisfies AiConfig;

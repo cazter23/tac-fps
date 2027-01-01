@@ -42,6 +42,7 @@ export interface GuardNavDef {
   stuckSeconds: number;
   maxRepaths: number;
   doorPauseSeconds: number;
+  doorBlockedSeconds: number;
   doorLookahead: number;
   doorProbeRadius: number;
   doorNearRadius: number;
@@ -107,6 +108,7 @@ export interface HostageEscortTuning {
   repathSeconds: number;
   navSnap: number;
   waypointRadius: number;
+  levelTolerance: number;
 }
 
 export interface CivilianArchetypeDef {

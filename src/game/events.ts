@@ -14,6 +14,8 @@ export const EVENTS = {
   dryFire: 'dry-fire',
   reloadStart: 'reload-start',
   reloadDone: 'reload-done',
+  reloadCancelled: 'reload-cancelled',
+  weaponSwitched: 'weapon-switched',
   fireMode: 'fire-mode',
   playerVault: 'player-vault',
   actorHit: 'actor-hit',

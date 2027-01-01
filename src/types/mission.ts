@@ -135,6 +135,7 @@ export interface MissionData {
 export type MissionPhase = 'briefing' | 'recon' | 'insertion' | 'op' | 'extraction' | 'debrief';
 export type MissionOutcome = 'success' | 'failed';
 export type DeathReason = 'player-dead' | 'hostage-dead';
+export type FailureReason = DeathReason | 'objective-failed';
 
 export type TagLevel = 'spotted' | 'identified';
 

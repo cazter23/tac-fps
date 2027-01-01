@@ -23,6 +23,7 @@ interface FactionTrustRules {
 
 interface ProgressionConfig {
   storageKey: string;
+  maxSettlementReceipts: number;
   startingProfile: ProgressionState;
   reputation: {
     points: Record<'ghost' | 'clean' | 'casualties' | 'failure', number>;
@@ -57,6 +58,7 @@ export const factionTrust = {
 // Progression tunables. DebriefResult supplies the actual payout per run.
 export const progression = {
   storageKey: 'tac-fps.profile',
+  maxSettlementReceipts: 100,
   startingProfile: {
     version: 5,
     reputation: 0,

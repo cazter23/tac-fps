@@ -43,6 +43,7 @@ export const enemies = {
       stuckSeconds: 0.6,       // not getting anywhere this long -> re-route
       maxRepaths: 3,           // ...this many times, then give up on the goal
       doorPauseSeconds: 0.4,   // stand at a shut door this long, then open it
+      doorBlockedSeconds: 2.5, // waiting this long at a door that won't open counts as stuck -> re-route/give up
       doorLookahead: 0.9,      // a door this far ahead on the path counts as in the way
       doorProbeRadius: 0.35,   // reach around the point ahead when checking for a door
       doorNearRadius: 0.5,     // also check within this radius of the guard
