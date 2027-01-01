@@ -1,10 +1,10 @@
 // Map building blocks: turns MapData (src/types/world.ts) into a flat list of
 // axis-aligned boxes. Pure logic — the same boxes drive collision, raycasts and the view.
 // Box: { min: {x,y,z}, max: {x,y,z}, kind: 'ground'|'wall'|'interior'|'roof'|'prop' }
+import { worldBuild } from '../config/worldBuild.ts';
 import type { Box, BoxKind } from '../types/common.ts';
-import type { BuildingDef, MapData, MapGraph, Opening, WorldData } from '../types/world.ts';
+import type { BuildingDef, MapData, MapGraph, Opening, WorldBuildTuning, WorldData } from '../types/world.ts';
 import { buildGraphWorld, isMapGraph } from './graphWorld.ts';
-import type { WorldBuildTuning } from './graphWorld.ts';
 
 const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, kind: BoxKind): Box => ({
   min: { x: x0, y: y0, z: z0 },
@@ -71,7 +71,7 @@ export function wallBoxes({
 }
 
 // A rectangular building: four outer walls, interior walls, optional roof.
-export function buildingBoxes(b: BuildingDef): Box[] {
+export function buildingBoxes(b: BuildingDef, tuning: WorldBuildTuning = worldBuild): Box[] {
   const { x: cx, z: cz, width: w, depth: d, height: h, wall: t } = b;
   const op = b.openings ?? {};
   const xIn: [number, number] = [cx - w / 2 + t, cx + w / 2 - t];
@@ -91,13 +91,13 @@ export function buildingBoxes(b: BuildingDef): Box[] {
       clamp: alongX ? xIn : zIn,
     }));
   }
-  if (b.roof) out.push(box(cx - w / 2, h, cz - d / 2, cx + w / 2, h + 0.2, cz + d / 2, 'roof'));
+  if (b.roof) out.push(box(cx - w / 2, h, cz - d / 2, cx + w / 2, h + tuning.roofThickness, cz + d / 2, 'roof'));
   return out;
 }
 
 // The floor index someone at height `y` (their feet) is on: the highest floor at or below them,
 // with a step of slack. On a flight of stairs that is the floor being left or climbed from.
-export function floorAt(world: Pick<WorldData, 'floors'>, y: number, slack = 0.3): number {
+export function floorAt(world: Pick<WorldData, 'floors'>, y: number, slack = worldBuild.floorAtSlack): number {
   let floor = world.floors[0].floor;
   for (const entry of world.floors) if (entry.y <= y + slack) floor = entry.floor;
   return floor;
@@ -111,12 +111,12 @@ export function floorAt(world: Pick<WorldData, 'floors'>, y: number, slack = 0.3
 //     doors  : door definitions for world/door.ts (base `y` optional, default 0),
 //     stairs : flights between floors (graphWorld.ts), empty on a flat map,
 //     spawn  : { x, y?, z, yaw } with no mission,   facing(position) -> a default yaw there }
-export function buildWorld(map: MapData | MapGraph, tuning?: WorldBuildTuning): WorldData {
+export function buildWorld(map: MapData | MapGraph, tuning: WorldBuildTuning = worldBuild): WorldData {
   if (isMapGraph(map)) return buildGraphWorld(map, tuning);
   const half = map.size / 2;
-  const boxes: Box[] = [box(-half, -1, -half, half, 0, half, 'ground')];
+  const boxes: Box[] = [box(-half, -tuning.groundThickness, -half, half, 0, half, 'ground')];
   for (const w of map.walls ?? []) boxes.push(...wallBoxes(w));
-  for (const b of map.buildings ?? []) boxes.push(...buildingBoxes(b));
+  for (const b of map.buildings ?? []) boxes.push(...buildingBoxes(b, tuning));
   for (const p of map.boxes ?? []) {
     const y = p.y ?? 0;
     boxes.push(box(p.x - p.width / 2, y, p.z - p.depth / 2, p.x + p.width / 2, y + p.height, p.z + p.depth / 2, p.kind ?? 'prop'));
