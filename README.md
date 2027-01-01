@@ -76,12 +76,12 @@ All bindings can be customized in **Esc → Settings**.
 - **Watch the call-in.** If a loud shot goes off, you have a brief window to neutralize the guard who heard it before the whole compound goes to Alarm.
 
 <details>
-<summary><strong>Sandbox / Debug Hotkeys</strong> (active in-mission)</summary>
+<summary><strong>Sandbox / Debug Hotkeys</strong> (dev sandbox mode only; disabled on live deployed contracts)</summary>
 
 | Key | Action |
 | --- | --- |
 | **F2** / **F7** | Spawn a guard ahead (facing away / facing you) |
-| **F3** | Toggle position & debug readout |
+| **F3** | Toggle position & debug readout *(available in dev mode)* |
 | **F4** | Toggle god mode |
 | **F6** | Clear all guards |
 | **F8** | Teleport between map anchors |
@@ -107,7 +107,7 @@ Active work is tracked in [docs/MILESTONES.md](docs/MILESTONES.md). Major upcomi
 <summary><strong>Under the Hood & Developer Notes</strong></summary>
 
 ### Architecture Highlights
-- **Headless simulation core:** Everything under `src/game/` (and pure AI, world, audio routing, and progression modules) has zero DOM or WebGL dependencies. The real game runs deterministically in Node under `node --test` — over 440 automated tests covering vision, hearing, alerts, multi-floor navigation, objectives, and progression.
+- **Headless simulation core:** Everything under `src/game/` (and pure AI, world, audio routing, and progression modules) has zero DOM or WebGL dependencies. The real game runs deterministically in Node under `node --test` — over 500 automated tests covering vision, hearing, alerts, multi-floor navigation, objectives, and progression.
 - **No physics engine:** Custom AABB/capsule collision, fixed 60 Hz simulation step with frame interpolation, and per-frame mouse look for crisp responsiveness.
 - **Single-source map graphs:** Compounds like Nightingale are authored as room-and-portal graphs (`MapGraph`) that derive both 3D world geometry and briefing SVG floor plans from the same data.
 - **Centralized tuning:** Every gameplay number lives in `src/config/`.
