@@ -60,10 +60,12 @@ export function createCompoundDirector({ list, events, tuning, civilians, missio
   // bearing to the centre, so they fan out instead of crossing. Spots in `claimed` are taken.
   function spreadOrders(guards: EnemyRecord[], center: Vec3 | undefined, kind: CompoundOrderKind, claimed: Vec3[]): void {
     const { searchSpacing: spacing, spreadSamples, spreadRings } = tuning;
+    const maxPathChecks = tuning.maxSpreadPathChecks ?? Infinity;
     const samples = Math.max(spreadSamples, guards.length);
     const radius = Math.max(spacing, guards.length * spacing / (2 * Math.PI));
     for (const e of guards) {
       let goal: Vec3 | null = null;
+      let pathChecks = 0;
       if (center) {
         const bearing = Math.atan2(e.position.z - center.z, e.position.x - center.x);
         for (let slot = 0; slot < samples * spreadRings && !goal; slot++) {
@@ -73,8 +75,12 @@ export function createCompoundDirector({ list, events, tuning, civilians, missio
           const r = radius + ring * spacing;
           const spot: Vec3 = { x: center.x + r * Math.cos(angle), y: center.y, z: center.z + r * Math.sin(angle) };
           if (claimed.some(point => distance(point, spot) < spacing)) continue;
-          if (nav && (!nav.isFree(spot.x, spot.z, spot.y)
-            || !nav.findPath(e.position, spot, { snap: e.def.nav.patrolSnap, openDoors: !!doors }))) continue;
+          if (nav && !nav.isFree(spot.x, spot.z, spot.y)) continue;
+          if (nav) {
+            if (pathChecks >= maxPathChecks) break;
+            pathChecks += 1;
+            if (!nav.findPath(e.position, spot, { snap: e.def.nav.patrolSnap, openDoors: !!doors })) continue;
+          }
           goal = spot;
         }
       }
