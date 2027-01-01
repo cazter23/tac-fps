@@ -4,7 +4,7 @@ import type { CivilianRecord, EnemyRecord } from '../types/enemies.ts';
 import type { EventBus, EventName, PlayerDamageCause } from '../types/events.ts';
 import type {
   AlertLevel,
-  DeathReason,
+  FailureReason,
   MissionData,
   MissionOutcome,
   MissionPhase,
@@ -31,7 +31,7 @@ export interface MissionRunner {
   readonly outcome: MissionOutcome | undefined;
   readonly deathRecap: DeathRecap | null;
   readonly radioLine: string;
-  readonly failureReason: DeathReason | null;
+  readonly failureReason: FailureReason | null;
   readonly stats: RunStatsSnapshot;
   update(dt: number): void;
   dispose(): void;
@@ -94,6 +94,7 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
   const warned = new Map<string, string>();              // site -> the handler line that announced it
   let deathRecap: DeathRecap | null = null;              // { by, text } once the player has died
   let death: DeathPayload | undefined;
+  let failureReason: FailureReason | null = null;
   let outcome: MissionOutcome | undefined;
 
   const objectiveEvents = new Set<EventName>(['entity-died']);
@@ -196,7 +197,16 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
 
   function finishIfDead(): boolean {
     if (!death) return false;
+    failureReason = `${death.kind}-dead`;
     phases.handleDeath(death);
+    finish('failed');
+    return true;
+  }
+
+  function finishIfObjectiveFailed(): boolean {
+    if (!objectives.objectives.some(o => !o.optional && o.state === 'failed')) return false;
+    failureReason = 'objective-failed';
+    phases.fail('objective-failed');
     finish('failed');
     return true;
   }
@@ -210,18 +220,20 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
     // The handler line to show now, or '' (none, or the attempt is over).
     get deathRecap(): DeathRecap | null { return deathRecap; },
     get radioLine(): string { return !outcome && radio && g.time < radio.until ? radio.line : ''; },
-    get failureReason(): DeathReason | null { return death ? `${death.kind}-dead` : null; },
+    get failureReason(): FailureReason | null { return failureReason; },
     get stats(): RunStatsSnapshot { return stats.snapshot; },
 
     update(dt: number): void {
-      if (outcome || finishIfDead()) return;
+      if (outcome || finishIfDead() || finishIfObjectiveFailed()) return;
       alert.update(dt);
-      if (finishIfDead()) return;
+      if (finishIfDead() || finishIfObjectiveFailed()) return;
 
       const required = objectives.objectives.filter(objective => !objective.optional);
-      if (phases.phase === 'op' && (hostages.length
-        ? hostages.every(c => c.state === 'escort')
-        : required.every(o => o.type === 'extract' || o.state === 'complete'))) {
+      if (
+        phases.phase === 'op'
+        && hostages.every(c => c.state === 'escort')
+        && required.every(o => o.type === 'extract' || o.type === 'rescue' || o.state === 'complete')
+      ) {
         phases.transition('extraction');
       }
       if (phases.phase !== 'extraction') return;
@@ -229,7 +241,7 @@ export function createMissionRunner(g: MissionRunnerGame, mission: MissionData):
         for (const hostage of hostages) reach(hostage.id);
         reach('player');
       }
-      if (finishIfDead()) return;
+      if (finishIfDead() || finishIfObjectiveFailed()) return;
       if (objectives.objectives.filter(o => !o.optional).every(o => o.state === 'complete')) {
         phases.transition('debrief');
         finish('success');
