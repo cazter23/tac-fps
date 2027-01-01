@@ -42,6 +42,7 @@ export function createSynth(context: BaseAudioContext): Synth {
     const sources: AudioScheduledSourceNode[] = [];
     const nodes: AudioNode[] = [];
     let remaining = layers.length;
+    let ended = false;
 
     for (const layer of layers) {
       const start = now + layer.delay * variation.duration;
@@ -81,7 +82,8 @@ export function createSynth(context: BaseAudioContext): Synth {
       }
       source.onended = () => {
         remaining--;
-        if (remaining === 0) {
+        if (remaining === 0 && !ended) {
+          ended = true;
           disconnect();
           onEnd();
         }
@@ -99,8 +101,12 @@ export function createSynth(context: BaseAudioContext): Synth {
     }
 
     return () => {
+      if (ended) return;
+      ended = true;
       disconnect();
-      for (const source of sources) source.stop();
+      for (const source of sources) {
+        try { source.stop(); } catch { /* already stopped */ }
+      }
     };
   }
 
@@ -108,6 +114,7 @@ export function createSynth(context: BaseAudioContext): Synth {
     const now = context.currentTime;
     const sources: AudioScheduledSourceNode[] = [];
     const nodes: AudioNode[] = [];
+    let ended = false;
     for (const layer of layers) {
       const gain = context.createGain();
       gain.gain.value = layer.gain;
@@ -148,6 +155,8 @@ export function createSynth(context: BaseAudioContext): Synth {
     }
 
     function disconnect(): void {
+      if (ended) return;
+      ended = true;
       const first = sources[0] as AudioScheduledSourceNode;
       first.onended = null;
       for (const source of sources) source.disconnect();
@@ -156,9 +165,12 @@ export function createSynth(context: BaseAudioContext): Synth {
     }
 
     return (end: number = context.currentTime) => {
+      if (ended) return;
       const first = sources[0] as AudioScheduledSourceNode;
       first.onended = disconnect;
-      for (const source of sources) source.stop(end);
+      for (const source of sources) {
+        try { source.stop(end); } catch { /* already stopped */ }
+      }
       if (end <= context.currentTime) disconnect();
     };
   }

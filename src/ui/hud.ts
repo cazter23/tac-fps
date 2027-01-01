@@ -33,7 +33,7 @@ export function mountHud(host: HTMLElement): HudController {
   const markers = element('div', { className: 'tac-hud__markers' });
   markers.setAttribute('aria-hidden', 'true');
   const markerNodes = new Map<string, HTMLElement>();
-  let lastObjectives: string | undefined;
+  let lastObjectives: HudState['objectives'] | undefined;
 
   const hud = element('div', { className: 'tac-hud' },
     markers,
@@ -91,7 +91,8 @@ export function mountHud(host: HTMLElement): HudController {
       hud.toggleAttribute('data-night-vision', enabled);
     },
     update(state: HudState): void {
-      const degrees = Math.round(state.compassBearing) % degreesPerTurn;
+      const normalized = ((state.compassBearing % degreesPerTurn) + degreesPerTurn) % degreesPerTurn;
+      const degrees = Math.round(normalized) % degreesPerTurn;
       const direction = directions[Math.round(degrees / degreesPerDirection) % directions.length];
       setText(bearing, `${direction} ${String(degrees).padStart(3, '0')}°`);
       setText(phase, state.phase === 'op' ? 'Operation' : state.phase);
@@ -105,15 +106,22 @@ export function mountHud(host: HTMLElement): HudController {
       noise.value = state.noiseLevel;
       setText(noiseReading, `${Math.round(state.noiseLevel * 100)}%`);
 
-      const objectiveKey = JSON.stringify(state.objectives);
-      if (objectiveKey !== lastObjectives) {
+      const previousObjectives = lastObjectives;
+      const objectivesChanged = !previousObjectives
+        || previousObjectives.length !== state.objectives.length
+        || state.objectives.some((objective, index) => {
+          const previous = previousObjectives?.[index];
+          return !previous || previous.id !== objective.id
+            || previous.label !== objective.label || previous.state !== objective.state;
+        });
+      if (objectivesChanged) {
         objectives.replaceChildren(...state.objectives.map(({ label, state: status }) =>
           element('li', { className: 'tac-hud__objective' },
             element('span', { text: label }),
             element('span', { className: `tac-hud__status tac-hud__status--${status}`, text: status }),
           ),
         ));
-        lastObjectives = objectiveKey;
+        lastObjectives = state.objectives.map(({ id, label, state: status }) => ({ id, label, state: status }));
       }
 
       updateMarkers(state.tagMarkers);

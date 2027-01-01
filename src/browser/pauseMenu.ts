@@ -15,6 +15,7 @@ interface PauseMenuOptions {
   input: BrowserInput;
   initialBindings: KeyBindings;
   deploymentEnded(): boolean;
+  debugCheats: boolean;
   applySettings(snapshot: Settings): void;
   unlockAudio(): void;
   onLockChange(): void;
@@ -24,7 +25,7 @@ interface PauseMenuOptions {
 const mouseLabels: Record<string, string> = { Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click' };
 
 export function mountPauseMenu({
-  hud, canvas, mission, deployed, input, initialBindings, deploymentEnded,
+  hud, canvas, mission, deployed, input, initialBindings, deploymentEnded, debugCheats,
   applySettings, unlockAudio, onLockChange, leaveForHub,
 }: PauseMenuOptions) {
   const lifecycle = new AbortController();
@@ -44,7 +45,9 @@ export function mountPauseMenu({
     element('div', { className: 'title', text: mission.name }),
     element('div', { className: 'hint', text: 'Click to play · ' + mission.briefingText }),
     element('div', { className: 'keys' }, movement, combat,
-      'Debug: F2 spawn guard ahead (unaware) · F7 spawn guard (hostile) · F4 god mode · F6 clear guards · F3 readout · F8 jump to next map anchor'),
+      ...(debugCheats
+        ? ['Debug: F2 spawn guard ahead (unaware) · F7 spawn guard (hostile) · F4 god mode · F6 clear guards · F3 readout · F8 jump to next map anchor']
+        : [])),
     settingsButton, hubButton,
   );
   const settingsPanel = element('div', { className: 'pause-settings' });
@@ -127,7 +130,7 @@ export function mountPauseMenu({
     input.releaseAll();
     input.enabled = locked;
     onLockChange();
-    overlay.style.display = locked || deploymentEnded() ? 'none' : 'flex';
+    overlay.style.display = locked || deploymentEnded() || !settingsPanel.hidden ? 'none' : 'flex';
   }, listen);
   window.addEventListener('contextmenu', event => event.preventDefault(), listen);
   window.addEventListener('keydown', event => {

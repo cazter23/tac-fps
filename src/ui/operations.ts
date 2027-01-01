@@ -1,4 +1,5 @@
 import { createAudio } from '../audio/audioPlayer.ts';
+import { audioPlayback } from '../config/audioBank.ts';
 import { contractPool, grayboxOffer, operationsSeeds } from '../config/contracts.ts';
 import { intelPackages } from '../config/intel.ts';
 import { starterLoadout } from '../config/loadout.ts';
@@ -25,23 +26,28 @@ export function mountOperations(root: HTMLElement): void {
   const audio = createAudio(createEventBus(), () => undefined, { getSettings });
   audio.setAmbience({ hub: true });
   const listeners = new AbortController();
-  let frame: number | undefined;
+  let timer: number | undefined;
   let disposed = false;
   function update(): void {
+    if (disposed || document.hidden) return;
     audio.update();
-    frame = requestAnimationFrame(update);
   }
   function startAudio(): void {
     void audio.unlock();
-    frame ??= requestAnimationFrame(update);
+    update();
+    timer ??= window.setInterval(update, audioPlayback.settingsPollSeconds * 1000);
   }
   window.addEventListener('pointerdown', startAudio, { signal: listeners.signal });
   window.addEventListener('keydown', startAudio, { signal: listeners.signal });
+  document.addEventListener('visibilitychange', update, { signal: listeners.signal });
   function dispose(): void {
     if (disposed) return;
     disposed = true;
     listeners.abort();
-    cancelAnimationFrame(frame!);
+    if (timer !== undefined) {
+      window.clearInterval(timer);
+      timer = undefined;
+    }
     void audio.dispose();
   }
   window.addEventListener('pagehide', dispose, { signal: listeners.signal });

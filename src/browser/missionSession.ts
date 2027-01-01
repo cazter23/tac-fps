@@ -60,9 +60,10 @@ export function mountMissionSession({
   const sceneRuntime = createSceneRuntime(app, game, mission);
   let last = performance.now();
   const deploymentEnded = () => Boolean(persistResult && game.missionRunner?.outcome);
+  const debugCheats = Boolean(import.meta.env.DEV && !persistResult);
   const pauseMenu = mountPauseMenu({
     hud, canvas: sceneRuntime.canvas, mission, deployed: Boolean(persistResult), input, initialBindings,
-    deploymentEnded,
+    deploymentEnded, debugCheats,
     applySettings(snapshot) {
       game.player.applySettings(snapshot);
       sceneRuntime.setFov(snapshot.fov);
@@ -76,14 +77,17 @@ export function mountMissionSession({
     onDeploymentEnded: pauseMenu.endDeployment,
   });
 
-  const debugKeys: Record<string, () => unknown> = {
-    F2: () => game.debug.spawnEnemy({ facing: 'away' }),
-    F3: hudBridge.toggleDebug,
-    F4: () => game.debug.toggleGod(),
-    F6: () => game.debug.clearEnemies(),
-    F7: () => game.debug.spawnEnemy({ facing: 'player' }),
-    F8: () => game.debug.nextAnchor(),
-  };
+  const debugKeys: Record<string, () => unknown> = {};
+  if (import.meta.env.DEV) debugKeys.F3 = hudBridge.toggleDebug;
+  if (debugCheats) {
+    Object.assign(debugKeys, {
+      F2: () => game.debug.spawnEnemy({ facing: 'away' }),
+      F4: () => game.debug.toggleGod(),
+      F6: () => game.debug.clearEnemies(),
+      F7: () => game.debug.spawnEnemy({ facing: 'player' }),
+      F8: () => game.debug.nextAnchor(),
+    });
+  }
   window.addEventListener('keydown', event => {
     if (!pauseMenu.locked || !Object.hasOwn(debugKeys, event.code)) return;
     event.preventDefault();
@@ -98,7 +102,7 @@ export function mountMissionSession({
     if (frameSeconds > 0) fps = fps * 0.95 + (1 / frameSeconds) * 0.05;
     const look = input.consumeLook();
     const locked = pauseMenu.locked;
-    if (locked) game.look(look.x, look.y);
+    if (locked && !deploymentEnded()) game.look(look.x, look.y);
     const alpha = stepper.advance(locked ? frameSeconds : 0, dt => {
       if (!deploymentEnded()) game.update(dt);
     });
