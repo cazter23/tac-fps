@@ -73,8 +73,8 @@ export interface EventMap {
   'dry-fire': { weaponId: string };
   'reload-start': { weaponId: string; seconds: number };
   'reload-done': { weaponId: string };
-  'reload-cancelled': { weaponId: string }; // Planned
-  'weapon-switched': { from: string; to: string }; // Planned
+  'reload-cancelled': { weaponId: string };
+  'weapon-switched': { from: string; to: string };
   'fire-mode': { weaponId: string; mode: FireMode };
   'player-vault': { from: Vec3; to: Vec3 };
   'actor-hit': { weaponId?: string; actorId: string; damage: number; point: Vec3; distance?: number };

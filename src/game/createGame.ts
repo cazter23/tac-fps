@@ -122,7 +122,8 @@ export function createGame({
     },
   });
   const systems: GameSystem[] = [];   // each: { update(g, dt) } — run in order every tick
-  const rng = createRng(config.game.seed);
+  let rngStream = createRng(config.game.seed);
+  const rng: Rng = () => rngStream();
 
   const selectedMap = mission?.mapId ?? mapId;
   const mapRegistry: Record<string, MapData | MapGraph> = config.maps;
@@ -169,7 +170,7 @@ export function createGame({
     tuning: config.feel.doors,
     actors: () => [
       { x: player.pos.x, z: player.pos.z, r: player.stats.body.radius, y0: player.pos.y, y1: player.pos.y + player.height() },
-      ...g.civilians.list.filter(c => c.alive && c.role === 'hostage').map(c => ({
+      ...g.civilians.list.filter(c => c.alive).map(c => ({
         x: c.position.x, z: c.position.z, r: c.radius, y0: c.position.y, y1: c.position.y + c.height,
       })),
       ...g.enemies.list.filter((e) => e.alive).map((e) => ({ x: e.position.x, z: e.position.z, r: e.radius, y0: e.position.y, y1: e.position.y + e.height })),
@@ -277,8 +278,11 @@ export function createGame({
     // A fresh attempt restores the player, doors and mission actors.
     restart(): void {
       g.missionRunner?.dispose();
+      rngStream = createRng(config.game.seed);
       player.respawn(spawn);
       recoil.reset();
+      footsteps.reset();
+      g.debug.anchor = null;
       weapons.primary.reset();
       weapons.secondary?.reset();
       g.weapon = weapons.primary;
@@ -360,9 +364,12 @@ export function createGame({
     const holstered = g.weapon === weapons.primary ? weapons.secondary : weapons.primary;
     if (holstered) {
       holstered.cooldown = Math.max(0, holstered.cooldown - dt);
-      if (input.actionPressed('switch-weapon')) {
+      if (input.actionPressed('switch-weapon') && !player.vault) {
+        const from = g.weapon.def.id;
         g.weapon.cancelReload();
+        recoil.resetString();
         g.weapon = holstered;
+        events.emit('weapon-switched', { from, to: holstered.def.id });
         return;
       }
     }

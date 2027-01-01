@@ -166,7 +166,10 @@ export function createDoors({ world, events, audio, stats, tuning, actors = () =
   // The nearest door in reach that the player is roughly facing (horizontal).
   function target(player: DoorTargetPlayer): DoorRecord | null {
     const { reach, nearReach, facingDegrees } = stats.interact;
-    const eye = { x: player.pos.x, y: player.pos.y + player.eye, z: player.pos.z };
+    const pose = player.cameraPose?.(1);
+    const eye = pose
+      ? { x: pose.x, y: pose.y, z: pose.z }
+      : { x: player.pos.x, y: player.pos.y + player.eye, z: player.pos.z };
     const aimedAt = raycast(world, eye, dirFromYawPitch(player.yaw, player.pitch ?? 0), reach);
     if (aimedAt) {
       const leaf = list.find((door) => door.open && door.angle > 0 && door.boxes.includes(aimedAt.box));

@@ -21,6 +21,7 @@ export interface RecoilState {
   stringShots: number;
   kick(recoilDef: RecoilDef): RecoilOffset;
   reset(): void;
+  resetString(): void;
   update(_g: unknown, dt: number): void;
   at(alpha: number): RecoilOffset;
 }
@@ -57,6 +58,12 @@ export function createRecoil(rng: Rng): RecoilState {
 
     reset(): void {
       r.pitch = r.yaw = r.prevPitch = r.prevYaw = 0;
+      r.stringShots = 0;
+      sinceShot = Infinity;
+    },
+
+    // Ends the current burst without wiping the recoverable view offset.
+    resetString(): void {
       r.stringShots = 0;
       sinceShot = Infinity;
     },

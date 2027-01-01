@@ -32,17 +32,21 @@ export function footstepScale(audio: Pick<FootstepAudioConfig, 'slowWalkFootstep
   return 1;
 }
 
-export function createFootsteps({ events, audio }: { events: EventBus; audio: FootstepAudioConfig }): { update(g: FootstepGame): void } {
+export function createFootsteps({ events, audio }: { events: EventBus; audio: FootstepAudioConfig }): { update(g: FootstepGame, dt?: number): void; reset(): void } {
   let walked = 0;   // metres since the last step
 
   return {
-    update(g: FootstepGame): void {
+    reset(): void {
+      walked = 0;
+    },
+
+    update(g: FootstepGame, dt = g.dt): void {
       const p = g.player;
       if (p.vault || !p.onGround || p.speed < audio.footstepMinSpeed) {
         if (p.speed < audio.footstepMinSpeed) walked = 0;
         return;
       }
-      walked += p.speed * g.dt;
+      walked += p.speed * dt;
       if (walked < audio.footstepStride) return;
       walked -= audio.footstepStride;
       const pace = footstepPace(p, g.input.actionDown('slow-walk'));
