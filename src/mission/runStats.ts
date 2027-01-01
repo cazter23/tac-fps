@@ -54,7 +54,7 @@ export function createRunStats(
         return;
       }
       if (kind && kind !== 'player') killedEntities.add(entity);
-      if (kind === 'civilian') civilianDeaths.add(entity);
+      if (kind === 'civilian' || (kind === 'hostage' && source === 'player')) civilianDeaths.add(entity);
       if (kind === 'enemy') enemyDeaths.add(entity);
     }),
     events.on('takedown', ({ entity, lethal }) => {
