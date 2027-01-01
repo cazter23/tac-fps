@@ -130,17 +130,20 @@ export function createAudio(
     if (!cue || (position != null && !isPosition(position))) return false;
     const variation = varyCue(rng);
     const panner = position && createPanner(context!, position, channels!.effects);
+    let stop: (() => void) | undefined;
+    let finished = false;
     const end = (): void => {
+      finished = true;
       panner?.disconnect();
-      voices.delete(stop);
+      if (stop) voices.delete(stop);
     };
     const tuned = id === 'door-creak' ? varyOpeningSpeed(variation, openingSpeed) : variation;
     const stopLayers = synth!.play(cue.layers, tuned, panner || channels!.effects, end);
-    const stop = (): void => {
+    stop = (): void => {
       stopLayers();
       end();
     };
-    voices.add(stop);
+    if (!finished) voices.add(stop);
     return true;
   }
 
