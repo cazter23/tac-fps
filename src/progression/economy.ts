@@ -41,7 +41,7 @@ export function purchaseIntel(profile: ProgressionState, contract: ContractOffer
   const bought = Object.hasOwn(profile.purchasedIntel, contract.id) ? profile.purchasedIntel[contract.id] as IntelPackage[] : [];
   if (bought.some(entry => entry.kind === packet.kind) || profile.currency < packet.price) return profile;
   const quote = quoteIntel(contract, profile.factionTrust[contract.faction]).find(entry => entry.kind === packet.kind);
-  if (packet.price !== quote!.price) return profile;
+  if (!quote || packet.price !== quote.price) return profile;
 
   const receipt = structuredClone(packet);
   return {
@@ -122,9 +122,11 @@ export function settleContract(
   const basePay = success ? contract.pay.base : 0;
   const performanceAward = success ? currencyFor(result) : 0;
   const stealthBonus = Math.round(basePay * stealthBonusFraction(result));
-  const payoutDeduction = success ? Math.min(basePay, contract.settlement!.deduction) : 0;
+  const deduction = contract.settlement?.deduction ?? 0;
+  const withholdCleanBonus = contract.settlement?.withholdCleanBonus ?? false;
+  const payoutDeduction = success ? Math.min(basePay, deduction) : 0;
   const cleanBonusWithheld = success && result.objectiveClean && result.civiliansKilled === 0
-    && contract.settlement!.withholdCleanBonus ? Math.min(scoring.cleanBonus, performanceAward) : 0;
+    && withholdCleanBonus ? Math.min(scoring.cleanBonus, performanceAward) : 0;
   const earned = success ? basePay + performanceAward + stealthBonus - payoutDeduction - cleanBonusWithheld : deposit;
   const civilianPenalty = Math.min(
     Math.round(basePay * scoring.civilianPenaltyFraction * (result.civiliansKilled ?? 0)),

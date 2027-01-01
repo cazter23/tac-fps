@@ -152,7 +152,10 @@ export function createProfile(storage?: StorageAdapter, key = progression.storag
   }
 
   function saveSettlement(state: ProgressionState, id: string, invoice: ContractInvoice): void {
-    write(state, { ...readReceipts(), [id]: invoice });
+    const entries = Object.entries(readReceipts() ?? {}).filter(([key]) => key !== id);
+    entries.push([id, invoice]);
+    const max = Math.max(0, progression.maxSettlementReceipts);
+    write(state, Object.fromEntries(entries.slice(Math.max(0, entries.length - max))));
   }
 
   function exportJson(): string {
@@ -167,7 +170,7 @@ export function createProfile(storage?: StorageAdapter, key = progression.storag
 
   function reset(): ProgressionState {
     const state = startingState();
-    save(state);
+    write(state, undefined);
     return state;
   }
 
