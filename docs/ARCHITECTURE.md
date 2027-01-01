@@ -64,12 +64,17 @@ src/
                    createGame.ts    — builds + ticks every system, in order (g.systems)
                    events.ts        — typed event bus (`EVENTS`, `createScope()`)
                    missionRunner.ts — wires objectives, alert, run stats, extraction and terminal outcome
-  config/        EVERY tunable number. index.ts re-exports all as `config`:
+  config/        EVERY tunable number. index.ts aggregates the simulation and 3D game-entry
+                   configs (`config`); feature-page and preview configs (contracts.ts, hub.ts,
+                   intel.ts, codename.ts, loadout.ts, scoring.ts, settings.ts, audioBank.ts,
+                   audioDemo.ts, uiPreview.ts) are imported directly by their feature modules
+                   so Vite keeps entry chunks lean:
                    game.ts (tick rate, start map, seed), render.ts (fov, lights, colours,
                    view model, hit marks), feel.ts (look/move/body/lean/vault/doors), controls.ts,
                    weapons.ts, ai.ts (compoundResponse, hostageEscort), enemies.ts (guard and
                    civilian archetypes), audio.ts (loudness), progression.ts, missions/,
                    maps/ (Map data, e.g. graybox.ts, and MapGraphs such as nightingale.ts),
+                   mapGraph.ts, recon.ts, nav.ts, stealth.ts,
                    worldBuild.ts (MapGraph → boxes tuning), assets.ts (which model/sound
                    file each thing uses + how it's fitted; see docs/ASSETS.md)
   assets/        models.ts — BROWSER SIDE: loads .glb/.gltf from public/ (views only)
@@ -103,10 +108,10 @@ tab's saved deployment record. The game writes the scored result and returns
 to the hub, which saves the profile award and shows the invoice. Direct play
 at `/` uses the configured dev mission when the tab has no deployment.
 
-**Import rule for every module except `main.ts`, `audio/` and `ui/`:** no top-level DOM
-access. `main.ts` is the only file that may touch `window`/`document` on import; `ui/` and
-`audio/` touch the DOM only inside the functions they export. That keeps every module
-importable in Node.
+**Import rule for every module except `main.ts`:** no top-level DOM access. `main.ts` is the
+only file that touches `window`/`document` on import; `browser/`, `assets/`, `audio/`, `ui/`,
+and view modules (`*View.ts`, `viewModel*.ts`) touch the DOM/Three.js only inside their
+exported functions (no top-level DOM access). That keeps every module importable in Node.
 
 ### Logic vs view inside the 3D-core folders
 
@@ -136,7 +141,7 @@ Anything with this shape can drive the game (`core/input.ts` in the browser;
 last tick — toggles and semi-auto use this so a quick click between ticks isn't lost),
 `moveAxis()`, `endTick()`.
 
-### The loop (main.ts)
+### The loop (src/browser/missionSession.ts)
 
 Each animation frame: `input.consumeLook()` → `stepper.advance(frameSeconds, tick)` runs
 zero or more `game.update(dt)` at the fixed `dt = 1 / config.game.tickRate` (real frame time

@@ -1,6 +1,6 @@
 // BROWSER SIDE: draws the doors. Each leaf is a slab on a pivot at its hinge; update() turns the
 // pivot to match the logic's door.angle every frame, so the swing you see is the swing that blocks
-// you. Reads door state only; never changes the game. Created by main.js.
+// you. Reads door state only; never changes the game. Created by browser/sceneRuntime.ts.
 import * as THREE from 'three';
 import type { DoorRecord, DoorSystem } from '../types/world.ts';
 import { leafDirection } from './door.ts';

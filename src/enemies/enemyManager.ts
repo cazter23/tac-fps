@@ -1,8 +1,8 @@
 // Spawns enemies and updates them every tick: perception → state machine → shooting.
-// PURE LOGIC (no Three.js / DOM); created and wired in game/createGame.js.
+// PURE LOGIC (no Three.js / DOM); created and wired in game/createGame.ts.
 //
-// `nav` (optional, world/navGrid.js) lets enemies route around walls; without it they walk straight.
-// `doors` (optional, world/door.js) lets them open shut doors on their way.
+// `nav` (optional, world/navGrid.ts) lets enemies route around walls; without it they walk straight.
+// `doors` (optional, world/door.ts) lets them open shut doors on their way.
 // `player` is a small adapter so the manager never depends on the player controller:
 //   alive() -> bool            head() / torso() -> {x,y,z} points enemies try to see (head is the
 //   leaned eye, so peeking a corner shows it)     hitVolumes() -> { x, z, r, y0, y1 }[]

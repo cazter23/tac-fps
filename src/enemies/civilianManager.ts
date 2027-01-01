@@ -1,5 +1,5 @@
 // Spawns civilians and ticks them: sight of the player, hearing of gunfire and kicks, taking
-// bullets. PURE LOGIC; created and wired in game/createGame.js. Mirrors enemyManager.js.
+// bullets. PURE LOGIC; created and wired in game/createGame.ts. Mirrors enemyManager.ts.
 import { raycast as raycastWorld } from '../world/collision.ts';
 import { hearersOf } from '../sound/soundModel.ts';
 import type {

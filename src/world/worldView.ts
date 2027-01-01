@@ -1,5 +1,5 @@
 // BROWSER SIDE: draws the world's boxes, the ground grid, night lighting and fog.
-// Reads the world built by world/blocks.ts; never changes it. Created by main.js.
+// Reads the world built by world/blocks.ts; never changes it. Created by browser/sceneRuntime.ts.
 //
 // The static boxes are batched: one InstancedMesh (one draw call) per box kind, however many
 // boxes the map has. Doors move, so world/doorView.ts draws those.

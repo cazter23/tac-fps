@@ -1,5 +1,5 @@
 // The briefing's floor plan for a mission whose map is a MapGraph. PURE LOGIC (returns SVG
-// markup as a string); ui/briefing.js puts it on the page.
+// markup as a string); ui/briefing.ts puts it on the page.
 //
 //   missionPlan(mission, maps) -> null when the mission's map is not a room graph, else
 //     { floors: [{ floor, label }]   ground floor first, then upper floors, then basements

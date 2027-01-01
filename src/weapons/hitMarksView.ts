@@ -1,5 +1,5 @@
 // BROWSER SIDE: a dark mark wherever a shot hits ('shot-hit' events). Recycles the oldest
-// marks past config.render.hitMarks.max. Created by main.js.
+// marks past config.render.hitMarks.max. Created by browser/sceneRuntime.ts.
 import * as THREE from 'three';
 import type { EventBus } from '../types/events.ts';
 import { createRng } from '../core/math.ts';

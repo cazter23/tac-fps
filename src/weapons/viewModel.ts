@@ -1,7 +1,7 @@
 // BROWSER SIDE: the gun in your hands plus a muzzle flash light. Uses the weapon's model from
-// config/assets.js when there is one; until it loads (or if it's missing or fails) a gray
+// config/assets.ts when there is one; until it loads (or if it's missing or fails) a gray
 // box stands in, so the game never waits on art. Kicks back on 'shot-fired', dips while
-// reloading. Attached to the camera, so it leans with you. Created by main.js;
+// reloading. Attached to the camera, so it leans with you. Created by browser/sceneRuntime.ts;
 // update(frameSeconds) once per rendered frame.
 import * as THREE from 'three';
 import type { Vec3 } from '../types/common.ts';

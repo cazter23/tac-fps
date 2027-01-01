@@ -56,7 +56,7 @@ export function createInput(initialBindings: KeyBindings): BrowserInput {
   };
 
   const input: BrowserInput = {
-    // main.js turns input off while the pointer isn't locked.
+    // browser/missionSession.ts turns input off while the pointer isn't locked.
     enabled: true,
     actionDown,
     actionPressed(action: string): boolean {

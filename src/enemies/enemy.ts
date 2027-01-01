@@ -1,5 +1,5 @@
 // One enemy actor: position, facing, health and AI state. PURE LOGIC (no Three.js / DOM).
-// Behaviour is in ai/stateMachine.js, perception in ai/perception.js, and enemyManager.js
+// Behaviour is in ai/stateMachine.ts, perception in ai/perception.ts, and enemyManager.ts
 // spawns and ticks them. `radius` / `height` make an enemy a valid hitscan actor.
 import type { EnemyRecord, GuardArchetypeDef, PatrolWaypoint } from '../types/index.ts';
 import { createReactionTimer } from './ai/perception.ts';

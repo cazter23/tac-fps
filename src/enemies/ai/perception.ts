@@ -1,7 +1,7 @@
 // What an enemy can see: vision cone + line of sight, and the reaction delay between
 // spotting the player and opening fire. PURE LOGIC — the raycast is passed in (a function
 // `raycast(origin, dir, maxDist) -> { t } | null`), so tests can fake the world.
-// Hearing lives in sound/soundModel.js and is wired up by enemyManager.js.
+// Hearing lives in sound/soundModel.ts and is wired up by enemyManager.ts.
 import type { ReactionTimer, Vec3, VisionCone } from '../../types/index.ts';
 
 export type RaycastFn = (origin: Vec3, dir: Vec3, maxDist: number) => { t: number } | null;

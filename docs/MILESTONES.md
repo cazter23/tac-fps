@@ -26,6 +26,11 @@ leave each milestone playable before starting the next.
   night-vision overlay.
 - **Settings.** Saved sensitivity, invert Y, FOV, volume, lean and crouch modes, and editable
   bindings with conflict checks and reset.
+- **Nightingale 3D & deployment (M7 foundation).** 3D geometry is built from the validated
+  Nightingale `MapGraph` (`world/graphWorld.ts`), and Nightingale is live and deployable as a
+  playable compound contract.
+- **Weapon noise on `shot-fired`.** `shot-fired` already carries `noise` and `audioCueId`
+  (`weapons/weaponState.ts`, `audio/audioLogic.ts`), replacing weapon-ID lookups.
 
 The operations room and game use separate pages. The live runner skips drone recon,
 which will arrive with tag projection. Gadget use and perk consumers remain planned.
@@ -42,16 +47,16 @@ which will arrive with tag projection. Gadget use and perk consumers remain plan
 2. **M6 — Live drone phase.** Fly and observe before insertion. Use the tag registry for
    acquisition and identification, project markers into the HUD, and expose patrols and
    check-ins where visible. Validate the HVT identify-before-neutralize path.
-3. **M7 — Room graphs and Nightingale.** Build 3D geometry from the validated Nightingale graph
-   and make it deployable as the first real compound. Verify two routes into each room,
-   sight lines, sound propagation, and traversal. Add analog door peeks and acoustic
-   masking for the [target scene](design/target-experience.md).
+3. **M7 — Room graphs and Nightingale.** 3D geometry from the validated Nightingale `MapGraph`
+   and live deployment as the first real compound are shipped. Remaining M7 work: verify two
+   routes into each room, sight lines, sound propagation, and traversal tuning, plus analog
+   door peeks and acoustic masking for the [target scene](design/target-experience.md).
 4. **M8 — Gear framework.** Build the operator slots and gunsmith, apply the deployed loadout,
    rig limits, consumables, optics and HUD rules, and gear tradeoffs. Add quick-use controls
    before gadget effects.
-   - Before gear, carry noise on the weapon instance and player stats (review R6).
-     Add the noise type to `shot-fired` and use it in place of the weapon-ID lookup.
-     Footsteps carry pace and use the player stats loudness multiplier.
+   - `shot-fired` already carries `noise` (done), replacing the weapon-ID lookup. Pre-gear prep
+     remaining: carry noise modifiers on runtime weapon instances, and footsteps carry pace
+     and use the player stats loudness multiplier (review R6).
    - The chest rig sets both gadget slots and magazine capacity. Replace the
      placeholder difficulty-based gadget slot cap in `config/progression.ts`
      when rigs land.

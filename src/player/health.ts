@@ -1,7 +1,7 @@
 // Player health and death. PURE LOGIC (no Three.js / DOM).
 //
-// Mutual lethality: the player has `stats.health.max` (config/feel.js) and an enemy hit does
-// `fire.damage` (config/enemies.js), so a couple of hits kill. Every hit funnels through
+// Mutual lethality: the player has `stats.health.max` (config/feel.ts) and an enemy hit does
+// `fire.damage` (config/enemies.ts), so a couple of hits kill. Every hit funnels through
 // damagePlayer(), and EVERY death goes through onPlayerDown() — the one place that decides
 // what "you went down" means. A downed / revive system later replaces that one function
 // (e.g. enter a 'downed' state instead of 'dead'); nothing else needs to change.
