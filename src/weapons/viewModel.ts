@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { Vec3 } from '../types/common.ts';
 import type { EventBus } from '../types/events.ts';
 import { damp } from '../core/math.ts';
-import { loadModel } from '../assets/models.ts';
+import { disposeOwnedResources, loadModel } from '../assets/models.ts';
 import { createScope } from '../game/events.ts';
 import { addHands, type HandPose, type ViewModelHandsConfig } from './viewModelHands.ts';
 import type { WeaponState } from './weaponState.ts';
@@ -74,23 +74,48 @@ export function createViewModel(
   render: ViewModelRenderConfig,
   assets: ViewModelAssetsConfig,
   signal?: AbortSignal,
+  loadWeaponModel: (path: string) => Promise<THREE.Object3D> = loadModel,
 ): ViewModel {
   const cfg = render.viewModel;
   const views = new Map<ViewModelWeapon, SingleWeaponView>(
     Object.values(game.weapons)
       .filter((weapon): weapon is ViewModelWeapon => Boolean(weapon))
-      .map(weapon => [weapon, createWeaponView(camera, game, render, assets, weapon, signal)]),
+      .map(weapon => [weapon, createWeaponView(camera, game, render, assets, weapon, signal, loadWeaponModel)]),
   );
   let shown = game.weapon;
+  let target = game.weapon;
+  let lastPolledWeapon = game.weapon;
   let switchLower = 0;
   let lowered = 0;
 
+  const findWeapon = (id: string): ViewModelWeapon | undefined => {
+    const bySlot = game.weapons[id];
+    if (bySlot && views.has(bySlot)) return bySlot;
+    for (const weapon of views.keys()) {
+      if (weapon.def.id === id) return weapon;
+    }
+    return undefined;
+  };
+
+  const scope = createScope();
+  scope.on(game.events, 'weapon-switched', ({ to }) => {
+    target = findWeapon(to) ?? game.weapon;
+    lastPolledWeapon = game.weapon;
+    if (shown !== target) {
+      switchLower = Math.max(switchLower, lowered);
+    }
+  });
+
   return {
     update(dt: number): void {
+      if (game.weapon !== lastPolledWeapon) {
+        lastPolledWeapon = game.weapon;
+        target = game.weapon;
+      }
       const step = dt / cfg.switchTravelSeconds;
-      if (shown !== game.weapon) {
+      if (shown !== target) {
         switchLower = Math.min(1, Math.max(switchLower, lowered) + step);
-        if (switchLower === 1) shown = game.weapon;
+        if (switchLower === 1) shown = target;
       } else {
         switchLower = Math.max(0, switchLower - step);
       }
@@ -105,6 +130,7 @@ export function createViewModel(
       for (const [weapon, view] of views) view.update(dt, weapon === shown, dip);
     },
     dispose(): void {
+      scope.dispose();
       for (const view of views.values()) view.dispose();
     },
   };
@@ -117,6 +143,7 @@ function createWeaponView(
   assets: ViewModelAssetsConfig,
   weapon: ViewModelWeapon,
   signal?: AbortSignal,
+  loadWeaponModel: (path: string) => Promise<THREE.Object3D> = loadModel,
 ): SingleWeaponView {
   const cfg = render.viewModel;
   const flashCfg = render.muzzleFlash;
@@ -135,9 +162,11 @@ function createWeaponView(
   group.add(flash);
   camera.add(group);
 
+  let disposed = false;
+
   if (fit?.model) {
-    loadModel(fit.model).then((model) => {
-      if (signal?.aborted) return;
+    loadWeaponModel(fit.model).then((model) => {
+      if (disposed || signal?.aborted) return;
       model.rotation.set(fit.rotation.x, fit.rotation.y, fit.rotation.z);
       model.scale.setScalar(fit.scale);
       model.position.set(fit.offset.x, fit.offset.y, fit.offset.z);
@@ -157,6 +186,7 @@ function createWeaponView(
         flash.position.set(fit.muzzle.x, fit.muzzle.y, fit.muzzle.z);
       }
     }).catch((err) => {
+      if (disposed || signal?.aborted) return;
       console.warn(`[viewModel] couldn't load ${fit.model} for ${weaponId}; using the gray box.`, err);
     });
   }
@@ -179,7 +209,11 @@ function createWeaponView(
       flashLeft -= dt;
     },
     dispose(): void {
+      if (disposed) return;
+      disposed = true;
       scope.dispose();
+      disposeOwnedResources(group);
+      group.clear();
       camera.remove(group);
     },
   };

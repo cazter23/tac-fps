@@ -3,6 +3,7 @@ import { config } from '../config/index.ts';
 import type { Game } from '../game/createGame.ts';
 import type { MissionData } from '../types/mission.ts';
 import type { PlayerCameraPose } from '../types/player.ts';
+import { disposeOwnedResources } from '../assets/models.ts';
 import { createWorldView } from '../world/worldView.ts';
 import { createHitMarksView } from '../weapons/hitMarksView.ts';
 import { createViewModel } from '../weapons/viewModel.ts';
@@ -79,22 +80,7 @@ export function createSceneRuntime(host: HTMLElement, game: Game, mission: Missi
       viewModel.dispose();
       enemyView.dispose();
       civilianView.dispose();
-      const resources = new Set<{ dispose(): void }>();
-      scene.traverse(object => {
-        if (object instanceof THREE.InstancedMesh) resources.add(object);
-        if (object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points) {
-          if (object.geometry) resources.add(object.geometry);
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          for (const material of materials) {
-            if (!material) continue;
-            resources.add(material);
-            for (const value of Object.values(material)) {
-              if (value instanceof THREE.Texture) resources.add(value);
-            }
-          }
-        }
-      });
-      for (const resource of resources) resource.dispose();
+      disposeOwnedResources(scene);
       scene.clear();
       renderer.dispose();
       renderer.forceContextLoss();
