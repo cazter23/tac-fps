@@ -79,7 +79,10 @@ export function createWeapon({
     },
 
     cancelReload(): void {
-      w.reloadLeft = 0;
+      if (w.reloadLeft > 0) {
+        w.reloadLeft = 0;
+        events.emit('reload-cancelled', { weaponId: def.id });
+      }
     },
 
     reloading(): boolean {
@@ -107,7 +110,7 @@ export function createWeapon({
         return;
       }
 
-      if (input.actionPressed('reload') && w.ammo < def.magazine && w.mags.some((n) => n > w.ammo)) {
+      if (input.actionPressed('reload') && w.ammo < def.magazine && w.mags.some((n) => n > w.ammo) && canFire()) {
         w.reloadLeft = def.reloadSeconds;
         events.emit('reload-start', { weaponId: def.id, seconds: def.reloadSeconds });
         return;

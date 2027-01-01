@@ -194,7 +194,11 @@ export function createPlayerController({ world, stats, spawn }: PlayerController
     const wasOnGround = p.onGround;
     vel.y -= m.gravity * dt;
     pos.y += vel.y * dt;
-    const ground = supportHeight(world, pos.x, pos.z, stats.body.radius, pos.y + m.stepHeight);
+    let ground = supportHeight(world, pos.x, pos.z, stats.body.radius, pos.y + m.stepHeight);
+    if (ground > from + 1e-6 && !fitsAt(world, pos.x, ground, pos.z, stats.body.radius, p.height())) {
+      // No headroom to step up under a low ceiling: stay on the highest lower support.
+      ground = supportHeight(world, pos.x, pos.z, stats.body.radius, from + 1e-6);
+    }
     if (pos.y <= ground || (wasOnGround && ground >= from - m.stepHeight - 1e-6)) {
       pos.y = ground;
       vel.y = 0;
