@@ -16,14 +16,14 @@ function surfaceFromTag(tag: string | undefined, allowBare: boolean): SoundSurfa
 }
 
 // The supporting box under a point: its footprint covers x/z and its top is within a step of y.
-function supportingBox(world: SurfaceWorld | undefined, pos: Vec3): Box | null {
+function supportingBox(world: SurfaceWorld | undefined, pos: Vec3, slack: number): Box | null {
   const boxes = world?.staticBoxes ?? world?.boxes ?? [];
   let best: Box | null = null;
   let bestDelta = Infinity;
   for (const b of boxes) {
     if (pos.x < b.min.x || pos.x > b.max.x || pos.z < b.min.z || pos.z > b.max.z) continue;
     const delta = Math.abs(b.max.y - pos.y);
-    if (delta > worldBuild.floorAtSlack) continue;
+    if (delta > slack) continue;
     if (delta < bestDelta || (delta === bestDelta && best !== null && b.max.y > best.max.y)) {
       best = b;
       bestDelta = delta;
@@ -32,7 +32,11 @@ function supportingBox(world: SurfaceWorld | undefined, pos: Vec3): Box | null {
   return best;
 }
 
-export function surfaceAt(world: SurfaceWorld | undefined, pos: Vec3): SoundSurface {
+export function surfaceAt(
+  world: SurfaceWorld | undefined,
+  pos: Vec3,
+  slack = worldBuild.floorAtSlack,
+): SoundSurface {
   const room = world?.topology ? world.topology.roomAt(pos) : null;
   if (room) {
     for (const tag of room.tags) {
@@ -40,10 +44,22 @@ export function surfaceAt(world: SurfaceWorld | undefined, pos: Vec3): SoundSurf
       if (surface) return surface;
     }
   }
-  const support = supportingBox(world, pos);
+  const support = supportingBox(world, pos, slack);
   const boxSurface = surfaceFromTag(support?.materialTag, true);
   if (boxSurface) return boxSurface;
   if (room) return room.tags.includes('exterior') ? 'gravel' : 'concrete';
+  if (support) {
+    if (support.materialTag === 'interior') return 'concrete';
+    if (support.materialTag === 'exterior') return 'gravel';
+    if (world?.topology && support.roomIds?.length) {
+      const rooms = support.roomIds
+        .map((id) => world.topology?.roomsById.get(id))
+        .filter((candidate): candidate is NonNullable<typeof candidate> => candidate !== undefined);
+      if (rooms.length) {
+        return rooms.every((candidate) => candidate.tags.includes('exterior')) ? 'gravel' : 'concrete';
+      }
+    }
+  }
   // Outside any MapGraph room is exterior terrain; legacy maps default to concrete.
   return world?.topology ? 'gravel' : 'concrete';
 }

@@ -6,6 +6,7 @@ import { createGuardLocomotion, walkTo } from '../src/enemies/ai/locomotion.ts';
 import { angleDiff, yawTo } from '../src/enemies/ai/perception.ts';
 import { createEnemy } from '../src/enemies/enemy.ts';
 import { createEventBus } from '../src/game/events.ts';
+import { createRunStats } from '../src/mission/runStats.ts';
 import { createScriptedInput, makeHeadlessGame, step, testMap } from './helpers/headlessGame.js';
 
 const point = (x, y = 0, z = 0) => ({ x, y, z });
@@ -110,11 +111,38 @@ test('at Alarm, a holding guard in search turns his sweep center toward a player
   assert.equal(holder.state, 'search');
   assert.equal(holder.followingOrder, true);
   assert.deepEqual(holder.compoundOrder, orderBefore);
-  assert.ok(Math.abs(angleDiff(holder.searchYaw, wantYaw)) < 1e-6, 'searchYaw snaps to face the player gunshot behind him');
-  assert.equal(holder.stateTime, 0, 'search sweep phase resets so yaw centers on the noise immediately');
+  assert.ok(Math.abs(angleDiff(holder.searchYaw, wantYaw)) < 1e-6, 'searchYaw re-centers on the player gunshot behind him');
+  assert.equal(holder.stateTime, 0, 'search sweep phase resets toward the new center');
 
+  // Must turn smoothly at turnRate instead of teleporting 180° in a single tick.
   step(g);
-  assert.ok(Math.abs(angleDiff(holder.yaw, wantYaw)) < 0.1, 'guard faces toward the noise on the next tick');
+  const maxOneTickTurn = holder.def.turnRate * g.dt + 1e-6;
+  assert.ok(
+    Math.abs(angleDiff(0, holder.yaw)) <= maxOneTickTurn,
+    `guard must respect turnRate on the first tick (turned ${Math.abs(angleDiff(0, holder.yaw)).toFixed(3)} rad)`,
+  );
+  assert.ok(
+    Math.abs(angleDiff(holder.yaw, wantYaw)) > 1.0,
+    'guard does not instantly snap 180° behind himself in one tick',
+  );
+
+  // Within ~0.5 s at turnRate=7 rad/s he finishes turning to face the gunshot's sweep center.
+  step(g, 35);
+  assert.ok(Math.abs(angleDiff(holder.yaw, wantYaw)) <= holder.def.hearing.lookSweep + 0.05, 'guard turns to cover the gunshot behind him');
+
+  // An idle guard at Alarm also rotates smoothly via search rather than snapping yaw.
+  const idleGuard = g.enemies.spawn({ id: 'idle-alarm', position: point(3, 0, 0), yaw: 0 });
+  idleGuard.state = 'idle';
+  idleGuard.compoundOrder = null;
+  idleGuard.followingOrder = false;
+  g.events.emit('sound', {
+    position: point(3, 1.6, 8),
+    loudness: cfg.audio.loudness.gunshot,
+    type: 'gunshot',
+    source: 'player',
+  });
+  assert.equal(idleGuard.yaw, 0, 'idle guard yaw does not snap synchronously on sound');
+  assert.equal(idleGuard.state, 'search', 'idle guard transitions to search to turn smoothly');
 });
 
 test('a guard shooting through another guard hits the intervening ally instead of the player behind him', () => {
@@ -127,6 +155,9 @@ test('a guard shooting through another guard hits the intervening ally instead o
   const blocker = g.enemies.spawn({ id: 'blocker', position: point(0, 0, 4), yaw: 0 });
   const shooter = g.enemies.spawn({ id: 'shooter', position: point(0, 0, -2), yaw: Math.PI });
 
+  const stats = createRunStats(g.events, { missionId: 'friendly-fire-test', objectives: [], now: () => g.time });
+  const deathEvents = [];
+  g.events.on('entity-died', (payload) => deathEvents.push(payload));
   const playerHitsWhileAlive = [];
   const shotsWhileAlive = [];
   g.events.on('player-hit', (payload) => {
@@ -142,6 +173,16 @@ test('a guard shooting through another guard hits the intervening ally instead o
   assert.equal(blocker.alive, false, 'the intervening guard should be killed by the ally behind him');
   assert.ok(shotsWhileAlive.length >= 2, 'rifle guard damage (50) kills a 100 HP guard in two shots');
   assert.equal(playerHitsWhileAlive.length, 0, 'no shot should pass through a living ally to hit the player');
+  assert.equal(deathEvents.at(-1)?.entity, blocker.id);
+  assert.equal(deathEvents.at(-1)?.source, shooter.id, 'friendly-fire death attributes the shooting guard as source');
+  assert.equal(stats.snapshot.kills, 0, 'friendly-fire guard kill is not credited as a player kill');
+  assert.deepEqual(stats.snapshot.killedEntities, [], 'friendly-fire guard kill is not added to player killedEntities');
+
+  // Killing the remaining guard as the player IS credited.
+  g.enemies.damage(shooter, shooter.health, 'player');
+  assert.equal(stats.snapshot.kills, 1, 'player-sourced enemy kill increments kills');
+  assert.deepEqual(stats.snapshot.killedEntities, [shooter.id], 'player-sourced enemy kill is recorded');
+  stats.dispose();
   for (const shot of shotsWhileAlive) {
     assert.equal(shot.hitPlayer, false, 'friendly-fire shot must not set hitPlayer');
     assert.ok(

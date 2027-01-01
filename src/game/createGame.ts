@@ -113,7 +113,7 @@ export function createGame({
     'actor-hit': ({ actorId, damage, point }) => {
       const enemy = enemies.list.find(e => e.id === actorId);
       if (enemy) {
-        enemies.damage(enemy, damage);
+        enemies.damage(enemy, damage, 'player');
         return;
       }
       const civilian = civilians.list.find(c => c.id === actorId);
@@ -322,7 +322,11 @@ export function createGame({
     debug,
 
     update(dt = g.dt): void {
-      if ((g.missionRunner?.outcome || g.state === 'dead') && g.input.actionPressed('reload')) g.restart();
+      if ((g.missionRunner?.outcome || g.state === 'dead') && g.input.actionPressed('reload')) {
+        g.restart();
+        g.input.endTick();
+        return;
+      }
       if (g.missionRunner?.outcome) {
         g.input.endTick();
         return;

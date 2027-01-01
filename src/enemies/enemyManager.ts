@@ -128,19 +128,19 @@ export function createEnemyManager({
     }
     const hitPlayer = !!body && !civilianHit && !allyHit;
     events.emit('enemy-shot', { enemyId: e.id, origin, dir, end, hitPlayer });
-    if (allyHit) manager.damage(allyHit.target, f.damage);
+    if (allyHit) manager.damage(allyHit.target, f.damage, e.id);
     else if (civilianHit) civilians.damage(civilianHit.target, f.damage, end, origin, e.id);
     else if (hitPlayer && body) events.emit('player-hit', { enemyId: e.id, damage: f.damage, point: body.point });
   }
 
   // Re-orient a holding/searching guard during Alarm without pulling him off his compound order.
+  // Turns smoothly at turnRate in search rather than snapping yaw in a single tick.
   function faceAlarmThreat(e: EnemyRecord, threat: Vec3): void {
     if (!e.alive || e.state === 'engage') return;
     if (e.state === 'search' || e.state === 'idle') {
-      const targetYaw = yawTo(e.position, threat);
-      e.searchYaw = targetYaw;
+      e.searchYaw = yawTo(e.position, threat);
       e.stateTime = 0;
-      if (e.state === 'idle') e.yaw = targetYaw;
+      if (e.state === 'idle') e.state = 'search';
     }
   }
 
@@ -165,11 +165,16 @@ export function createEnemyManager({
       director.rosterChanged();
     },
 
-    damage(e: EnemyRecord, amount: number): void {
+    damage(e: EnemyRecord, amount: number, source?: string): void {
       if (!e.takeDamage(amount)) return;
       interruptCallin(e);
       director.rosterChanged();
-      events.emit('entity-died', { entity: e.id, kind: 'enemy', position: { ...e.position } });
+      events.emit('entity-died', {
+        entity: e.id,
+        kind: 'enemy',
+        ...(source !== undefined && { source }),
+        position: { ...e.position },
+      });
       events.emit('enemy-died', { enemy: e });
     },
 

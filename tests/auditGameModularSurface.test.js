@@ -70,6 +70,24 @@ test('surfaceAt on Nightingale: exterior yards/approaches are gravel, interior r
 
   const g = makeHeadlessGame({ map: testMap() });
   assert.equal(surfaceAt(g.world, { x: 0, y: 0, z: 0 }), 'concrete', 'legacy ground defaults to concrete');
+
+  // Every step of Nightingale's interior staircases — including the top step in the slab gap
+  // where roomAt() returns null — must resolve to interior concrete, never exterior gravel.
+  for (const stair of world.stairs) {
+    for (let i = 0; i <= stair.steps; i++) {
+      const f = i / stair.steps;
+      const pos = {
+        x: stair.lower.x + (stair.upper.x - stair.lower.x) * f,
+        y: stair.lower.y + (stair.upper.y - stair.lower.y) * f,
+        z: stair.lower.z + (stair.upper.z - stair.lower.z) * f,
+      };
+      assert.equal(
+        surfaceAt(world, pos),
+        'concrete',
+        `${stair.id} step ${i} at y=${pos.y.toFixed(2)} should be concrete`,
+      );
+    }
+  }
 });
 
 test('player footsteps carry gravel vs concrete surfaces and resolve matching audio cues', () => {

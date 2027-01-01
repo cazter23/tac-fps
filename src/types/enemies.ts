@@ -14,7 +14,7 @@ export interface EnemyManager {
   list: EnemyRecord[];
   spawn(params: EnemySpawnParams, options?: EnemySpawnOptions): EnemyRecord;
   clear(): void;
-  damage(e: EnemyRecord, amount: number): void;
+  damage(e: EnemyRecord, amount: number, source?: string): void;
   resetAlert(): void;
   alive(): EnemyRecord[];
   hitTargets(): EnemyRecord[];

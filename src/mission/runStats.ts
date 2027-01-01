@@ -49,8 +49,8 @@ export function createRunStats(
     events.on('shot-fired', () => { shotsFired += 1; }),
     events.on('actor-hit', () => { hits += 1; }),
     events.on('entity-died', ({ entity, kind, source }) => {
-      if ((kind === 'civilian' || kind === 'hostage') && source !== undefined && source !== 'player') {
-        collateralDeaths.add(entity);
+      if (source !== undefined && source !== 'player') {
+        if (kind === 'civilian' || kind === 'hostage') collateralDeaths.add(entity);
         return;
       }
       if (kind && kind !== 'player') killedEntities.add(entity);

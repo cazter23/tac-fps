@@ -102,7 +102,8 @@ export function stepEnemy(e: EnemyRecord, seen: { point: Vec3 } | null, actions:
     }
     case 'search': {
       const h = def.hearing;
-      e.yaw = e.searchYaw + Math.sin((e.stateTime / h.lookSeconds) * 2 * Math.PI * h.lookSweeps) * h.lookSweep;
+      const want = e.searchYaw + Math.sin((e.stateTime / h.lookSeconds) * 2 * Math.PI * h.lookSweeps) * h.lookSweep;
+      turnToward(e, want, dt);
       if (e.stateTime >= h.lookSeconds && !e.followingOrder) resumeDuty(e);   // on an order: keep watching there
       break;
     }
