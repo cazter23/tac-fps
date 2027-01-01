@@ -60,6 +60,9 @@ export function validateMission(mission: unknown): string[] {
   }
   check(Number.isSafeInteger(missionRecord.difficulty) && (missionRecord.difficulty as number) > 0,
     'difficulty', 'expected a positive integer tier');
+  if (missionRecord.briefingText !== undefined) {
+    check(string(missionRecord.briefingText), 'briefingText', 'expected a nonempty string');
+  }
 
   function spawn(row: Record<string, unknown>, path: string): void {
     id(row.id, `${path}.id`, ids);
@@ -67,23 +70,52 @@ export function validateMission(mission: unknown): string[] {
     check(position(row.position), `${path}.position`, 'expected finite x, y and z coordinates');
   }
 
-  rows(missionRecord.enemySpawns, 'enemySpawns', (row, path) => {
-    spawn(row, path);
-    check(string(row.archetype), `${path}.archetype`, 'expected a nonempty archetype id');
-    if (row.patrolRoute !== undefined &&
-        check(Array.isArray(row.patrolRoute), `${path}.patrolRoute`, 'expected an array of positions')) {
-      for (const [index, point] of (row.patrolRoute as unknown[]).entries()) {
+  function checkPatrolRoute(value: unknown, path: string): void {
+    if (value !== undefined
+        && check(Array.isArray(value), `${path}.patrolRoute`, 'expected an array of positions')) {
+      for (const [index, point] of (value as unknown[]).entries()) {
         check(position(point), `${path}.patrolRoute[${index}]`, 'expected finite x, y and z coordinates');
       }
     }
+  }
+
+  rows(missionRecord.enemySpawns, 'enemySpawns', (row, path) => {
+    spawn(row, path);
+    check(string(row.archetype), `${path}.archetype`, 'expected a nonempty archetype id');
+    checkPatrolRoute(row.patrolRoute, path);
   });
   rows(missionRecord.civilianSpawns, 'civilianSpawns', (row, path) => {
     spawn(row, path);
+    if (row.archetype !== undefined) {
+      check(string(row.archetype), `${path}.archetype`, 'expected a nonempty archetype id');
+    }
     if (row.role !== undefined) check(row.role === 'hostage', `${path}.role`, 'expected hostage');
     if (row.role === 'hostage' && string(row.id)) reachableEntities.add(row.id);
     check(['cower', 'flee'].includes(row.behavior as string), `${path}.behavior`, 'expected cower or flee');
   });
   if (missionRecord.itemSpawns !== undefined) rows(missionRecord.itemSpawns, 'itemSpawns', spawn);
+  const reinforcementSites = new Set<string>();
+  if (missionRecord.reinforcementSpawns !== undefined
+    && check(record(missionRecord.reinforcementSpawns), 'reinforcementSpawns', 'expected an object of reinforcement spawn groups')) {
+    const groups = missionRecord.reinforcementSpawns as Record<string, unknown>;
+    for (const [site, group] of Object.entries(groups)) {
+      if (check(string(site), 'reinforcementSpawns', 'expected a nonempty site id')) {
+        reinforcementSites.add(site);
+      }
+      rows(group, `reinforcementSpawns.${site}`, (row, path) => {
+        if (row.id !== undefined) {
+          id(row.id, `${path}.id`, ids);
+          if (string(row.id)) entities.add(row.id);
+        }
+        check(position(row.position), `${path}.position`, 'expected finite x, y and z coordinates');
+        check(string(row.archetype), `${path}.archetype`, 'expected a nonempty archetype id');
+        if (row.yaw !== undefined) {
+          check(Number.isFinite(row.yaw), `${path}.yaw`, 'expected a finite heading');
+        }
+        checkPatrolRoute(row.patrolRoute, path);
+      }, true);
+    }
+  }
   rows(missionRecord.insertionPoints, 'insertionPoints', (row, path) => {
     id(row.id, `${path}.id`, ids);
     check(position(row.position), `${path}.position`, 'expected finite x, y and z coordinates');
@@ -111,8 +143,15 @@ export function validateMission(mission: unknown): string[] {
       check(Number.isFinite(row.delaySeconds) && (row.delaySeconds as number) >= 0,
         `${path}.delaySeconds`, 'expected a finite nonnegative delay');
     }
-    if (row.target !== undefined || consequenceTargetRequired[row.effect as ConsequenceKind] === true) {
-      check(string(row.target), `${path}.target`, 'expected a nonempty target id');
+    const needsTarget = consequenceTargetRequired[row.effect as ConsequenceKind] === true;
+    if (row.target !== undefined || needsTarget) {
+      if (check(string(row.target), `${path}.target`, 'expected a nonempty target id')) {
+        if (row.effect === 'reinforcements') {
+          check(reinforcementSites.has(row.target as string), `${path}.target`, 'expected a declared reinforcement site');
+        } else if (needsTarget) {
+          check(entities.has(row.target as string), `${path}.target`, 'expected a declared entity id');
+        }
+      }
     }
   });
   const radio = missionRecord.handlerRadio;

@@ -1,5 +1,5 @@
-import { feel } from '../config/feel.ts';
-import { mapGraph } from '../config/mapGraph.ts';
+import { feel as defaultFeel } from '../config/feel.ts';
+import { mapGraph as defaultMapGraph } from '../config/mapGraph.ts';
 import { longCorridors } from './corridors.ts';
 import type { CorridorPortal } from './corridors.ts';
 import {
@@ -19,6 +19,17 @@ const nonnegative = (value: unknown): boolean => Number.isFinite(value) && (valu
 const optional = (value: unknown, checkFn: (value: unknown) => boolean): boolean =>
   value === undefined || checkFn(value);
 
+export interface ValidateMapOptions {
+  feel?: {
+    body: { radius: number; standHeight: number };
+    move: { stepHeight: number };
+    vault: { minHeight: number; maxHeight: number };
+  };
+  mapGraph?: {
+    stairs: { maxPitchDegrees: number };
+  };
+}
+
 export interface MapValidationResult {
   errors: string[];
   warnings: string[];
@@ -36,7 +47,9 @@ interface Flight {
 
 type RowVisitor = (row: Record<string, unknown>, path: string) => void;
 
-export function validateMap(graph: unknown): MapValidationResult {
+export function validateMap(graph: unknown, options: ValidateMapOptions = {}): MapValidationResult {
+  const feelCfg = options.feel ?? defaultFeel;
+  const mapGraphCfg = options.mapGraph ?? defaultMapGraph;
   const errors: string[] = [];
   const warnings: string[] = [];
   const check = (valid: boolean, message: string): boolean => {
@@ -109,14 +122,15 @@ export function validateMap(graph: unknown): MapValidationResult {
   function anchor(entry: unknown, path: string): MapGraphRoom | null {
     const entryRecord = entry as Record<string, unknown> | null | undefined;
     const room = rooms.get(entryRecord?.roomId as string);
-    if (!check(room !== undefined, `${path} references missing room "${entryRecord?.roomId as string}"`)) return null;
-    const validRoom = room!;
-    const point = entryRecord!.position;
+    if (!check(room !== undefined, `${path} references missing room "${entryRecord?.roomId as string}"`) || !room || !entryRecord) {
+      return null;
+    }
+    const point = entryRecord.position;
     if (!check(isPosition(point), `${path} needs finite x, y and z`)
-      || !check(containsPoint(validRoom.footprint, point as Vec3)
-        && (point as Vec3).y === floors.get(validRoom.floor),
-        `${path} is outside room "${validRoom.id}" at its floor elevation`)) return null;
-    return validRoom;
+      || !check(containsPoint(room.footprint, point as Vec3)
+        && (point as Vec3).y === floors.get(room.floor),
+        `${path} is outside room "${room.id}" at its floor elevation`)) return null;
+    return room;
   }
 
   const gaps: Gap[] = [];
@@ -134,11 +148,11 @@ export function validateMap(graph: unknown): MapValidationResult {
         || !check((a.x === b.x) !== (a.z === b.z), `${path} needs a nonzero axis-aligned stair run`)
         || !check(positive(width), `${path} needs a positive width`)) return;
       const shape = stairGeometry(connection as StairsConnection);
-      const { maxPitchDegrees } = mapGraph.stairs;
+      const { maxPitchDegrees } = mapGraphCfg.stairs;
       // A guideline, like the corridor limit: steep fixtures still validate, with a warning.
-      if (shape.tread < feel.body.radius || shape.pitchDegrees > maxPitchDegrees) {
+      if (shape.tread < feelCfg.body.radius || shape.pitchDegrees > maxPitchDegrees) {
         warnings.push(`${path} is too steep: ${shape.steps} steps of ${shape.tread.toFixed(2)} m at ${shape.pitchDegrees.toFixed(1)}°`
-          + ` (a tread needs ${feel.body.radius} m and the pitch limit is ${maxPitchDegrees}°)`);
+          + ` (a tread needs ${feelCfg.body.radius} m and the pitch limit is ${maxPitchDegrees}°)`);
       }
       flights.push({ id: connection.id as string, shape, rooms: { [lower.floor]: lower.id, [upper.floor]: upper.id } });
       if (isTraversable(connection as MapGraphConnection)) {
@@ -153,22 +167,23 @@ export function validateMap(graph: unknown): MapValidationResult {
     const roomIds = connection.rooms as string[];
     const [a, b] = roomIds.map(id => rooms.get(id));
     if (!check(a !== undefined && b !== undefined,
-      `${path} references missing room "${a ? roomIds[1] : roomIds[0]}"`)) return;
-    const wall = sharedWall(a!, b!);
-    if (!check(wall !== null, `${path} needs a shared wall between "${a!.id}" and "${b!.id}"`)) return;
+      `${path} references missing room "${a ? roomIds[1] : roomIds[0]}"`) || !a || !b) return;
+    const wall = sharedWall(a, b);
+    if (!check(wall !== null, `${path} needs a shared wall between "${a.id}" and "${b.id}"`) || !wall) return;
 
     const sill = kind === 'window' ? connection.sill : 0;
     const { at, top } = connection;
     if (!check(Number.isFinite(at) && positive(width), `${path} needs a finite centre and positive width`)
         || !check(nonnegative(sill) && Number.isFinite(top) && (top as number) > (sill as number)
-          && (top as number) <= Math.min(a!.ceilingHeight, b!.ceilingHeight), `${path} has invalid sill or top height`)
+          && (top as number) <= Math.min(a.ceilingHeight, b.ceilingHeight), `${path} has invalid sill or top height`)
         || !check(kind === 'window' || connection.sill === undefined, `${path} cannot have a sill`)
         || !check(kind !== 'door' || ['min', 'max'].includes(connection.hinge as string),
           `${path} needs a min or max hinge`)) return;
 
-    const y = floors.get(a!.floor)!;
-    const gap: Gap = { ...wallPortal(connection as unknown as WallConnection, wall!, y), floor: a!.floor };
-    if (!check(gap.from >= wall!.from && gap.to <= wall!.to, `${path} does not fit the shared wall`)) return;
+    const y = floors.get(a.floor);
+    if (y === undefined) return;
+    const gap: Gap = { ...wallPortal(connection as unknown as WallConnection, wall, y), floor: a.floor };
+    if (!check(gap.from >= wall.from && gap.to <= wall.to, `${path} does not fit the shared wall`)) return;
     const collision = gaps.find(other => gap.floor === other.floor && gap.axis === other.axis
       && gap.at === other.at && gap.from < other.to && other.from < gap.to);
     if (!check(!collision, `${path} overlaps gap "${collision?.id}"`)) return;
@@ -180,12 +195,13 @@ export function validateMap(graph: unknown): MapValidationResult {
   // flight. The run's footprint is the open shaft on the upper floor and the side of the steps on
   // the lower one, so a gap facing it is a drop or a ledge. Windows are not walking routes.
   if (positive(graphRecord.wallThickness)) {
-    const body = 2 * feel.body.radius;
+    const body = 2 * feelCfg.body.radius;
     const face = (graphRecord.wallThickness as number) / 2;
     for (const gap of gaps) {
       if (gap.kind === 'window') continue;
       for (const { id, shape, rooms: landingRooms } of flights) {
-        if (!gap.rooms.includes(landingRooms[gap.floor]!)) continue;
+        const landingRoom = landingRooms[gap.floor];
+        if (!landingRoom || !gap.rooms.includes(landingRoom)) continue;
         const side = { from: shape.centre - shape.width / 2, to: shape.centre + shape.width / 2 };
         // Along the wall, the flight covers its length (a side wall) or its width (an end wall).
         const facing = gap.axis === shape.axis ? shape : side;
@@ -204,18 +220,18 @@ export function validateMap(graph: unknown): MapValidationResult {
   rows('cover', (item, path) => {
     const room = rooms.get(item.roomId as string);
     if (!check(room !== undefined, `${path} references missing room "${item.roomId as string}"`)
+      || !room
       || !check(isFootprint(item.footprint), `${path} needs a valid X/Z footprint`)
       || !check(positive(item.height) && typeof item.standable === 'boolean',
         `${path} needs a positive height and standable flag`)) return;
-    const validRoom = room!;
     const { minX, minZ, maxX, maxZ } = item.footprint as Footprint;
-    check(containsPoint(validRoom.footprint, { x: minX, z: minZ })
-      && containsPoint(validRoom.footprint, { x: maxX, z: maxZ }), `${path} is outside room "${validRoom.id}"`);
+    check(containsPoint(room.footprint, { x: minX, z: minZ })
+      && containsPoint(room.footprint, { x: maxX, z: maxZ }), `${path} is outside room "${room.id}"`);
     if (!item.standable) return;
     const height = item.height as number;
-    const accessible = height <= feel.move.stepHeight
-      || (height >= feel.vault.minHeight && height <= feel.vault.maxHeight);
-    const clearance = validRoom.tags.includes('exterior') || validRoom.ceilingHeight >= height + feel.body.standHeight;
+    const accessible = height <= feelCfg.move.stepHeight
+      || (height >= feelCfg.vault.minHeight && height <= feelCfg.vault.maxHeight);
+    const clearance = room.tags.includes('exterior') || room.ceilingHeight >= height + feelCfg.body.standHeight;
     if (!accessible || !clearance) warnings.push(`${path} exceeds the step, vault or standing clearance limits`);
   });
 
@@ -239,17 +255,18 @@ export function validateMap(graph: unknown): MapValidationResult {
 
   const neighbors = new Map<string, string[]>([...rooms.keys()].map((id): [string, string[]] => [id, []]));
   for (const { rooms: [a, b] } of traversable) {
-    neighbors.get(a)!.push(b);
-    neighbors.get(b)!.push(a);
+    neighbors.get(a)?.push(b);
+    neighbors.get(b)?.push(a);
   }
   const first = rooms.keys().next().value as string | undefined;
   const reachable = new Set<string>(first === undefined ? [] : [first]);
   for (const id of reachable) {
-    for (const neighbor of neighbors.get(id)!) reachable.add(neighbor);
+    for (const neighbor of neighbors.get(id) ?? []) reachable.add(neighbor);
   }
   for (const [id, routes] of neighbors) {
     if (!reachable.has(id)) errors.push('Room "' + id + '" is unreachable from "' + first + '"');
-    if (routes.length < 2 && !label(rooms.get(id)!.allowSingleEntry)) {
+    const room = rooms.get(id);
+    if (routes.length < 2 && !(room && label(room.allowSingleEntry))) {
       errors.push('Room "' + id + '" has fewer than two ways in');
     }
   }

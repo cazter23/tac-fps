@@ -1,6 +1,12 @@
 import { recon } from '../config/recon.ts';
 import type { EventBus, TagLevel, TagState, Vec3 } from '../types/index.ts';
 
+export interface TaggingConfig {
+  maxTags: number;
+  spotSeconds: number;
+  identifySeconds: number;
+}
+
 export interface TagObservation {
   entity: string;
   position: Vec3;
@@ -13,7 +19,7 @@ export interface TagRegistry {
   dispose(): void;
 }
 
-export function createTagging(events: EventBus): TagRegistry {
+export function createTagging(events: EventBus, tuning: TaggingConfig = recon): TagRegistry {
   const tags = new Map<string, TagState>();
   const dead = new Set<string>();
   const unsubscribe = events.on('entity-died', ({ entity }) => {
@@ -26,14 +32,14 @@ export function createTagging(events: EventBus): TagRegistry {
       return structuredClone(tags);
     },
     observe({ entity, position, observedSeconds }: TagObservation) {
-      if (dead.has(entity) || !Number.isFinite(observedSeconds) || observedSeconds < recon.spotSeconds) {
+      if (dead.has(entity) || !Number.isFinite(observedSeconds) || observedSeconds < tuning.spotSeconds) {
         return false;
       }
 
       const previous = tags.get(entity);
-      if (previous?.level === 'identified' || (!previous && tags.size >= recon.maxTags)) return false;
+      if (previous?.level === 'identified' || (!previous && tags.size >= tuning.maxTags)) return false;
 
-      const level: TagLevel = observedSeconds >= recon.identifySeconds ? 'identified' : 'spotted';
+      const level: TagLevel = observedSeconds >= tuning.identifySeconds ? 'identified' : 'spotted';
       if (previous?.level === level) return false;
 
       const { x, y, z } = position;
