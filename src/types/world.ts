@@ -228,6 +228,7 @@ export interface DoorTargetPlayer {
   yaw: number;
   pitch?: number;
   height(): number;
+  cameraPose?(alpha?: number): Vec3;
 }
 
 export interface DoorTuning {
