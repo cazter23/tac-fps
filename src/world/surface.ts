@@ -1,8 +1,8 @@
 // What the ground sounds like underfoot. PURE LOGIC (no DOM/WebGL).
 // Explicit material tags win; then a room's category (MapGraph); then the world default.
+import { worldBuild } from '../config/worldBuild.ts';
 import type { Box, SoundSurface, Vec3, WorldData } from '../types/index.ts';
 
-const SUPPORT_TOLERANCE = 0.35;
 const SURFACES: readonly SoundSurface[] = ['gravel', 'concrete', 'wood'];
 
 export type SurfaceWorld = Partial<Pick<WorldData, 'topology' | 'staticBoxes' | 'boxes'>>;
@@ -23,7 +23,7 @@ function supportingBox(world: SurfaceWorld | undefined, pos: Vec3): Box | null {
   for (const b of boxes) {
     if (pos.x < b.min.x || pos.x > b.max.x || pos.z < b.min.z || pos.z > b.max.z) continue;
     const delta = Math.abs(b.max.y - pos.y);
-    if (delta > SUPPORT_TOLERANCE) continue;
+    if (delta > worldBuild.floorAtSlack) continue;
     if (delta < bestDelta || (delta === bestDelta && best !== null && b.max.y > best.max.y)) {
       best = b;
       bestDelta = delta;

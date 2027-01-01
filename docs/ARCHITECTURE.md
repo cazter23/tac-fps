@@ -62,6 +62,7 @@ src/
   types/         canonical shared TypeScript interfaces and event map (index.ts re-exports all)
   game/          simulation wiring and update order, DOM-free and headless-testable:
                    createGame.ts    — builds + ticks every system, in order (g.systems)
+                   playerActions.ts — actor IDs, weapon switching, interact priority, debug hooks
                    events.ts        — typed event bus (`EVENTS`, `createScope()`)
                    missionRunner.ts — wires objectives, alert, run stats, extraction and terminal outcome
   config/        EVERY tunable number. index.ts aggregates the simulation and 3D game-entry
@@ -85,9 +86,11 @@ src/
   enemies/       enemy.ts, enemyManager.ts, civilian.ts, civilianManager.ts (+ *View.ts),
                  ai/perception.ts, ai/stateMachine.ts, ai/compoundDirector.ts, ai/locomotion.ts,
                  hostageEscort.ts (recruitment, following across floors and stairs, escort footsteps)
-  world/         blocks.ts (Map data → boxes; picks the builder by shape), graphWorld.ts (MapGraph →
-                 staticBoxes + topology + doors), collision.ts (rays, cylinder vs boxes),
-                 door.ts (updates dynamicBoxes), navGrid.ts, worldView.ts + doorView.ts (browser side)
+  world/         blocks.ts (Map data → boxes; picks the builder by shape), graphWorld.ts +
+                 graphStages.ts (MapGraph → staticBoxes + topology + doors), collision.ts
+                 (spatial-indexed rays, cylinder vs boxes), surface.ts (footstep surface lookup),
+                 door.ts (updates dynamicBoxes), navGrid.ts + navHeap.ts + navStairs.ts,
+                 worldView.ts + doorView.ts (browser side)
   recon/         tagging.ts (mission-scoped spotted and identified tags)
   mapgraph/      validateMap.ts, geometry.ts, derive.ts, corridors.ts, floor-plan renderer and preview
   sound/         soundModel.ts — PURE LOGIC: hearersOf(soundEvent, listeners) (no audio)
@@ -96,7 +99,7 @@ src/
   stealth/       alert.ts — compound alert state and timed mission consequences
   progression/   profile.ts, contracts.ts, economy.ts, scoring.ts, inventory, intel, factions and perks
   settings/      saved settings and input bindings
-  ui/            operations page, briefing, loadout, mission board, debrief, settings and live HUD
+  ui/            operations page, briefing, loadout + loadoutControls, mission board, debrief, settings and live HUD
 public/assets/   outside files served as-is: weapons/*.glb, audio/* (credits: CREDITS.md)
 tests/           *.test.js (node:test) + helpers/headlessGame.js
 tools/           dev scripts (build helpers, etc.)

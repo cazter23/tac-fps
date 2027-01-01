@@ -127,7 +127,10 @@ export function createGame({
   const selectedMap = mission?.mapId ?? mapId;
   const mapRegistry: Record<string, MapData | MapGraph> = config.maps;
   if (!map && !Object.hasOwn(mapRegistry, selectedMap)) throw new Error('Map cannot be built: ' + selectedMap);
-  const world = buildWorld(map ?? mapRegistry[selectedMap], config.worldBuild);
+  const world = buildWorld(map ?? mapRegistry[selectedMap], config.worldBuild, {
+    feel: config.feel,
+    mapGraph: config.mapGraph,
+  });
   const insertion = insertionId === undefined ? mission?.insertionPoints?.[0]
     : mission?.insertionPoints?.find(point => point.id === insertionId);
   if (insertionId !== undefined && !insertion) throw new Error('Unknown insertion: ' + insertionId);

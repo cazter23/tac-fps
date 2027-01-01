@@ -164,7 +164,7 @@ export function validateMission(mission: unknown): string[] {
       && check(record(radioRecord.reinforcements), 'handlerRadio.reinforcements', 'expected lines by reinforcement site')) {
       const reinforcements = radioRecord.reinforcements as Record<string, unknown>;
       for (const [site, line] of Object.entries(reinforcements)) {
-        check(Object.hasOwn(missionRecord.reinforcementSpawns ?? {}, site) && string(line),
+        check(reinforcementSites.has(site) && string(line),
           `handlerRadio.reinforcements.${site}`, 'expected a nonempty line for a declared reinforcement site');
       }
     }

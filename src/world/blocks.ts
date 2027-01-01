@@ -5,6 +5,7 @@ import { worldBuild } from '../config/worldBuild.ts';
 import type { Box, BoxKind } from '../types/common.ts';
 import type { BuildingDef, MapData, MapGraph, Opening, WorldBuildTuning, WorldData } from '../types/world.ts';
 import { buildGraphWorld, isMapGraph } from './graphWorld.ts';
+import type { BuildGraphWorldOptions } from './graphWorld.ts';
 
 const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, kind: BoxKind): Box => ({
   min: { x: x0, y: y0, z: z0 },
@@ -111,8 +112,12 @@ export function floorAt(world: Pick<WorldData, 'floors'>, y: number, slack = wor
 //     doors  : door definitions for world/door.ts (base `y` optional, default 0),
 //     stairs : flights between floors (graphWorld.ts), empty on a flat map,
 //     spawn  : { x, y?, z, yaw } with no mission,   facing(position) -> a default yaw there }
-export function buildWorld(map: MapData | MapGraph, tuning: WorldBuildTuning = worldBuild): WorldData {
-  if (isMapGraph(map)) return buildGraphWorld(map, tuning);
+export function buildWorld(
+  map: MapData | MapGraph,
+  tuning: WorldBuildTuning = worldBuild,
+  options?: BuildGraphWorldOptions,
+): WorldData {
+  if (isMapGraph(map)) return buildGraphWorld(map, tuning, options);
   const half = map.size / 2;
   const boxes: Box[] = [box(-half, -tuning.groundThickness, -half, half, 0, half, 'ground')];
   for (const w of map.walls ?? []) boxes.push(...wallBoxes(w));

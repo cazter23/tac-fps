@@ -102,6 +102,11 @@ export function runAStar(
 ): number[] | null {
   const { cost, parent, seen, done } = scratch;
   const { cell, doorPenalty, N, n, links } = ctx;
+  if (scratch.stamp >= 0xffffffff) {
+    seen.fill(0);
+    done.fill(0);
+    scratch.stamp = 0;
+  }
   scratch.stamp += 1;
   const stamp = scratch.stamp;
   const open = createMinHeap();
