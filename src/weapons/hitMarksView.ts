@@ -66,6 +66,7 @@ export function createHitMarksView(scene: THREE.Scene, events: EventBus, cfg: Hi
     dispose(): void {
       scope.dispose();
       scene.remove(mesh);
+      mesh.dispose();
       geometry.dispose();
       material.dispose();
     },
