@@ -256,16 +256,26 @@ export function createEnemyManager({
     const dy = hit.point.y - origin.y;
     const dz = hit.point.z - origin.z;
     const shotDist = Math.hypot(dx, dy, dz);
-    const dirLen = dir ? Math.hypot(dir.x, dir.y, dir.z) : 0;
-    const bx = dirLen > 1e-6 ? dir.x / dirLen : (shotDist > 1e-6 ? dx / shotDist : 0);
-    const by = dirLen > 1e-6 ? dir.y / dirLen : (shotDist > 1e-6 ? dy / shotDist : 0);
-    const bz = dirLen > 1e-6 ? dir.z / dirLen : (shotDist > 1e-6 ? dz / shotDist : 0);
-    const backoff = Math.min(IMPACT_PROBE_OFFSET, shotDist * 0.5);
-    const impactProbe: Vec3 = {
-      x: hit.point.x - bx * backoff,
-      y: hit.point.y - by * backoff,
-      z: hit.point.z - bz * backoff,
-    };
+    let impactProbe: Vec3;
+    if ('normal' in hit && hit.normal) {
+      // Offset along the outward surface normal so grazing-angle wall hits don't self-intersect.
+      impactProbe = {
+        x: hit.point.x + hit.normal.x * IMPACT_PROBE_OFFSET,
+        y: hit.point.y + hit.normal.y * IMPACT_PROBE_OFFSET,
+        z: hit.point.z + hit.normal.z * IMPACT_PROBE_OFFSET,
+      };
+    } else {
+      const dirLen = dir ? Math.hypot(dir.x, dir.y, dir.z) : 0;
+      const bx = dirLen > 1e-6 ? dir.x / dirLen : (shotDist > 1e-6 ? dx / shotDist : 0);
+      const by = dirLen > 1e-6 ? dir.y / dirLen : (shotDist > 1e-6 ? dy / shotDist : 0);
+      const bz = dirLen > 1e-6 ? dir.z / dirLen : (shotDist > 1e-6 ? dz / shotDist : 0);
+      const backoff = Math.min(IMPACT_PROBE_OFFSET, shotDist * 0.5);
+      impactProbe = {
+        x: hit.point.x - bx * backoff,
+        y: hit.point.y - by * backoff,
+        z: hit.point.z - bz * backoff,
+      };
+    }
     for (const e of list) {
       if (!e.alive) continue;
       const eye = e.eye();

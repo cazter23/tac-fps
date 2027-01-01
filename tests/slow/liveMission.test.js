@@ -320,6 +320,7 @@ test('Alarm uses confirmed position updates for guards and newly spawned reinfor
   for (const guard of hunters) assert.ok(dist(guard.compoundOrder.position, lastSeen) <= spreadReach(count));
   for (const guard of holders) assert.ok(dist(guard.compoundOrder.position, hostage.position) <= spreadReach(count));
   const reinforcement = g.enemies.spawn({ position: { x: 25, y: 0, z: -10 } }, { reinforcement: true });
+  step(g);
   assert.equal(reinforcement.state, 'investigate');
   assert.equal(reinforcement.compoundOrder.kind, 'hunt');
   assert.ok(dist(reinforcement.heardAt, lastSeen) <= spreadReach(count));

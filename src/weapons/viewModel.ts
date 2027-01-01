@@ -89,6 +89,7 @@ export function createViewModel(
   let lowered = 0;
 
   const findWeapon = (id: string): ViewModelWeapon | undefined => {
+    if (game.weapon.def.id === id && views.has(game.weapon)) return game.weapon;
     const bySlot = game.weapons[id];
     if (bySlot && views.has(bySlot)) return bySlot;
     for (const weapon of views.keys()) {

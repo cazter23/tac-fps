@@ -147,7 +147,7 @@ test('weapon switch events, reload cancellation, recoil string reset, and vault 
   assert.equal(g.weapon, secondary, 'switching works again after the vault');
 });
 
-test('a stepHeight ledge is not stepped onto when a low ceiling blocks headroom', () => {
+test('a stepHeight ledge is not stepped onto or phased through when a low ceiling blocks headroom', () => {
   const input = createScriptedInput();
   const map = testMap({
     boxes: [
@@ -156,13 +156,20 @@ test('a stepHeight ledge is not stepped onto when a low ceiling blocks headroom'
     ],
   });
   const g = makeHeadlessGame({ input, map });
+  const r = g.player.stats.body.radius;
   input.hold('move-forward');
   for (let i = 0; i < 40; i++) {
     step(g);
     assert.ok(g.player.pos.y < 0.25, `stayed below the step (tick ${i}, y=${g.player.pos.y})`);
   }
-  assert.ok(g.player.pos.z < -0.7, `walked into the step footprint (z=${g.player.pos.z})`);
+  assert.ok(g.player.pos.z >= -0.7 + r - 0.02, `blocked before the step instead of phasing through it (z=${g.player.pos.z})`);
   assert.equal(g.player.pos.y, 0);
+
+  // Crouching provides headroom under the 1.9 m ceiling, so the player steps smoothly onto the ledge.
+  input.tap('crouch');
+  run(g, 0.8);
+  assert.ok(g.player.pos.y >= 0.24, `crouched player steps up onto the ledge (y=${g.player.pos.y})`);
+  assert.ok(g.player.pos.z < -0.7, `crouched player advances onto the step (z=${g.player.pos.z})`);
 });
 
 test('door targeting uses the leaned camera eye around a corner', () => {
