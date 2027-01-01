@@ -9,7 +9,7 @@ interface GameConfig {
   extraction: { radius: number; heightTolerance: number };
 }
 
-// Simulation timing. The logic ticks at a fixed rate; rendering is decoupled (see core/loop.js).
+// Simulation timing. The logic ticks at a fixed rate; rendering is decoupled (see core/loop.ts).
 export const game = {
   tickRate: 60,            // logic ticks per second (fixed timestep)
   maxFrameSeconds: 0.25,   // a longer real frame (tab switch, breakpoint) is clamped to this, so we never spiral

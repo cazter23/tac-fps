@@ -1,3 +1,28 @@
+import type { Vec3 } from './common.ts';
+
+export type SoundType =
+  | 'gunshot'
+  | 'suppressed-shot'
+  | 'footstep'
+  | 'door-open'
+  | 'door-kick'
+  | 'reload'
+  | 'takedown'
+  | 'scream';
+
+export type SoundSurface = 'gravel' | 'concrete' | 'wood';
+export type FootstepPace = 'walk' | 'crouch-walk' | 'slow-walk';
+
+export interface SoundEvent {
+  position: Vec3;
+  loudness: number;
+  type: SoundType;
+  source?: string;
+  surface?: SoundSurface;
+  pace?: FootstepPace;
+  openingSpeed?: number;
+}
+
 export type ToneWave = 'sine' | 'triangle' | 'square' | 'sawtooth';
 export type NoiseFilter = 'bandpass' | 'highpass' | 'lowpass';
 

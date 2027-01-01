@@ -1,5 +1,6 @@
-import type { BoxKind, ShotCastHit, Vec3 } from './common.ts';
-import type { CivilianRecord, EnemyRecord } from './enemies.ts';
+import type { CivilianRecord, EnemyRecord } from './actors.ts';
+import type { FootstepPace, SoundEvent, SoundSurface, SoundType } from './audio.ts';
+import type { BoxKind, FireMode, ShotCastHit, Vec3 } from './common.ts';
 import type {
   AlertLevel,
   ConsequenceKind,
@@ -8,32 +9,10 @@ import type {
   MissionPhase,
   ObjectiveState,
   TagState,
-} from './mission.ts';
-import type { FireMode } from './progression.ts';
+} from './missionState.ts';
 import type { DoorRecord } from './world.ts';
 
-export type SoundType =
-  | 'gunshot'
-  | 'suppressed-shot'
-  | 'footstep'
-  | 'door-open'
-  | 'door-kick'
-  | 'reload'
-  | 'takedown'
-  | 'scream';
-
-export type SoundSurface = 'gravel' | 'concrete' | 'wood';
-export type FootstepPace = 'walk' | 'crouch-walk' | 'slow-walk';
-
-export interface SoundEvent {
-  position: Vec3;
-  loudness: number;
-  type: SoundType;
-  source?: string;
-  surface?: SoundSurface;
-  pace?: FootstepPace;
-  openingSpeed?: number;
-}
+export type { FootstepPace, SoundEvent, SoundSurface, SoundType };
 
 export type EntityKind = 'enemy' | 'civilian' | 'hostage' | 'player';
 export type BarkIntensity = 'mutter' | 'question' | 'shout';

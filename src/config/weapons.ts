@@ -3,7 +3,7 @@ import type { WeaponDef } from '../types/index.ts';
 // Weapon defs, keyed by id. Shape: src/types/progression.ts → WeaponDef.
 // Numbers are first-pass feel values; tune by playing.
 //
-// Recoil model (weapons/recoil.js): every shot kicks the view up (and a little sideways).
+// Recoil model (weapons/recoil.ts): every shot kicks the view up (and a little sideways).
 // Consecutive shots in one string kick harder (ramp, up to maxScale). Only `recover` of
 // the kick settles back, and only after `recoverDelay` — the rest moves your aim for real,
 // so you pull the mouse down yourself. Short bursts stay on target; long ones climb off it.

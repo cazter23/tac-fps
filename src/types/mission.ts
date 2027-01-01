@@ -1,14 +1,16 @@
 import type { Vec3 } from './common.ts';
 import type { EventName } from './events.ts';
+import type {
+  AlertLevel,
+  CivilianBehavior,
+  CivilianRole,
+  ConsequenceKind,
+  ObjectiveState,
+  ObjectiveType,
+  PatrolWaypoint,
+} from './missionState.ts';
 
-export type AlertLevel = 'unaware' | 'suspicious' | 'alarm';
-
-export type ConsequenceKind =
-  | 'hostage-execution'
-  | 'intel-wiped'
-  | 'reinforcements'
-  | 'extraction-hot'
-  | 'target-flees';
+export type * from './missionState.ts';
 
 export interface AlertRule {
   level: AlertLevel;
@@ -16,9 +18,6 @@ export interface AlertRule {
   target?: string;
   delaySeconds?: number;
 }
-
-export type ObjectiveType = 'rescue' | 'hvt' | 'intel' | 'sabotage' | 'extract';
-export type ObjectiveState = 'pending' | 'active' | 'complete' | 'failed';
 
 export interface ObjectiveCondition {
   event: EventName;
@@ -36,14 +35,6 @@ export interface ObjectiveDef {
   failOn?: ObjectiveCondition;
 }
 
-export interface PatrolWaypoint {
-  x: number;
-  y: number;
-  z: number;
-  wait?: number;
-  yaw?: number;
-}
-
 export interface EnemySpawn {
   id?: string;
   archetype: string;
@@ -52,9 +43,6 @@ export interface EnemySpawn {
   patrolRoute?: PatrolWaypoint[];
   checkIn?: { intervalSeconds: number };
 }
-
-export type CivilianRole = 'hostage';
-export type CivilianBehavior = 'cower' | 'flee';
 
 export interface CivilianSpawn {
   id: string;
@@ -130,17 +118,4 @@ export interface MissionData {
   intel: MissionIntel;
   intelTruth?: MissionIntelTruth;
   intelMisinformation?: MissionIntelMisinformation;
-}
-
-export type MissionPhase = 'briefing' | 'recon' | 'insertion' | 'op' | 'extraction' | 'debrief';
-export type MissionOutcome = 'success' | 'failed';
-export type DeathReason = 'player-dead' | 'hostage-dead';
-export type FailureReason = DeathReason | 'objective-failed';
-
-export type TagLevel = 'spotted' | 'identified';
-
-export interface TagState {
-  entity: string;
-  position: Vec3;
-  level: TagLevel;
 }

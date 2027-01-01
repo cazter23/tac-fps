@@ -1,4 +1,37 @@
+import type { EnemyState } from '../types/index.ts';
+
 type Triple = [number, number, number];
+
+export interface EnemyFigureRenderConfig {
+  radius: number;
+  bodyLength: number;
+  bodyY: number;
+  headRadius: number;
+  headY: number;
+  headColor: number;
+  spottingColor: number;
+  stateColors: Record<EnemyState, number>;
+  tracerColor: number;
+  tracerSeconds: number;
+  tracerOriginDrop: number;
+  flashColor: number;
+  flashIntensity: number;
+  flashDistance: number;
+  flashSeconds: number;
+  fallSpeed: number;
+  fallLift: number;
+}
+
+export interface CivilianFigureRenderConfig {
+  radius: number;
+  bodyLength: number;
+  bodyY: number;
+  headRadius: number;
+  headY: number;
+  headColor: number;
+  fallSpeed: number;
+  fallLift: number;
+}
 
 interface RenderConfig {
   hudNoiseFadeSeconds: number;
@@ -41,6 +74,8 @@ interface RenderConfig {
     muzzleZ: number;
     parts: { size: Triple; offset: Triple }[];
   };
+  enemyFigure: EnemyFigureRenderConfig;
+  civilianFigure: CivilianFigureRenderConfig;
   civilianColors: {
     calm: number;
     cower: number;
@@ -92,7 +127,7 @@ interface RenderConfig {
   };
 }
 
-// Browser-side render settings. Read by main.js and the *View.js files only.
+// Browser-side render settings. Read by browser/ and the *View.ts files only.
 export const render = {
   hudNoiseFadeSeconds: 0.5,
   clearColor: 0x070a12,    // night sky (also the fog colour)
@@ -139,6 +174,44 @@ export const render = {
       { size: [0.11, 0.14, 0.21], offset: [0, 0, 0.3] },         // stock
       { size: [0.105, 0.2, 0.13], offset: [0, -0.14, -0.06] },   // magazine
     ],
+  },
+  enemyFigure: {
+    radius: 0.3,
+    bodyLength: 1.2,       // capsule cylinder length; 1.8 m total height with hemispherical caps
+    bodyY: 0.9,
+    headRadius: 0.17,
+    headY: 1.62,
+    headColor: 0x8a7a66,
+    spottingColor: 0xe8e2c8,
+    stateColors: {
+      idle: 0x58606a,
+      patrol: 0x66707a,
+      alert: 0xd6a02a,
+      investigate: 0xd6a02a,
+      search: 0xb08a3a,
+      return: 0x66707a,
+      engage: 0xc8372d,
+      dead: 0x2c2f33,
+    },
+    tracerColor: 0xffd27a,
+    tracerSeconds: 0.07,
+    tracerOriginDrop: 0.2,
+    flashColor: 0xffc870,
+    flashIntensity: 6,
+    flashDistance: 6,
+    flashSeconds: 0.05,
+    fallSpeed: 3,
+    fallLift: 0.3,
+  },
+  civilianFigure: {
+    radius: 0.28,
+    bodyLength: 1.1,
+    bodyY: 0.83,
+    headRadius: 0.16,
+    headY: 1.5,
+    headColor: 0x9b8a76,
+    fallSpeed: 3,
+    fallLift: 0.3,
   },
   civilianColors: { calm: 0xc4bca6, cower: 0xd8d0b8, dead: 0x3a3a34 },   // pale stone vs the guards' slate
   civilianHandsUp: {

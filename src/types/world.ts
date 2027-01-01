@@ -169,6 +169,23 @@ export interface StairInfo {
   shaft: Footprint;
 }
 
+export interface WorldBuildTuning {
+  groundThickness: number;
+  groundMargin: number;
+  minSlabThickness: number;
+  roofThickness: number;
+  doorThickness: number;
+  spatialCellSize: number;
+  floorAtSlack: number;
+  stairs: {
+    headroom: number;
+  };
+  railing: {
+    height: number;
+    thickness: number;
+  };
+}
+
 export interface WorldTopology {
   roomsById: ReadonlyMap<string, MapGraphRoom>;
   portals: MapGraphConnection[];

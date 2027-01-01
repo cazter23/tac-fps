@@ -53,7 +53,6 @@ export const enemies = {
       waitSeconds: 2,          // standing time at a waypoint with no `wait` of its own
       arriveRadius: 0.4,       // close enough to a waypoint
       turnFirstRadians: 0.8,   // turn in place until facing within this of the waypoint, then walk
-      stuckSeconds: 1.5,       // blocked this long -> skip to the next waypoint
     },
     hearing: {
       impactReactionRadius: 3, // a player round landing this close to a guard's eye turns him toward the shooter

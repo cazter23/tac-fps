@@ -1,4 +1,4 @@
-import type { AlertLevel, MissionPhase, ObjectiveState, TagLevel } from './mission.ts';
+import type { AlertLevel, MissionPhase, ObjectiveState, TagLevel } from './missionState.ts';
 
 export type HotspotId = 'laptop' | 'locker' | 'map' | 'phone' | 'corkboard' | 'safe';
 

@@ -16,6 +16,7 @@ export const ai = {
     searchSpacing: 1.8,     // metres between guards sent to the same point
     spreadSamples: 12,      // spots tried per ring around that point
     spreadRings: 2,         // rings tried, `searchSpacing` further out each
+    maxSpreadPathChecks: 6, // max failed nav.findPath() checks per guard in one spreadOrders pass
     retargetDistance: 0.75, // a new spot this close to the current one keeps the current order
     reassignSeconds: 0.5,   // Alarm roles are re-evaluated at most this often
   },

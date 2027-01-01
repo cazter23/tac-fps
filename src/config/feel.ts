@@ -58,12 +58,12 @@ interface FeelStats {
 }
 
 // Player feel. M1 is mostly tuning these by playing. At runtime systems read the copy in
-// the player stats object (player/stats.js), so you can tweak live from the console:
+// the player stats object (player/stats.ts), so you can tweak live from the console:
 //   __game.game.player.stats.move.walkSpeed = 3
 // Units: metres, seconds, radians.
 export const feel = {
   health: {
-    max: 100,                 // an enemy hit does config/enemies.js → fire.damage (50): two hits
+    max: 100,                 // an enemy hit does config/enemies.ts → fire.damage (50): two hits
   },
   interact: {
     reach: 1.8,               // metres to a door you can open / kick
@@ -72,7 +72,7 @@ export const feel = {
   },
   doors: {
     openSeconds: 1.2,         // F: slow, quiet swing (and the same to close)
-    kickSeconds: 0.25,        // kick: slams open fast (loud, see config/audio.js)
+    kickSeconds: 0.25,        // kick: slams open fast (loud, see config/audio.ts)
     maxAngleDegrees: 100,     // fully open (past 90 so the leaf hugs the wall)
     passableAngleDegrees: 80, // open this far and a body fits through
     segments: 4,              // boxes a moving leaf is cut into for collision and sight

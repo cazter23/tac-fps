@@ -41,6 +41,6 @@ export const settingsConfig = {
     ambienceVolume: 1,
     leanMode: 'hold',
     crouchMode: 'toggle',
-    keybindings: {}, // overrides only; defaults live in controls.js
+    keybindings: {}, // overrides only; defaults live in controls.ts
   },
 } satisfies SettingsConfig;

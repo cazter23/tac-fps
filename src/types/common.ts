@@ -59,6 +59,8 @@ export interface ActorShotHit {
 
 export type ShotCastHit = WorldShotHit | ActorShotHit;
 
+export type FireMode = 'semi' | 'auto';
+
 export type Rng = () => number;
 
 export interface StorageAdapter {

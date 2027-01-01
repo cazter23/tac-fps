@@ -54,7 +54,7 @@ export const graybox = {
   ],
 
   // Doors sit in existing doorways (x/z = slab centre, axis = which way the width runs).
-  // Closed to start; F opens, the kick key kicks (loud). See world/door.js.
+  // Closed to start; F opens, the kick key kicks (loud). See world/door.ts.
   doors: [
     { id: 'house-a-front', x: -10, z: 9.9, width: 1.0, height: 2.1, thickness: 0.2, axis: 'x' },   // house-a south
     { id: 'house-a-inner', x: -5.5, z: 6, width: 1.0, height: 2.1, thickness: 0.2, axis: 'x' },    // between its two rooms

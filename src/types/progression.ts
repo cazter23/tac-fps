@@ -1,4 +1,4 @@
-import type { KeyBindings } from './common.ts';
+import type { FireMode, KeyBindings } from './common.ts';
 import type { AlertLevel, MissionIntelTruth, MissionOutcome, ObjectiveDef, PatrolWaypoint } from './mission.ts';
 
 export type FactionId = 'government' | 'corporate' | 'underworld';
@@ -87,7 +87,7 @@ export interface PerkDef {
   operationRequirements?: OperationRequirements;
 }
 
-export type FireMode = 'semi' | 'auto';
+export type { FireMode };
 
 export interface RecoilDef {
   pitch: number;
