@@ -89,7 +89,9 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
         escort.path = nav.findPath(pos, player.pos, { snap: tuning.navSnap, openDoors: true }) ?? [];
         escort.repathIn = tuning.repathSeconds;
       }
-      waypoint = nextPathWaypoint(escort.path, pos, tuning.waypointRadius);
+      const sameLevel = (point: NavWaypoint): boolean =>
+        Math.abs(nav.groundBelow(point) - pos.y) <= tuning.levelTolerance;
+      waypoint = nextPathWaypoint(escort.path, pos, tuning.waypointRadius, sameLevel);
       if (!waypoint) return;
     } else {
       escort.path = [];

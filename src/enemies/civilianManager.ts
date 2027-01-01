@@ -71,7 +71,11 @@ export function createCivilianManager({
     // `source`: who did it ('player', or the guard's id for collateral); absent for mission
     // consequences such as an execution.
     damage(c: CivilianRecord, amount: number, point?: Vec3, from?: Vec3, source?: string): void {
-      if (!c.takeDamage(amount, from)) return;
+      const wasCalm = c.state === 'calm';
+      if (!c.takeDamage(amount, from)) {
+        if (wasCalm && c.state === 'cower') events.emit('civilian-scared', { civilian: c, cause: 'hit' });
+        return;
+      }
       events.emit('entity-died', {
         entity: c.id,
         kind: c.role === 'hostage' ? 'hostage' : 'civilian',
@@ -94,7 +98,9 @@ export function createCivilianManager({
       const slow = g.input.actionDown('slow-walk');
       for (const c of list) {
         if (c.state === 'escort' && player.alive()) escort.update(c, g.player, slow, dt);
-        else stepCivilian(c, { raycast, points });
+        else if (stepCivilian(c, { raycast, points })) {
+          events.emit('civilian-scared', { civilian: c, cause: 'sight' });
+        }
       }
     },
   };
