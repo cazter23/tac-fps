@@ -77,7 +77,8 @@ export function createNavGrid({
   const flights = world.stairs ?? [];
   const layers = floors.length;
   let blocked: Uint8Array | null = null;      // Uint8Array per layer: 1 = no floor here, or a wall/prop is in the way
-  let doorAt: Int16Array | null = null;       // Int16Array per layer: index into `doors` for door-slab cells, else −1
+  let doorAt: Int16Array | null = null;       // Int16Array per layer: door index for door-slab cells, −1 none, −2 multiple (see multiDoorAt)
+  let multiDoorAt: Map<number, number[]> | null = null;   // overlapping door-slab cells: node -> every door index covering it
   let leaf: Uint8Array | null = null;         // Uint8Array per layer: how many open door leaves cover the node
   const leafState: { key: number; nodes: number[] }[] = doors.map(() => ({ key: 0, nodes: [] }));   // what each door last blocked
   let links: Map<number, StairLink[]> | null = null;        // Map: node -> [{ to, cost, flight }] (stairs)
@@ -122,6 +123,7 @@ export function createNavGrid({
     if (blocked) return;
     blocked = new Uint8Array(layers * N).fill(1);
     doorAt = new Int16Array(layers * N).fill(-1);
+    multiDoorAt = new Map();
     leaf = new Uint8Array(layers * N);
     const staticBoxes = world.staticBoxes ?? world.boxes;
     floors.forEach(({ y }, k) => {
@@ -136,7 +138,19 @@ export function createNavGrid({
         if (b.kind !== 'door' && inBand(b)) eachCellNear(b, radius, (i) => { blocked![base + i] = 1; });
       }
       doors.forEach((d, j) => {
-        if (inBand(d.box)) eachCellNear(d.box, radius, (i) => { doorAt![base + i] = j; });
+        if (!inBand(d.box)) return;
+        eachCellNear(d.box, radius, (i) => {
+          const node = base + i;
+          const at = doorAt![node];
+          if (at === -1) doorAt![node] = j;
+          else if (at >= 0 && at !== j) {
+            multiDoorAt!.set(node, [at, j]);
+            doorAt![node] = -2;
+          } else if (at === -2) {
+            const list = multiDoorAt!.get(node)!;
+            if (!list.includes(j)) list.push(j);
+          }
+        });
       });
     });
 
@@ -182,7 +196,7 @@ export function createNavGrid({
       floors.forEach(({ y }, k) => {
         for (const b of d.boxes) {
           if (b.max.y <= y + yMin + EPS || b.min.y >= y + yMax - EPS) continue;
-          eachCellNear(b, radius, (i) => { if (doorAt![k * N + i] !== j) covered.add(k * N + i); });
+          eachCellNear(b, radius, (i) => { if (!cellHasDoor(k * N + i, j)) covered.add(k * N + i); });
         }
       });
       state.nodes = [...covered];
@@ -191,9 +205,19 @@ export function createNavGrid({
   }
 
   const doorClosed = (j: number): boolean => doors[j].open === false;
-  const freeNode = (node: number): boolean => !blocked![node] && !leaf![node] && (passClosed || !(doorAt![node] >= 0 && doorClosed(doorAt![node])));
+  const cellHasDoor = (node: number, j: number): boolean => {
+    const at = doorAt![node];
+    return at === j || (at === -2 && multiDoorAt!.get(node)?.includes(j) === true);
+  };
+  const cellClosedDoor = (node: number): number => {
+    const at = doorAt![node];
+    if (at === -1) return -1;
+    if (at >= 0) return doorClosed(at) ? at : -1;
+    return multiDoorAt!.get(node)?.find(doorClosed) ?? -1;
+  };
+  const freeNode = (node: number): boolean => !blocked![node] && !leaf![node] && (passClosed || cellClosedDoor(node) === -1);
   const isFree = (k: number, ix: number, iz: number): boolean => inRange(ix, iz) && freeNode(k * N + iz * n + ix);
-  const closedDoorAt = (node: number): number => (doorAt![node] >= 0 && doorClosed(doorAt![node]) ? doorAt![node] : -1);
+  const closedDoorAt = (node: number): number => cellClosedDoor(node);
 
   // The ground under a point: the highest surface at or below it (a step above its y counts, so
   // feet on the floor and a sound at head height both find the floor they are on).

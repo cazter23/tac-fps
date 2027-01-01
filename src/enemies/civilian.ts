@@ -74,8 +74,8 @@ export function createCivilian({
 
 // One tick of sight: a calm civilian who can see the player (within the archetype's short
 // `vision`) cowers. `raycast` and `points` as in perception.perceiveTarget.
-export function stepCivilian(c: CivilianRecord, { raycast, points }: { raycast: RaycastFn; points: Vec3[] }): void {
-  if (!c.alive || c.state !== 'calm' || !points.length) return;
+export function stepCivilian(c: CivilianRecord, { raycast, points }: { raycast: RaycastFn; points: Vec3[] }): boolean {
+  if (!c.alive || c.state !== 'calm' || !points.length) return false;
   const seen = perceiveTarget({ raycast, eye: c.eye(), yaw: c.yaw, vision: c.def.vision, points });
-  if (seen) c.scare(seen.point);
+  return seen ? c.scare(seen.point) : false;
 }
