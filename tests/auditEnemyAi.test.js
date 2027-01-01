@@ -1,0 +1,242 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { config } from '../src/config/index.ts';
+import { createCompoundDirector } from '../src/enemies/ai/compoundDirector.ts';
+import { createGuardLocomotion, walkTo } from '../src/enemies/ai/locomotion.ts';
+import { angleDiff, yawTo } from '../src/enemies/ai/perception.ts';
+import { createEnemy } from '../src/enemies/enemy.ts';
+import { createEventBus } from '../src/game/events.ts';
+import { createScriptedInput, makeHeadlessGame, step, testMap } from './helpers/headlessGame.js';
+
+const point = (x, y = 0, z = 0) => ({ x, y, z });
+const box = (min, max, kind = 'wall') => ({ min, max, kind });
+
+function suppressedConfig() {
+  const cfg = structuredClone(config);
+  cfg.weapons['rifle-basic'].suppressed = true;
+  return cfg;
+}
+
+test('bullet impact reactions require line-of-sight and respect Alarm holding posts', () => {
+  const wall = { x1: -10, z1: -10, x2: 10, z2: -10, height: 4, thickness: 0.4 };
+  const input = createScriptedInput();
+  const g = makeHeadlessGame({
+    config: suppressedConfig(),
+    map: testMap({ walls: [wall], spawn: { x: 0, z: 0, yaw: 0 } }),
+    input,
+  });
+  g.debug.toggleGod();
+
+  // Both guards are within impactReactionRadius (3 m) of the impact at (0, ~1.6, -9.8)
+  // and well beyond suppressed-shot loudness (5 m) from the player at z = 0.
+  const behindWall = g.enemies.spawn({ id: 'behind-wall', position: point(0, 0, -11.0), yaw: 0 });
+  const sameSide = g.enemies.spawn({ id: 'same-side', position: point(1.5, 0, -8.8), yaw: 0 });
+  const playerOrigin = { ...g.viewPose(1) };
+
+  g.player.yaw = 0;
+  g.player.pitch = 0;
+  input.tap('fire');
+  step(g);
+
+  assert.equal(behindWall.state, 'idle', 'guard behind a solid wall must not react to an impact on the outside');
+  assert.equal(sameSide.state, 'alert', 'guard with line of sight to a near impact still reacts');
+  assert.ok(
+    Math.hypot(sameSide.heardAt.x - playerOrigin.x, sameSide.heardAt.z - playerOrigin.z) < 0.5,
+    'open-air impact reaction points toward the shooter origin',
+  );
+
+  // At Alarm, a holding guard in search re-centers searchYaw on the shot origin without abandoning his order.
+  const alarmCfg = suppressedConfig();
+  alarmCfg.ai.compoundResponse.alarmResponders = 0;
+  alarmCfg.enemies.guard.vision.range = 0;
+  const alarmInput = createScriptedInput();
+  const alarmGame = makeHeadlessGame({
+    config: alarmCfg,
+    map: testMap({ walls: [wall], spawn: { x: 0, z: 0, yaw: 0 } }),
+    input: alarmInput,
+  });
+  alarmGame.debug.toggleGod();
+  const holder = alarmGame.enemies.spawn({ id: 'holder', position: point(1.5, 0, -8.8), yaw: 0 });
+  alarmGame.events.emit('alert-changed', { level: 'alarm', previous: 'unaware', cause: 'test', position: point(0, 0, 0) });
+  step(alarmGame, 5);
+  assert.equal(holder.state, 'search');
+  assert.equal(holder.followingOrder, true);
+  const orderBefore = structuredClone(holder.compoundOrder);
+  holder.searchYaw = 0;
+  holder.yaw = 0;
+
+  const alarmOrigin = { ...alarmGame.viewPose(1) };
+  alarmGame.player.yaw = 0;
+  alarmGame.player.pitch = 0;
+  alarmInput.tap('fire');
+  step(alarmGame);
+
+  assert.equal(holder.state, 'search', 'Alarm holder stays in search rather than being pulled into alert');
+  assert.equal(holder.followingOrder, true, 'Alarm holder keeps followingOrder');
+  assert.deepEqual(holder.compoundOrder, orderBefore, 'Alarm holder keeps compoundOrder');
+  const expectedYaw = yawTo(holder.position, alarmOrigin);
+  assert.ok(Math.abs(angleDiff(holder.searchYaw, expectedYaw)) < 0.05, 'Alarm holder re-centers searchYaw toward shot origin');
+});
+
+test('at Alarm, a holding guard in search turns his sweep center toward a player gunshot behind him without losing his order', () => {
+  const cfg = structuredClone(config);
+  cfg.ai.compoundResponse.alarmResponders = 0;
+  cfg.enemies.guard.vision.range = 0;
+  const g = makeHeadlessGame({ config: cfg, map: testMap({ spawn: { x: 0, z: 8, yaw: 0 } }) });
+  g.debug.toggleGod();
+
+  const holder = g.enemies.spawn({ id: 'holder', position: point(0, 0, 0), yaw: 0 });
+  g.events.emit('alert-changed', { level: 'alarm', previous: 'unaware', cause: 'test', position: point(0, 0, -10) });
+  step(g, 5);
+  assert.equal(holder.state, 'search');
+  assert.equal(holder.followingOrder, true);
+  assert.equal(holder.compoundOrder?.kind, 'hold');
+
+  // Force him to be staring north (−Z) while the player fires south (+Z) behind him.
+  holder.searchYaw = 0;
+  holder.yaw = 0;
+  holder.stateTime = 1.25;
+  const orderBefore = structuredClone(holder.compoundOrder);
+  const gunshotPos = point(0, 1.6, 8);
+
+  g.events.emit('sound', {
+    position: gunshotPos,
+    loudness: cfg.audio.loudness.gunshot,
+    type: 'gunshot',
+    source: 'player',
+  });
+
+  const wantYaw = yawTo(holder.position, gunshotPos);
+  assert.equal(holder.state, 'search');
+  assert.equal(holder.followingOrder, true);
+  assert.deepEqual(holder.compoundOrder, orderBefore);
+  assert.ok(Math.abs(angleDiff(holder.searchYaw, wantYaw)) < 1e-6, 'searchYaw snaps to face the player gunshot behind him');
+  assert.equal(holder.stateTime, 0, 'search sweep phase resets so yaw centers on the noise immediately');
+
+  step(g);
+  assert.ok(Math.abs(angleDiff(holder.yaw, wantYaw)) < 0.1, 'guard faces toward the noise on the next tick');
+});
+
+test('a guard shooting through another guard hits the intervening ally instead of the player behind him', () => {
+  const cfg = structuredClone(config);
+  cfg.enemies.guard.fire.aimError = 0;
+  const g = makeHeadlessGame({ config: cfg, map: testMap({ spawn: { x: 0, z: 8, yaw: 0 } }) });
+  g.debug.toggleGod();
+
+  // Blocker stands directly between shooter (z = -2) and player (z = 8), facing away from the player.
+  const blocker = g.enemies.spawn({ id: 'blocker', position: point(0, 0, 4), yaw: 0 });
+  const shooter = g.enemies.spawn({ id: 'shooter', position: point(0, 0, -2), yaw: Math.PI });
+
+  const playerHitsWhileAlive = [];
+  const shotsWhileAlive = [];
+  g.events.on('player-hit', (payload) => {
+    if (blocker.alive) playerHitsWhileAlive.push(payload);
+  });
+  g.events.on('enemy-shot', (payload) => {
+    if (payload.enemyId === shooter.id && blocker.alive) shotsWhileAlive.push(payload);
+  });
+
+  // Step tick-by-tick until the intervening guard is killed by friendly fire (or timeout).
+  for (let i = 0; i < 120 && blocker.alive; i++) step(g);
+
+  assert.equal(blocker.alive, false, 'the intervening guard should be killed by the ally behind him');
+  assert.ok(shotsWhileAlive.length >= 2, 'rifle guard damage (50) kills a 100 HP guard in two shots');
+  assert.equal(playerHitsWhileAlive.length, 0, 'no shot should pass through a living ally to hit the player');
+  for (const shot of shotsWhileAlive) {
+    assert.equal(shot.hitPlayer, false, 'friendly-fire shot must not set hitPlayer');
+    assert.ok(
+      Math.abs(shot.end.z - blocker.position.z) <= blocker.radius + 0.05,
+      `tracer should stop on the intervening guard (end.z=${shot.end.z})`,
+    );
+  }
+});
+
+test('spawning 3 reinforcements at Alarm batches nav.findPath into a single assignment on the next tick', () => {
+  const events = createEventBus();
+  const list = [];
+  const tuning = { ...config.ai.compoundResponse, alarmResponders: 1 };
+  const civilians = { list: [{ id: 'hostage', role: 'hostage', alive: true, position: point(20, 0, 0) }] };
+
+  let findPathCalls = 0;
+  const nav = {
+    isFree: () => true,
+    findPath: (_from, to) => {
+      findPathCalls += 1;
+      return [{ x: to.x, y: to.y ?? 0, z: to.z }];
+    },
+    groundBelow: (p) => p.y ?? 0,
+  };
+
+  const director = createCompoundDirector({ list, events, tuning, civilians, nav });
+  function spawn(id, position, reinforcement = false) {
+    const guard = createEnemy({ id, def: config.enemies.guard, position, yaw: 0 });
+    guard.reinforcement = reinforcement;
+    list.push(guard);
+    director.guardSpawned(guard);
+    return guard;
+  }
+
+  spawn('regular-1', point(0, 0, 0), false);
+  events.emit('alert-changed', { level: 'alarm', previous: 'unaware', cause: 'test', position: point(0, 0, 5) });
+  findPathCalls = 0;
+
+  const r1 = spawn('reinf-1', point(10, 0, 0), true);
+  const r2 = spawn('reinf-2', point(11, 0, 0), true);
+  const r3 = spawn('reinf-3', point(12, 0, 0), true);
+
+  assert.equal(findPathCalls, 0, 'guardSpawned must not run synchronous A* sweeps during a spawn batch');
+  assert.equal(r1.compoundAlerted, true);
+  assert.equal(r2.compoundAlerted, true);
+  assert.equal(r3.compoundAlerted, true);
+
+  director.beginTick(0.016);
+  assert.equal(findPathCalls, list.length, 'beginTick runs exactly one batched assignment for all living guards');
+  for (const r of [r1, r2, r3]) {
+    assert.equal(r.compoundOrder?.kind, 'hunt', `${r.id} receives a hunt order on the first tick`);
+  }
+
+  director.endTick();
+  assert.equal(findPathCalls, list.length, 'endTick must not trigger a redundant second assignment');
+});
+
+test('walkTo returns blocked instead of stalling forever on vertical waypoints or permanently blocked doors', () => {
+  // 1. Waypoint directly above on another floor (dist <= 1e-6, sameLevel === false).
+  const verticalGuard = createEnemy({ id: 'vertical', def: config.enemies.guard, position: point(0, 0, 0), yaw: 0 });
+  let pathCalls = 0;
+  const verticalActions = {
+    path: () => {
+      pathCalls += 1;
+      return [point(0, 3, 0)];
+    },
+    sameLevel: (_e, p) => p.y === 0,
+    openDoor: () => {},
+    move: () => { throw new Error('must not move horizontally when dist <= 1e-6'); },
+  };
+  let verticalResult = 'moving';
+  for (let i = 0; i < 200 && verticalResult === 'moving'; i++) {
+    verticalResult = walkTo(verticalGuard, point(0, 3, 0), { speed: 2, snap: 0, arrive: 0.1 }, verticalActions, 0.1);
+  }
+  assert.equal(verticalResult, 'blocked', 'vertical waypoint stall must escalate to blocked');
+  assert.equal(pathCalls, verticalGuard.def.nav.maxRepaths + 1, 'repaths up to maxRepaths before blocking');
+  assert.ok(Number.isFinite(verticalGuard.position.x) && Number.isFinite(verticalGuard.position.z));
+
+  // 2. Actor-blocked door that never becomes passable past nav.doorBlockedSeconds.
+  const doorGuard = createEnemy({ id: 'door-guard', def: config.enemies.guard, position: point(-0.5, 0, 0), yaw: -Math.PI / 2 });
+  const door = {
+    x: 0, z: 0, normal: { x: 1, z: 0 },
+    box: box(point(-0.05, 0, -0.5), point(0.05, 2, 0.5), 'door'),
+  };
+  let openCalls = 0;
+  const doors = {
+    list: [door],
+    open: () => { openCalls += 1; },
+    isPassable: () => false,
+  };
+  const doorActions = createGuardLocomotion({ boxes: [] }, null, doors);
+  let doorResult = 'moving';
+  for (let i = 0; i < 500 && doorResult === 'moving'; i++) {
+    doorResult = walkTo(doorGuard, point(2, 0, 0), { speed: 1, snap: 0, arrive: 0.1 }, doorActions, 0.1);
+  }
+  assert.ok(openCalls > 0, 'guard still attempts to open the shut door after doorPauseSeconds');
+  assert.equal(doorResult, 'blocked', 'permanently blocked door must escalate to blocked past doorBlockedSeconds');
+});

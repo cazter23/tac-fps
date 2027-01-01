@@ -115,6 +115,15 @@ interface WalkOptions {
   turnFirst?: number;
 }
 
+function repathOrBlock(e: EnemyRecord): 'moving' | 'blocked' {
+  e.stuckTime = 0;
+  e.doorWait = 0;
+  e.path = null;                       // re-route from where we are
+  e.pathGoal = null;
+  e.repaths += 1;
+  return e.repaths > e.def.nav.maxRepaths ? 'blocked' : 'moving';
+}
+
 // Walk toward `goal` along a route from actions.path (straight there if the manager has no
 // navigation). Returns 'arrived' (close enough, or the route ran out at the nearest reachable
 // spot), 'moving', or 'blocked' (no way there, or stuck after re-routing a few times).
@@ -146,26 +155,25 @@ export function walkTo(
   const dx = wp.x - e.position.x;
   const dz = wp.z - e.position.z;
   const dist = Math.hypot(dx, dz);
-  if (dist <= 1e-6) return 'moving';
+  if (dist <= 1e-6) {
+    e.doorWait = 0;
+    e.stuckTime += dt;
+    return e.stuckTime > nav.stuckSeconds ? repathOrBlock(e) : 'moving';
+  }
   // A shut door in the way: stop, wait a beat, open it, and go on once it has swung clear.
   const door = actions.doorAhead?.(e, dx / dist, dz / dist, wp);
   if (door) {
     e.doorWait += dt;
     e.stuckTime = 0;
     if (e.doorWait >= nav.doorPauseSeconds) actions.openDoor(e, door);   // no-op while it is already opening
+    if (e.doorWait >= nav.doorBlockedSeconds) return repathOrBlock(e);
     return 'moving';
   }
   e.doorWait = 0;
   const step = Math.min(opts.speed * dt, dist);
   const moved = actions.move(e, (dx / dist) * step, (dz / dist) * step);
   e.stuckTime = moved < step * nav.minProgressFraction ? e.stuckTime + dt : 0;
-  if (e.stuckTime > nav.stuckSeconds) {
-    e.stuckTime = 0;
-    e.path = null;                       // re-route from where we are
-    e.pathGoal = null;
-    e.repaths += 1;
-    if (e.repaths > nav.maxRepaths) return 'blocked';
-  }
+  if (e.stuckTime > nav.stuckSeconds) return repathOrBlock(e);
   return 'moving';
 }
 

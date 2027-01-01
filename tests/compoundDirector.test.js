@@ -55,6 +55,7 @@ test('Alarm hunts a fresh sighting and falls back to the objective as it expires
   assert.equal(second.compoundOrder.position.y, 3);
 
   const reinforcement = spawn('reinforcement', at(110), true);
+  director.beginTick(0);
   assert.equal(reinforcement.compoundOrder.kind, 'hunt');
   director.beginTick(tuning.lastKnownSeconds);
   director.endTick();

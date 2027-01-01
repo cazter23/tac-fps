@@ -33,6 +33,7 @@ export function createCompoundDirector({ list, events, tuning, civilians, missio
   let elapsed = 0;
   let lastKnownPlayer: LastKnownPlayer | undefined;        // { position, expires } shared by the compound at Alarm
   let ordersDirty = true;     // a death, spawn or clear: hand the Alarm roles out again
+  let forceReassign = false;  // batch reinforcement spawns into a single forced Alarm reassignment
   let nextAssignment = 0;     // the earliest time Alarm orders are re-evaluated
   let assigned: { hunt?: Vec3; hold?: Vec3 } = {};          // the hunt and hold centres last handed out
   const distance = (a: { x: number; y?: number; z: number }, b: { x: number; y?: number; z: number }): number =>
@@ -107,6 +108,7 @@ export function createCompoundDirector({ list, events, tuning, civilians, missio
       before && after ? distance(before, after) >= tuning.retargetDistance : !!before !== !!after;
     if (!force && !ordersDirty && !moved(assigned.hunt, hunt) && !moved(assigned.hold, hold)) return;
     ordersDirty = false;
+    forceReassign = false;
     nextAssignment = elapsed + tuning.reassignSeconds;
     assigned = { hunt: hunt && { ...hunt }, hold: hold && { ...hold } };
     const alive = list.filter(e => e.alive);
@@ -124,7 +126,11 @@ export function createCompoundDirector({ list, events, tuning, civilians, missio
       if (level === 'alarm') e.callin = null;   // nothing left to report
       if (level === 'unaware' && e.compoundOrder) setCompoundOrder(e, null);   // stand down: back to posts
     }
-    if (level === 'suspicious') assignSuspicious(position);
+    if (level === 'unaware') forceReassign = false;
+    if (level === 'suspicious') {
+      forceReassign = false;
+      assignSuspicious(position);
+    }
     if (level === 'alarm') {
       if (position && !lastKnownPlayer) recordSighting(position);   // a fresher sighting beats what was heard
       assignAlarm(true);
@@ -144,16 +150,24 @@ export function createCompoundDirector({ list, events, tuning, civilians, missio
     beginTick(dt: number): void {
       elapsed += dt;
       if (lastKnownPlayer && lastKnownPlayer.expires <= elapsed + 1e-9) lastKnownPlayer = undefined;
+      if (alertLevel === 'alarm' && forceReassign) {
+        forceReassign = false;
+        assignAlarm(true);
+      }
     },
 
     endTick(): void {
-      if (alertLevel === 'alarm') assignAlarm();
+      if (alertLevel === 'alarm') {
+        const force = forceReassign;
+        forceReassign = false;
+        assignAlarm(force);
+      }
     },
 
     guardSpawned(guard: EnemyRecord): void {
       guard.compoundAlerted = alertLevel !== 'unaware';
       ordersDirty = true;
-      if (alertLevel === 'alarm') assignAlarm(true);
+      if (alertLevel === 'alarm') forceReassign = true;
     },
 
     rosterChanged(): void {
@@ -167,6 +181,7 @@ export function createCompoundDirector({ list, events, tuning, civilians, missio
       nextAssignment = 0;
       assigned = {};
       ordersDirty = true;
+      forceReassign = false;
     },
   };
 }
