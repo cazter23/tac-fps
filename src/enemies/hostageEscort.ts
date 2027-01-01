@@ -5,6 +5,7 @@ import { doorBlocksStep, moveOnGround, nearDoorway, nextPathWaypoint } from './a
 import { hasLineOfSight, inCone, yawTo } from './ai/perception.ts';
 import { footstepPace, footstepScale } from '../player/footsteps.ts';
 import type { FootstepAudioConfig } from '../player/footsteps.ts';
+import { surfaceAt } from '../world/surface.ts';
 import type {
   CivilianRecord,
   DoorSystem,
@@ -25,7 +26,7 @@ export interface HostageEscortAudioConfig extends FootstepAudioConfig {
 }
 
 export interface HostageEscortOptions {
-  world: Pick<WorldData, 'boxes'>;
+  world: Pick<WorldData, 'boxes'> & Partial<Pick<WorldData, 'staticBoxes' | 'dynamicBoxes' | 'topology'>>;
   nav: NavGrid;
   doors: DoorSystem;
   events: EventBus;
@@ -125,6 +126,7 @@ export function createHostageEscort({ world, nav, doors, events, audio, tuning }
       type: 'footstep',
       source: hostage.id,
       pace: escort.gait ?? gait,
+      surface: surfaceAt(world, pos),
     });
   }
 

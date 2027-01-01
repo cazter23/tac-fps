@@ -13,9 +13,7 @@ import { config as defaultConfig } from '../config/index.ts';
 import { createEventBus } from './events.ts';
 import { createMissionRunner, type MissionRunner } from './missionRunner.ts';
 import { nullInput } from '../core/input.ts';
-import { createRng, dirFromYawPitch, forwardFromYaw } from '../core/math.ts';
-import { fitsAt, raycast, supportHeight } from '../world/collision.ts';
-import { hasLineOfSight, yawTo } from '../enemies/ai/perception.ts';
+import { createRng, dirFromYawPitch } from '../core/math.ts';
 import { createPlayerHealth, onPlayerDown, wirePlayerHealth } from '../player/health.ts';
 import { buildWorld } from '../world/blocks.ts';
 import { createPlayerStats } from '../player/stats.ts';
@@ -28,6 +26,7 @@ import { createWeaponNoise } from '../weapons/noise.ts';
 import { createFootsteps } from '../player/footsteps.ts';
 import { createDoors } from '../world/door.ts';
 import { createNavGrid } from '../world/navGrid.ts';
+import { createActorIdAllocator, createGameDebug, createInteractSystem, createWeaponSwitchSystem } from './playerActions.ts';
 
 export type GameConfig = typeof defaultConfig;
 
@@ -178,6 +177,11 @@ export function createGame({
   });
   // One guard-sized grid for guards and the escorted hostage.
   const nav = createNavGrid({ world, doors: doors.list, radius: config.enemies.guard.body.radius + config.nav.clearance, cell: config.nav.cell, doorPenalty: config.nav.doorPenalty });
+  let actorIds: ReturnType<typeof createActorIdAllocator> | null = null;
+  const allocateActorId = (archetype: string, requested?: string): string => {
+    if (!actorIds) throw new Error('actor id allocator not ready');
+    return actorIds.allocate(archetype, requested);
+  };
   const civilians = createCivilianManager({
     world,
     events,
@@ -202,13 +206,13 @@ export function createGame({
     nav,
     doors,
   });
-  const nextActorIds = new Map<string, number>();
+  actorIds = createActorIdAllocator({ enemies, civilians });
   createWeaponNoise({
     events,
     audio: config.audio,
     listener: () => ({ x: player.pos.x, y: player.pos.y + 1, z: player.pos.z }),
   });
-  const footsteps = createFootsteps({ events, audio: config.audio });
+  const footsteps = createFootsteps({ events, audio: config.audio, world });
   const makeWeapon = (id: string): WeaponState => {
     const weaponRegistry: Record<string, typeof config.weapons[keyof typeof config.weapons]> = config.weapons;
     if (!Object.hasOwn(weaponRegistry, id)) throw new Error('Unknown weapon: ' + id);
@@ -229,6 +233,16 @@ export function createGame({
     secondary: loadout?.secondary ? makeWeapon(loadout.secondary) : null,
   };
   const carriedGadgets = Object.fromEntries(countGadgets(loadout?.gadgets ?? [])) as Record<string, number>;
+  const debug = createGameDebug({
+    game: {
+      get health() { return g.health; },
+      aim: () => g.aim(),
+    },
+    config,
+    world,
+    player,
+    enemies,
+  });
 
   const g: Game = {
     config,
@@ -293,7 +307,7 @@ export function createGame({
       enemies.clear();
       enemies.resetAlert();
       civilians.clear();
-      nextActorIds.clear();
+      actorIds?.reset();
       g.tick = 0;
       g.time = 0;
       g.state = 'playing';
@@ -302,42 +316,7 @@ export function createGame({
     },
 
     // Debug hooks for main.ts's debug keys and for tests. Never used by gameplay.
-    debug: {
-      toggleGod(): boolean {
-        g.health.god = !g.health.god;
-        return g.health.god;
-      },
-      // An enemy on the ground ahead of you, in plain view (nearer if something is in the way).
-      // facing 'away' = back turned, unaware; 'player' = looking right at you.
-      spawnEnemy({ archetype = 'guard', distance = 8, facing = 'away' }: SpawnEnemyOptions = {}): EnemyRecord | null {
-        const enemyDefs: Record<string, typeof config.enemies[keyof typeof config.enemies]> = config.enemies;
-        const body = Object.hasOwn(enemyDefs, archetype) ? enemyDefs[archetype].body : undefined;
-        if (!body) return null;
-        const f = forwardFromYaw(player.yaw);
-        for (let d = distance; d >= 2; d -= 0.5) {
-          const x = player.pos.x + f.x * d;
-          const z = player.pos.z + f.z * d;
-          const y = supportHeight(world, x, z, body.radius, player.pos.y + 0.5);
-          if (y === -Infinity || !fitsAt(world, x, y, z, body.radius, body.height)) continue;
-          const eye = g.aim().origin;
-          if (!hasLineOfSight((o, dir, max) => raycast(world, o, dir, max), eye, { x, y: y + body.eye, z })) continue;
-          const position = { x, y, z };
-          return enemies.spawn({ archetype, position, yaw: facing === 'player' ? yawTo(position, player.pos) : player.yaw });
-        }
-        return null;
-      },
-      clearEnemies: (): void => enemies.clear(),
-      // Jump to the next anchor authored in a MapGraph (holding room, posts, approaches...).
-      anchor: null,
-      nextAnchor(): NamedMapGraphAnchor | null {
-        const anchors = (world.map as { anchors?: NamedMapGraphAnchor[] }).anchors ?? [];
-        if (!anchors.length) return null;
-        const next = anchors[(anchors.findIndex(entry => entry.id === g.debug.anchor) + 1) % anchors.length];
-        player.respawn({ ...next.position, yaw: player.yaw });
-        g.debug.anchor = next.id;
-        return next;
-      },
-    },
+    debug,
 
     update(dt = g.dt): void {
       if ((g.missionRunner?.outcome || g.state === 'dead') && g.input.actionPressed('reload')) g.restart();
@@ -358,57 +337,9 @@ export function createGame({
   };
 
   // Update order: move first, then shoot from where you now are, then settle the kick.
-  systems.push(player, footsteps, { update: interact }, doors, { update: updateWeapons }, recoil, enemies, civilians);
-
-  function updateWeapons(_g: Game, dt: number): void {
-    const holstered = g.weapon === weapons.primary ? weapons.secondary : weapons.primary;
-    if (holstered) {
-      holstered.cooldown = Math.max(0, holstered.cooldown - dt);
-      if (input.actionPressed('switch-weapon') && !player.vault) {
-        const from = g.weapon.def.id;
-        g.weapon.cancelReload();
-        recoil.resetString();
-        g.weapon = holstered;
-        events.emit('weapon-switched', { from, to: holstered.def.id });
-        return;
-      }
-    }
-    g.weapon.update(g, dt);
-  }
-
-  function interact(): void {
-    const use = input.actionPressed('interact');
-    const kick = input.actionPressed('kick');
-    if (!use && !kick) return;
-
-    const hostage = kick ? null : civilians.recruitTarget(player);
-    if (hostage) {
-      civilians.recruit(hostage);
-      return;
-    }
-
-    const door = doors.target(player);
-    if (!door) return;
-    const from = player.pos;
-    if (kick) doors.kick(door, { from });
-    else if (door.open) doors.close(door);
-    else doors.open(door, { from });
-  }
-
-  function allocateActorId(archetype: string, requested?: string): string {
-    const taken = (id: string): boolean => id === 'player' || enemies.list.some((enemy) => enemy.id === id)
-      || civilians.list.some((civilian) => civilian.id === id);
-    if (requested != null) {
-      if (taken(requested)) throw new Error(`duplicate actor id: ${requested}`);
-      return requested;
-    }
-
-    let next = nextActorIds.get(archetype) ?? 1;
-    let id = `${archetype}-${next}`;
-    while (taken(id)) id = `${archetype}-${++next}`;
-    nextActorIds.set(archetype, next + 1);
-    return id;
-  }
+  const interact = createInteractSystem({ input, player, civilians, doors });
+  const weaponSwitch = createWeaponSwitchSystem({ game: g, input, player, recoil, weapons, events });
+  systems.push(player, footsteps, interact, doors, weaponSwitch, recoil, enemies, civilians);
 
   function startMission(): void {
     for (const s of mission?.enemySpawns ?? []) enemies.spawn(s);

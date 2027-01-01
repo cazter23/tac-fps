@@ -1,9 +1,11 @@
 // Footstep noise: one 'footstep' SoundEvent per stride walked. PURE LOGIC; a system run by
-// createGame after the controller. The pace sets the loudness (config/audio.js): slow-walk
+// createGame after the controller. The pace sets the loudness (config/audio.ts): slow-walk
 // (Shift held) is quietest, crouch-walking sits between it and walking. Standing still,
 // airborne and vaulting are silent. The radius in the event already includes that scale
-// (soundModel just compares distances), and the event carries `pace` for playback.
+// (soundModel just compares distances), and the event carries `pace` and `surface` for playback.
 import type { EventBus, FootstepPace, InputAdapter, PlayerState } from '../types/index.ts';
+import { surfaceAt } from '../world/surface.ts';
+import type { SurfaceWorld } from '../world/surface.ts';
 
 export interface FootstepAudioConfig {
   loudness: { footstep: number };
@@ -32,7 +34,11 @@ export function footstepScale(audio: Pick<FootstepAudioConfig, 'slowWalkFootstep
   return 1;
 }
 
-export function createFootsteps({ events, audio }: { events: EventBus; audio: FootstepAudioConfig }): { update(g: FootstepGame, dt?: number): void; reset(): void } {
+export function createFootsteps({ events, audio, world }: {
+  events: EventBus;
+  audio: FootstepAudioConfig;
+  world?: SurfaceWorld;
+}): { update(g: FootstepGame, dt?: number): void; reset(): void } {
   let walked = 0;   // metres since the last step
 
   return {
@@ -56,6 +62,7 @@ export function createFootsteps({ events, audio }: { events: EventBus; audio: Fo
         type: 'footstep',
         source: 'player',
         pace,
+        surface: surfaceAt(world, p.pos),
       });
     },
   };
