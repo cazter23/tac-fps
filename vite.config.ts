@@ -1,7 +1,8 @@
 import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
 
 // Build the game and standalone previews as separate HTML entries.
-export default {
+export default defineConfig({
   optimizeDeps: {
     entries: [
       'index.html', 'src/ui/index.html', 'src/ui/hud-demo.html', 'src/ui/settings.html',
@@ -24,4 +25,4 @@ export default {
     // Compile the entry while the server starts, not while the browser waits.
     warmup: { clientFiles: ['./src/main.ts'] },
   },
-};
+});
