@@ -11,7 +11,7 @@ say so in the commit message when you change a contract or config value, and nev
 `src/types/` silently.
 
 ## Testing
-Before each commit run `npm run typecheck` and `npm test` (fast tier, `tests/*.test.js`). Before
+Before each commit run `npm run typecheck` and `npm test` (fast tier, `tests/*.test.ts`). Before
 integrating into main run `npm run typecheck`, `npm run test:full` (includes `tests/slow/`), and
 `npm run build`, once.
 Stop any dev server or preview you started before you stop.

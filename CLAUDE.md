@@ -46,16 +46,16 @@ npm run dev        # Vite dev server → http://localhost:5173 (window.__game = 
 npm run typecheck  # TypeScript check (tsc --noEmit): run before each commit
 npm run build      # production build to dist/; run after changes to catch errors
 npm run preview    # serve the built dist/
-npm test           # FAST tier (~5 s, max 2 cores): run before each commit
+npm test           # FAST tier (~5 s, 1 worker): run before each commit
 npm run test:full  # fast tier + heavy sims in tests/slow/: run once before integrating
 ```
 Versions are pinned exactly (three 0.169.0, typescript 7.1.2, vite 5.4.21) — don't float them.
-Test tiers: fast = `tests/*.test.js`, heavy whole-mission and multi-floor sims (>0.5 s each) =
+Test tiers: fast = `tests/*.test.ts`, heavy whole-mission and multi-floor sims (>0.5 s each) =
 `tests/slow/` (helpers in `tests/helpers/`). Before each commit run `npm run typecheck` and `npm test`.
 Before integrating into main run `npm run typecheck`, `npm run test:full`, and `npm run build`, once. A bug fix's
 reproduction test may run alone with `node --test <file>`. Stop any dev server, preview or
 headless browser you started before handing off; never leave `npm run dev` running.
-Test helper: `tests/helpers/headlessGame.js` (`makeHeadlessGame()`, `step(g, n)`).
+Test helper: `tests/helpers/headlessGame.ts` (`makeHeadlessGame()`, `step(g, n)`).
 
 ## Testing
 Test the **logic** (sound model, objectives, progression, damage) — stable, right

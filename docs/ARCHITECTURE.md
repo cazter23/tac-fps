@@ -52,7 +52,7 @@ hard way; here it's the starting point.)
 ## Folder map
 
 ```
-index.html, package.json, tsconfig.json, vite.config.js, .gitignore, .claude/launch.json (dev preview)
+index.html, package.json, tsconfig.json, vite.config.ts, .gitignore, .claude/launch.json (dev preview)
 src/
   main.ts        thin browser entry point: resolves mission/deployment and mounts missionSession
   browser/       BROWSER SIDE ONLY: sceneRuntime.ts (renderer/scene/views/disposal),
@@ -101,7 +101,7 @@ src/
   settings/      saved settings and input bindings
   ui/            operations page, briefing, loadout + loadoutControls, mission board, debrief, settings and live HUD
 public/assets/   outside files served as-is: weapons/*.glb, audio/* (credits: CREDITS.md)
-tests/           *.test.js (node:test) + helpers/headlessGame.js
+tests/           *.test.ts (node:test) + helpers/headlessGame.ts
 tools/           dev scripts (build helpers, etc.)
 docs/            this folder
 ```
@@ -139,7 +139,7 @@ Each 3D-core folder holds both sides, kept in separate files:
 ### Input interface
 
 Anything with this shape can drive the game (`core/input.ts` in the browser;
-`createScriptedInput()` in `tests/helpers/headlessGame.js` in tests):
+`createScriptedInput()` in `tests/helpers/headlessGame.ts` in tests):
 `actionDown(a)` (held, or tapped since last tick), `actionPressed(a)` (went down since
 last tick — toggles and semi-auto use this so a quick click between ticks isn't lost),
 `moveAxis()`, `endTick()`.

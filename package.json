@@ -8,8 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-concurrency=2 tests/*.test.js",
-    "test:full": "node --test --test-concurrency=2 tests/*.test.js tests/slow/*.test.js"
+    "test": "node --test --test-concurrency=1 tests/*.test.ts",
+    "test:full": "node --test --test-concurrency=1 tests/*.test.ts tests/slow/*.test.ts"
   },
   "dependencies": {
     "three": "0.169.0"

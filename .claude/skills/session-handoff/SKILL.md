@@ -33,7 +33,7 @@ handoff is how it learns what you did. Do every step.
   what's built, update the factual status there. Don't change design intent; that's for the
   owner and director.
 - If you implemented an event marked `// Planned` in `src/types/events.ts`, remove the
-  comment so `tests/gameEvents.test.js` validates the live emitter.
+  comment so `tests/gameEvents.test.ts` validates the live emitter.
 
 ## 4. Tell the owner
 
